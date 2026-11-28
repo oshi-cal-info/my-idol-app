@@ -703,7 +703,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 body:has(>main){display:block}
 main.t-main{overflow:visible}
 /* 5.0.3追加対策: 「クラス無しのdiv＋後ろに入力欄」があると横並び(inline-flex)にする新規則で、ラベルが縦に潰れる。本番の予定追加フォームも同じ作り（素のdiv＋label＋input）なので、本番でも同じ対策が要る */
-div:not([class]):has(>input.fld){display:block}
+div:not([class]):has(>input.fld){display:block !important}
 .t-h{font-size:.78rem;font-weight:800;color:var(--on-surface-variant);margin:0}
 .t-note{font-size:.7rem;color:var(--on-surface-variant);line-height:1.6;margin:0}
 .t-row{display:flex;align-items:center}
