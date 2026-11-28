@@ -702,6 +702,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 /* ===== 5.0.3対策（この版のみ・本番に上げる場合も同じ対策が要る）: Beer 5.0.3にも残っている「直下にmainがある親を3列グリッド化する」規則と main の overflow を打ち消す ===== */
 body:has(>main){display:block}
 main.t-main{overflow:visible}
+/* 5.0.3追加対策: 「クラス無しのdiv＋後ろに入力欄」があると横並び(inline-flex)にする新規則で、ラベルが縦に潰れる。本番の予定追加フォームも同じ作り（素のdiv＋label＋input）なので、本番でも同じ対策が要る */
+div:not([class]):has(>input.fld){display:block}
 .t-h{font-size:.78rem;font-weight:800;color:var(--on-surface-variant);margin:0}
 .t-note{font-size:.7rem;color:var(--on-surface-variant);line-height:1.6;margin:0}
 .t-row{display:flex;align-items:center}
