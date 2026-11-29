@@ -1817,7 +1817,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261129-0057</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261129-2241</div>
             </div>
         </div>
     </div>
@@ -6923,15 +6923,35 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         function saveUserData() {
-            localStorage.setItem('oshi_cal_groups', JSON.stringify(groups));
-            localStorage.setItem('oshi_cal_filter_presets', JSON.stringify(filterPresets));
-            // 手入力の予定だけを保存する（スプレッドシート由来の予定は毎回読み込み直すので保存不要）
-            localStorage.setItem('oshi_cal_manual_events', JSON.stringify(events.filter(e => !e.isSheet)));
+            try {
+                localStorage.setItem('oshi_cal_groups', JSON.stringify(groups));
+                localStorage.setItem('oshi_cal_filter_presets', JSON.stringify(filterPresets));
+                // 手入力の予定だけを保存する（スプレッドシート由来の予定は毎回読み込み直すので保存不要）
+                localStorage.setItem('oshi_cal_manual_events', JSON.stringify(events.filter(e => !e.isSheet)));
+            } catch (e) { /* 容量超過時は保存なしで続行（BUG #56） */ }
             saveCloudData();
         }
 
         function saveEventHistory() {
-            localStorage.setItem('oshi_cal_event_history', JSON.stringify(eventHistory));
+            // 履歴は貯まり続けるため、保存の失敗（容量超過）で呼び出し元を止めない。
+            // 大きい場合は古い予定から落として縮めて保存する（BUG #56）。
+            const pruneOldest_ = (ratio) => {
+                const keys = Object.keys(eventHistory).sort((a, b) => (eventHistory[a].date || '').localeCompare(eventHistory[b].date || ''));
+                const drop = Math.ceil(keys.length * ratio);
+                for (let i = 0; i < drop; i++) delete eventHistory[keys[i]];
+            };
+            try {
+                if (JSON.stringify(eventHistory).length > 3000000) pruneOldest_(0.3);
+                for (let attempt = 0; attempt < 4; attempt++) {
+                    try {
+                        localStorage.setItem('oshi_cal_event_history', JSON.stringify(eventHistory));
+                        return;
+                    } catch (e) {
+                        if (attempt === 3) throw e;
+                        pruneOldest_(0.5); // 入らなければ半分落として再挑戦
+                    }
+                }
+            } catch (e) { /* 保存できなくても表示は続ける */ }
         }
 
         // 自分だけの修正内容を保存する（ログイン中は自分の他の端末にも同期。他の人には見えない）
@@ -7617,7 +7637,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function loadCachedSheetData() {
             let cached = null;
             try { cached = localStorage.getItem(SHEET_CSV_CACHE_KEY); } catch (e) {}
-            if (cached) parseCSV(cached);
+            if (cached) { try { parseCSV(cached); } catch (e) { console.log('Cached sheet parse failed:', e); } }
         }
 
         // ちゃんとしたCSV解析（ダブルクォートで囲まれた中のカンマ・改行はそのまま1つの値として扱う）
@@ -7775,7 +7795,6 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
             // 履歴に保存（ソース側から後で消えても、参戦した記録を残せるように）
             sheetEvents.forEach(e => { eventHistory[e.id] = e; });
-            saveEventHistory();
 
             const manualEvents = events.filter(e => !e.isSheet);
             const currentIds = new Set(sheetEvents.map(e => e.id));
@@ -7785,6 +7804,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 !currentIds.has(e.id) && e.date <= todayForHistory
             );
             events = applyEventOverrides([...manualEvents, ...sheetEvents, ...historicalOnly]);
+            saveEventHistory(); // 保存は表示用の配列ができてから行う（BUG #56）
 
             if (!suppressNewEventCheck) checkForNewSheetEvents(sheetEvents);
             
