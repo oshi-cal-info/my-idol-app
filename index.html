@@ -1817,7 +1817,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261130-2200</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261130-2215</div>
             </div>
         </div>
     </div>
@@ -7597,8 +7597,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         async function loadPastMonth_(ym) {
+            // 今月はまだ予定が増えるためキャッシュを使わず取り直す（セッション内は1回だけ）
+            const isCurrentMonth_ = ym === dayjs().format('YYYY-MM');
             // 一度取得した月は IndexedDB のキャッシュから通信なしで組み立てる
-            const cached = await idbGetPastMonth_(ym);
+            const cached = isCurrentMonth_ ? null : await idbGetPastMonth_(ym);
             if (cached && Array.isArray(cached.events) && cached.events.length) {
                 mergePastEvents_(cached.events);
                 pastMonthsLoaded_.add(ym);
@@ -7606,7 +7608,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 return;
             }
             // 旧経路: 履歴に全件残っている月はそこから出し、ついでに IndexedDB へ移す
-            if (pastMonthsDone_().has(ym)) {
+            if (!isCurrentMonth_ && pastMonthsDone_().has(ym)) {
                 const fromHistory = Object.values(eventHistory).filter(e => e && e.date && e.date.startsWith(ym));
                 if (fromHistory.length) {
                     mergePastEvents_(fromHistory);
@@ -7629,8 +7631,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (groups.length !== groupCountBefore) { ensureLinkGroups_(); saveUserData(); }
             mergePastEvents_(newEvents);
             pastMonthsLoaded_.add(ym);
-            markPastMonthDone_(ym);
-            await idbPutPastMonth_(ym, newEvents);
+            if (!isCurrentMonth_) {
+                markPastMonthDone_(ym);
+                await idbPutPastMonth_(ym, newEvents);
+            }
             render();
         }
 
@@ -12382,6 +12386,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function renderMonthView() {
             updateMonthModeButtons();
             document.getElementById('calendar-title').innerText = currentMonth.format('YYYY年 M月');
+            // 未来分CSVは直近7日分しか遡らないため、今月以前の月は過去分を
+            // 月単位で読み込む（今月の8日以上前が空白になるのを防ぐ）
+            if (!currentMonth.isAfter(dayjs().startOf('month'))) ensurePastMonth(currentMonth.format('YYYY-MM'));
             const grid = document.getElementById('calendar-grid');
 
             const first = currentMonth.startOf('month');
