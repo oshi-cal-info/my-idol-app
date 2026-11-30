@@ -1817,7 +1817,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261129-2241</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261130-2200</div>
             </div>
         </div>
     </div>
@@ -12555,7 +12555,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             // 重い描画と表示切替を先に済ませ、バーの幅アニメーションは次のフレームから
             // 始める（描画がアニメーションの途中に割り込むと一瞬カクつくため）
             render();
-            if (view === 'going' && !fullDataLoaded) ensureFullData();
+            // 行く予定を開いただけでは全件（約39MB）を取りに行かない（端末が固まる）。
+            // 過去表示がオンの時だけ、今月分を月単位で取る
+            if (view === 'going' && showPastEvents) ensurePastMonth(dayjs().format('YYYY-MM'));
 
             listDiv.classList.toggle('hidden', view !== 'list');
             goingDiv.classList.toggle('hidden', view !== 'going');
