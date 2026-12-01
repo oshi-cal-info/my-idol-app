@@ -1841,7 +1841,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261201-1024</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261201-1026</div>
             </div>
         </div>
     </div>
@@ -2014,7 +2014,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             </div>
             <p class="fld-label" style="margin-bottom:.4rem">プリセット外</p>
             <div id="preset-edit-out-list" class="pe-list"></div>
-            <p class="text-[10px] text-slate-400 mt-2">ボタンのほか、行を長押ししてドラッグでも移動できます。変更はその場で保存されます</p>
+            <p class="text-[10px] text-slate-400 mt-2">ボタンのほか、行を長押ししてドラッグでも移動できます。変更はその場で保存されます。グループ名をタップすると詳細が開きます。プリセットに入れると表示オン、外すと表示オフになります</p>
         </div>
     </div>
 
@@ -9286,9 +9286,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const escArg = (name) => name.replace(/'/g, "\\'");
             const rowHtml = (name, side) => `
                 <div class="pe-row" oncontextmenu="return false">
-                    <span class="flex items-center space-x-2" style="min-width:0">
+                    <span class="flex items-center space-x-2" style="min-width:0;flex:1;cursor:pointer" onclick="openGroupLinksModal('${escArg(name)}')">
                         <span class="w-3 h-3 rounded-full" style="background-color:${colorOf(name)};flex-shrink:0"></span>
                         <span class="text-xs font-bold text-slate-700">${escapeHtml(name)}</span>
+                        <span class="fa-solid fa-chevron-right text-slate-300" style="font-size:.55rem"></span>
                     </span>
                     ${side === 'in'
                         ? `<button class="pe-btn" onclick="presetEditRemove('${escArg(name)}')">×外す</button>`
@@ -9310,20 +9311,28 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const p = filterPresets[editingPresetIdx];
             if (!p || p.groups.includes(name)) return;
             p.groups.push(name);
+            const g = groups.find(g => g.name === name);
+            if (g) g.visible = true;
             saveUserData();
             renderFilterPresets();
             renderGroupBulkBar();
             renderFilterGroupList();
+            renderGroupList();
+            render();
             renderPresetEditLists();
         }
         function presetEditRemove(name) {
             const p = filterPresets[editingPresetIdx];
             if (!p) return;
             p.groups = p.groups.filter(n => n !== name);
+            const g = groups.find(g => g.name === name);
+            if (g) g.visible = false;
             saveUserData();
             renderFilterPresets();
             renderGroupBulkBar();
             renderFilterGroupList();
+            renderGroupList();
+            render();
             renderPresetEditLists();
         }
 
