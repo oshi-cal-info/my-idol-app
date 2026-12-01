@@ -1552,6 +1552,13 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
   transition: transform .18s ease;
 }
 .pe-btn-add { background: var(--primary); border-color: var(--primary); color: var(--on-primary, #fff); }
+.pe-expand-btn {
+  margin-left: auto; flex-shrink: 0; font-size: .68rem; font-weight: 700; line-height: 1;
+  padding: .45rem .7rem; border-radius: 9999px; cursor: pointer;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container-high); color: var(--on-surface);
+}
+.pe-expand-btn:active { transform: scale(.93); }
 .pe-btn:active { transform: scale(.93); }
 .pe-ghost { position: fixed; z-index: 90; pointer-events: none; margin: 0; opacity: .94; box-shadow: 0 14px 30px rgb(0 0 0/.32); }
 
@@ -1841,7 +1848,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261201-1026</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261201-1037</div>
             </div>
         </div>
     </div>
@@ -2006,13 +2013,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <button onclick="deletePresetFromEdit()" class="py-2.5 px-4 bg-red-50 text-red-500 font-bold rounded-xl border border-red-100 text-xs">削除</button>
                 <button onclick="savePresetName()" class="btn-primary" style="flex:1">名前を保存</button>
             </div>
-            <p class="fld-label" style="margin-bottom:.4rem">プリセット内（<span id="preset-edit-in-count">0</span>組）</p>
+            <div id="pe-in-head" class="flex items-center" style="margin-bottom:.4rem">
+                <p class="fld-label" style="margin:0">プリセット内（<span id="preset-edit-in-count">0</span>組）</p>
+                <button class="pe-expand-btn" id="pe-expand-in-btn" onclick="togglePresetEditExpand('in')">広げる</button>
+            </div>
             <div id="preset-edit-in-list" class="pe-list"></div>
-            <div class="relative" style="margin:1.15rem 0 .95rem">
+            <div id="pe-search-wrap" class="relative" style="margin:1.15rem 0 .95rem">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 text-xs"></i>
                 <input id="preset-edit-search" type="text" placeholder="グループ名で検索" oninput="renderPresetEditLists()" class="fld" style="padding-left:2.3rem">
             </div>
-            <p class="fld-label" style="margin-bottom:.4rem">プリセット外</p>
+            <div id="pe-out-head" class="flex items-center" style="margin-bottom:.4rem">
+                <p class="fld-label" style="margin:0">プリセット外</p>
+                <button class="pe-expand-btn" id="pe-expand-out-btn" onclick="togglePresetEditExpand('out')">広げる</button>
+            </div>
             <div id="preset-edit-out-list" class="pe-list"></div>
             <p class="text-[10px] text-slate-400 mt-2">ボタンのほか、行を長押ししてドラッグでも移動できます。変更はその場で保存されます。グループ名をタップすると詳細が開きます。プリセットに入れると表示オン、外すと表示オフになります</p>
         </div>
@@ -9242,6 +9255,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (input) input.value = p.name;
             const search = document.getElementById('preset-edit-search');
             if (search) search.value = '';
+            peExpanded = null;
+            applyPresetEditExpand();
             renderPresetEditLists();
             document.getElementById('preset-edit-modal').classList.remove('hidden');
         }
@@ -9334,6 +9349,32 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             renderGroupList();
             render();
             renderPresetEditLists();
+        }
+
+        // リストの拡大表示: 片方を広げると、もう片方と（内の拡大時は）検索が隠れてリストが画面いっぱいになる
+        let peExpanded = null;
+        function togglePresetEditExpand(side) {
+            peExpanded = (peExpanded === side) ? null : side;
+            applyPresetEditExpand();
+        }
+        function applyPresetEditExpand() {
+            const inHead = document.getElementById('pe-in-head');
+            const inList = document.getElementById('preset-edit-in-list');
+            const search = document.getElementById('pe-search-wrap');
+            const outHead = document.getElementById('pe-out-head');
+            const outList = document.getElementById('preset-edit-out-list');
+            if (!inList || !outList) return;
+            const showIn = peExpanded !== 'out';
+            const showOut = peExpanded !== 'in';
+            if (inHead) inHead.style.display = showIn ? '' : 'none';
+            inList.style.display = showIn ? '' : 'none';
+            if (search) search.style.display = showOut ? '' : 'none';
+            if (outHead) outHead.style.display = showOut ? '' : 'none';
+            outList.style.display = showOut ? '' : 'none';
+            const inBtn = document.getElementById('pe-expand-in-btn');
+            const outBtn = document.getElementById('pe-expand-out-btn');
+            if (inBtn) inBtn.textContent = peExpanded === 'in' ? 'もどす' : '広げる';
+            if (outBtn) outBtn.textContent = peExpanded === 'out' ? 'もどす' : '広げる';
         }
 
         // ドラッグ: 行を長押し（300ms）で掴み、指に追随する浮動表示をもう一方のリストへ運ぶ
