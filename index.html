@@ -1848,7 +1848,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261201-1037</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261202-2147</div>
             </div>
         </div>
     </div>
@@ -7555,12 +7555,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 });
             } catch (e) { return null; }
         }
-        async function idbPutPastMonth_(ym, evts) {
+        async function idbPutPastMonth_(ym, evts, complete) {
             try {
                 const db = await pastMonthDb_();
                 await new Promise((resolve, reject) => {
                     const tx = db.transaction('pastMonths', 'readwrite');
-                    tx.objectStore('pastMonths').put({ events: evts, savedAt: Date.now() }, ym);
+                    tx.objectStore('pastMonths').put({ events: evts, savedAt: Date.now(), complete: !!complete }, ym);
                     tx.oncomplete = () => resolve();
                     tx.onerror = () => reject(tx.error);
                 });
@@ -7642,24 +7642,40 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
         }
 
+        // 履歴・キャッシュの月データが「月の前半から揃っている」かを見る。
+        // 履歴の保存は容量超過時に古い予定から落とす（BUG #56）ため、部分的に
+        // 残っただけの月を「取得済み」と誤認すると、その月は二度と取り直され
+        // なくなる（BUG #59）。落とされ方は古い順＝月の前側が欠ける形なので、
+        // 最初の予定の日付が月の前半にあれば揃っていると判断できる。
+        function pastMonthSetComplete_(evts, ym) {
+            if (!evts || !evts.length) return false;
+            let min = '9999-99-99';
+            for (const e of evts) { if (e && e.date && e.date < min) min = e.date; }
+            return min <= ym + '-15';
+        }
+
         async function loadPastMonth_(ym) {
             // 今月はまだ予定が増えるためキャッシュを使わず取り直す（セッション内は1回だけ）
             const isCurrentMonth_ = ym === dayjs().format('YYYY-MM');
             // 一度取得した月は IndexedDB のキャッシュから通信なしで組み立てる
             const cached = isCurrentMonth_ ? null : await idbGetPastMonth_(ym);
             if (cached && Array.isArray(cached.events) && cached.events.length) {
-                mergePastEvents_(cached.events);
-                pastMonthsLoaded_.add(ym);
-                render();
-                return;
+                // まるごと取得で保存したキャッシュ（complete）は無条件で使う。
+                // それ以外は前半が欠けていないか確認し、欠けていたら取り直す。
+                if (cached.complete || pastMonthSetComplete_(cached.events, ym)) {
+                    mergePastEvents_(cached.events);
+                    pastMonthsLoaded_.add(ym);
+                    render();
+                    return;
+                }
             }
             // 旧経路: 履歴に全件残っている月はそこから出し、ついでに IndexedDB へ移す
             if (!isCurrentMonth_ && pastMonthsDone_().has(ym)) {
                 const fromHistory = Object.values(eventHistory).filter(e => e && e.date && e.date.startsWith(ym));
-                if (fromHistory.length) {
+                if (fromHistory.length && pastMonthSetComplete_(fromHistory, ym)) {
                     mergePastEvents_(fromHistory);
                     pastMonthsLoaded_.add(ym);
-                    idbPutPastMonth_(ym, fromHistory);
+                    idbPutPastMonth_(ym, fromHistory, false);
                     render();
                     return;
                 }
@@ -7679,7 +7695,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             pastMonthsLoaded_.add(ym);
             if (!isCurrentMonth_) {
                 markPastMonthDone_(ym);
-                await idbPutPastMonth_(ym, newEvents);
+                await idbPutPastMonth_(ym, newEvents, true);
             }
             render();
         }
