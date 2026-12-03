@@ -1307,6 +1307,15 @@ body.dark .today-live-banner .text-white\/70 { color: #fff; }
 /* 取得中メッセージは画面下部に出す。下部ピル型バー（.view-nav: 下端 .85rem＋高さ約3.7rem）と
    被らないよう、バーの上端より上に少し間を空けて固定する */
 #full-load-pill { position: fixed; left: 50%; bottom: calc(5.2rem + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 120; background: var(--surface-container-high); color: var(--on-surface); font-size: 12px; font-weight: 700; letter-spacing: .02em; padding: .6rem 1rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(60, 20, 45, .28); white-space: nowrap; pointer-events: none; }
+/* 段階2 (2026-12-04): データ取得中ピルにも形が変わるローディング (.load-ind) を小さく添える（引っ張って更新と形を揃える） */
+#full-load-pill:not(.hidden) { display: flex; align-items: center; gap: .55rem; }
+#full-load-pill .load-ind { width: 20px; height: 20px; margin: 0; flex: none; }
+/* 段階2 (2026-12-04): リスト表示で今日から離れたら出す「今日へ戻る」チップ（テストページ v503-idea 12節が基準）。
+   位置は #full-load-pill と同じ高さ（ピル型バー .view-nav の上）。ピルと同時に出るときは .lift でピルの上に逃がす */
+#today-chip { position: fixed; left: 50%; bottom: calc(5.2rem + env(safe-area-inset-bottom)); transform: translate(-50%, 14px); z-index: 110; opacity: 0; pointer-events: none; display: flex; align-items: center; gap: .4rem; padding: .6rem 1rem; border-radius: 9999px; border: 1px solid var(--outline-variant); background: color-mix(in srgb, var(--surface-container-high) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--primary); font-size: .72rem; font-weight: 800; letter-spacing: .02em; cursor: pointer; box-shadow: 0 10px 26px rgb(0 0 0/.22); transition: opacity .3s ease, transform .38s cubic-bezier(.32,1.16,.3,1), bottom .3s ease; }
+#today-chip.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#today-chip.lift { bottom: calc(8.3rem + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: reduce) { #today-chip { transition: none; } }
 .morph-blob { width: 74px; height: 74px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 26px;
   background: linear-gradient(135deg, var(--primary), var(--tertiary));
   border-radius: 38% 62% 63% 37% / 41% 44% 56% 59%;
@@ -1329,7 +1338,8 @@ body.dark .morph-blob { background: linear-gradient(135deg, color-mix(in srgb, v
 @keyframes cardIn { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .card-in { animation: cardIn .36s cubic-bezier(.22,1,.36,1) both; }
 @keyframes sheetUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-.ovl:not(.hidden) > .sheet-card { animation: sheetUp .48s cubic-bezier(.32,1.16,.3,1); }
+/* 段階2 (2026-12-04): シートの開く動きを、テストページ v503-idea 10節で採用された控えめなバネに変更（行き過ぎ約25%・.6s）。対象は下から出る .sheet-card のみ */
+.ovl:not(.hidden) > .sheet-card { animation: sheetUp .6s cubic-bezier(.34,1.25,.4,1); }
 @keyframes ovlIn { from { opacity: 0; } to { opacity: 1; } }
 .ovl:not(.hidden) { animation: ovlIn .18s ease-out; }
 .drawer-panel { transition-duration: .38s !important; transition-timing-function: cubic-bezier(.3,1.08,.64,1) !important; }
@@ -1642,7 +1652,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         <div class="bs-cap">読み込み中…</div>
     </div>
     <div id="ptr-ind" aria-hidden="true"><div class="load-ind"></div></div>
-    <div id="full-load-pill" class="hidden" aria-hidden="true"><span id="full-load-msg"></span></div>
+    <div id="full-load-pill" class="hidden" aria-hidden="true"><div class="load-ind" aria-hidden="true"></div><span id="full-load-msg"></span></div>
+    <button id="today-chip" type="button" onclick="scrollToToday()" aria-label="今日へ戻る">↑ 今日へ戻る</button>
     <div id="snackbar" role="status"></div>
     <script>setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.classList.add('done');setTimeout(function(){s.remove();},450);}},4000);</script>
 
@@ -1865,7 +1876,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0025</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0109</div>
             </div>
         </div>
     </div>
@@ -8357,6 +8368,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 renderMonthView();
             }
             hydrateWeather();
+            updateTodayChip_();
         }
 
         function toggleFavorite(id) {
@@ -12785,6 +12797,35 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
+        // 段階2 (2026-12-04): 「今日へ戻る」チップの表示制御（リスト表示のみ）。
+        // 戻り先は scrollToToday と同じ「今日以降で最初の日付見出し（無ければ最後の見出し）」。
+        // その見出しが画面内にある間は出さず、上下どちらへ離れても出す。日付見出しが無い（予定ゼロ等）ときは出さない。
+        // 取得中ピル (#full-load-pill) が出ている間は .lift でチップをピルの上に逃がす。
+        function updateTodayChip_() {
+            const chip = document.getElementById('today-chip');
+            if (!chip) return;
+            let show = false;
+            const listDiv = document.getElementById('view-list');
+            if (currentView === 'list' && listDiv && !listDiv.classList.contains('hidden')) {
+                const todayStr = dayjs().format('YYYY-MM-DD');
+                const headers = Array.from(document.querySelectorAll('#view-list [data-date]'));
+                if (headers.length) {
+                    const target = headers.find(h => h.dataset.date >= todayStr) || headers[headers.length - 1];
+                    const r = target.getBoundingClientRect();
+                    show = r.bottom < 120 || r.top > window.innerHeight;
+                }
+            }
+            chip.classList.toggle('show', show);
+            const pill = document.getElementById('full-load-pill');
+            chip.classList.toggle('lift', !!(pill && !pill.classList.contains('hidden')));
+        }
+        let todayChipTicking_ = false;
+        window.addEventListener('scroll', () => {
+            if (todayChipTicking_) return;
+            todayChipTicking_ = true;
+            requestAnimationFrame(() => { todayChipTicking_ = false; updateTodayChip_(); });
+        }, { passive: true });
+
         function selectDate(dateStr) {
             selectedDate = dateStr;
             renderMonthView();
@@ -12844,6 +12885,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             goingDiv.classList.toggle('hidden', view !== 'going');
             monthDiv.classList.toggle('hidden', view !== 'month');
             weekDiv.classList.toggle('hidden', view !== 'week');
+            updateTodayChip_();
 
             void document.body.offsetWidth;
             requestAnimationFrame(() => {
