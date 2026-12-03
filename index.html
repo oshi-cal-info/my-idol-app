@@ -37,8 +37,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <link href="https://cdn.jsdelivr.net/npm/beercss@3.9.7/dist/cdn/beer.min.css" rel="stylesheet">
-    <script type="module" src="https://cdn.jsdelivr.net/npm/beercss@3.9.7/dist/cdn/beer.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.css" rel="stylesheet">
+    <script type="module" src="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.js"></script>
     <script type="module" src="https://cdn.jsdelivr.net/npm/material-dynamic-colors@1.1.2/dist/cdn/material-dynamic-colors.min.js"></script>
     <style>
 .block{display:block}
@@ -1177,6 +1177,16 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
   * { transition-duration: .01s !important; }
 }
 
+/* --- Beer CSS 5.0.3 layout countermeasures (2026-12-03, beer-test/v503.html で実証済み) ---
+   (1) Beer >=3.13 は :has(>main) の親を3カラムグリッド化し、main に overflow:clip を付ける。
+       本番は body 直下に <main> があるため、そのままだと全体が横に潰れる。表示を通常フローに戻す。
+   (2) Beer 5.0.3 は「クラスなし div の中の label の後ろの input」を横並びフレックス化する規則を持つ。
+       予定追加・編集フォーム（クラスなし div + label.fld-label + input.fld）が潰れるため block に戻す。
+       Beer 側セレクタの特異度が高いので !important が必要（テストページで実証）。 */
+body:has(>main){display:block}
+body>main{overflow:visible}
+div:not([class]):has(>input.fld){display:block !important}
+
 /* --- Beer CSS bare-button defaults neutralizer ---
    Beer CSS styles every bare <button> with box-sizing:content-box, padding:0 1.5rem,
    block-size:2.5rem and color:var(--on-primary), which inflates fixed-size icon
@@ -1851,7 +1861,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261202-2221</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261203-2216</div>
             </div>
         </div>
     </div>
