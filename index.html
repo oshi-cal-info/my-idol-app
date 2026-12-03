@@ -940,6 +940,9 @@ img { max-width: 100%; }
 .logo-title {
   font-size: 1.12rem; font-weight: 900; letter-spacing: .02em; line-height: 1; white-space: nowrap; flex-shrink: 0;
   color: var(--primary); display: flex; align-items: center; height: 2.5rem; margin: 0 0 0 .3rem;
+  /* Beer 5.0.3 の兄弟見出し規則（h1 への margin-block-start:1rem）が .logo-title の
+     margin 指定より詳細度で勝ち、タイトルだけ下にずれるため、上マージンを明示的に打ち消す */
+  margin-block-start: 0 !important;
 }
 .icon-btn {
   width: 2.5rem; height: 2.5rem; border-radius: 9999px; flex-shrink: 0;
@@ -1301,8 +1304,9 @@ body.dark .today-live-banner .text-white\/70 { color: #fff; }
 @keyframes wp-dash { to { stroke-dashoffset: -100; } }
 /* 全データ（過去分）読み込み中の波インジケーター: ヘッダー下端に重ねる */
 #full-load-wave { position: absolute; left: 1rem; right: 1rem; bottom: 3px; margin: 0; pointer-events: none; }
-/* 取得中メッセージはヘッダーと被らないよう、画面中央の独立ピルで出す */
-#full-load-pill { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 120; background: var(--surface-container-high); color: var(--on-surface); font-size: 12px; font-weight: 700; letter-spacing: .02em; padding: .6rem 1rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(60, 20, 45, .28); white-space: nowrap; pointer-events: none; }
+/* 取得中メッセージは画面下部に出す。下部ピル型バー（.view-nav: 下端 .85rem＋高さ約3.7rem）と
+   被らないよう、バーの上端より上に少し間を空けて固定する */
+#full-load-pill { position: fixed; left: 50%; bottom: calc(5.2rem + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 120; background: var(--surface-container-high); color: var(--on-surface); font-size: 12px; font-weight: 700; letter-spacing: .02em; padding: .6rem 1rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(60, 20, 45, .28); white-space: nowrap; pointer-events: none; }
 .morph-blob { width: 74px; height: 74px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 26px;
   background: linear-gradient(135deg, var(--primary), var(--tertiary));
   border-radius: 38% 62% 63% 37% / 41% 44% 56% 59%;
@@ -1861,7 +1865,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261203-2216</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0025</div>
             </div>
         </div>
     </div>
