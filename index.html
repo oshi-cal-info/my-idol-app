@@ -1882,7 +1882,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0126</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0844</div>
             </div>
         </div>
     </div>
@@ -2328,9 +2328,53 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
         }
 
-        function signInWithGoogle() {
+        // 通知登録用：未ログインなら匿名ログインして、通知に必要なユーザーIDを用意する。
+        // 起動時には呼ばない（通知をオンにする操作のときだけ呼ぶ）。
+        // 戻り値: true=このままトークン登録を続けてよい / false=失敗（案内は表示済み）
+        async function ensureUserForNotify() {
+            if (currentUser) return true;
+            if (!auth) return false;
+            try {
+                const cred = await auth.signInAnonymously();
+                if (cred && cred.user) currentUser = cred.user;
+                return !!currentUser;
+            } catch (e) {
+                console.log('匿名ログインに失敗:', e);
+                if (e && e.code === 'auth/operation-not-allowed') {
+                    alert('ごめんなさい、通知の登録はまだ準備中です（管理者側の設定が終わっていません）。時間をおいてもう一度試してね。');
+                } else {
+                    alert('通知の登録に失敗しました。通信環境を確認して、もう一度試してね。');
+                }
+                return false;
+            }
+        }
+
+        async function signInWithGoogle() {
             if (!auth) return;
             const provider = new firebase.auth.GoogleAuthProvider();
+            // 匿名利用中なら、まず匿名アカウントへGoogleを紐づける（同じuidのままなので
+            // グループ設定・通知トークン・保存データがそのまま引き継がれる）
+            if (currentUser && currentUser.isAnonymous) {
+                const anonUser = currentUser;
+                // 紐づけ・切替の途中で二重送信にならないよう、先にこの端末のトークンを外す
+                // （付け直しは handleAuthChange 側で行われる）
+                await unregisterPushToken();
+                try {
+                    await anonUser.linkWithPopup(provider);
+                    return; // 成功したら onAuthStateChanged が発火して通常フローに入る
+                } catch (e) {
+                    const code = e && e.code;
+                    if (code !== 'auth/credential-already-in-use' && code !== 'auth/email-already-in-use') {
+                        registerPushToken(); // 取り消し等：匿名のままなのでトークンを戻す
+                        if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+                            alert('ログインに失敗しました: ' + (e && e.message ? e.message : e));
+                        }
+                        return;
+                    }
+                    // すでにGoogleアカウントがある場合は通常ログインに切り替える
+                    // （匿名側のドキュメントにはトークンが残らないので二重送信にはならない）
+                }
+            }
             auth.signInWithPopup(provider).catch(err => {
                 alert('ログインに失敗しました: ' + err.message);
             });
@@ -2345,7 +2389,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const out = document.getElementById('auth-logged-out');
             const inn = document.getElementById('auth-logged-in');
             if (!out || !inn) return;
-            if (currentUser) {
+            if (currentUser && !currentUser.isAnonymous) {
                 out.classList.add('hidden');
                 inn.classList.remove('hidden');
                 inn.classList.add('flex');
@@ -13584,7 +13628,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 await Notification.requestPermission();
                 if (Notification.permission === 'granted') {
                     localStorage.setItem('oshi_cal_notify_enabled', '1');
-                    registerPushToken();
+                    // 未ログインなら匿名ログインしてから登録する（ログインなしでも通知を受け取れるように）
+                    if (await ensureUserForNotify()) registerPushToken();
                 }
                 updateNotifyToggleUI();
                 return;
@@ -13597,7 +13642,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             } else {
                 localStorage.setItem('oshi_cal_notify_enabled', '1');
                 updateNotifyToggleUI();
-                registerPushToken();
+                if (await ensureUserForNotify()) registerPushToken();
             }
         }
 
