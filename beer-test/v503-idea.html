@@ -764,7 +764,7 @@ div:not([class]):has(>input.fld){display:block !important}
 
 <div class="t-controls">
   <span>Beer CSS 5.0.3 版＋ネタ入り（テスト）</span>
-  <button class="t-toggle" id="theme-toggle" type="button">🌙 ダーク切替</button>
+  <button class="t-toggle" id="theme-toggle" type="button">🌙 ダーク／ライト切替</button>
 </div>
 
 <header class="app-header">
@@ -1065,8 +1065,16 @@ div:not([class]):has(>input.fld){display:block !important}
   setTimeout(init, 300);
   var t = document.getElementById('theme-toggle');
   if(t){ t.addEventListener('click', function(){
-    document.documentElement.classList.toggle('dark');
-    document.body.classList.toggle('dark');
+    /* Beer 5.0.3: ui('theme') は生成した変数セットを body の style 属性（インライン）に
+       書き込むため、dark クラスの付け替えだけではインライン指定に負けて色が変わらない。
+       公式API ui('mode', ...) はクラス切替とインライン変数セットの差し替えを両方行う。 */
+    var next = document.body.classList.contains('dark') ? 'light' : 'dark';
+    if(typeof ui === 'function'){ try{ ui('mode', next); }catch(e){} }
+    if(!document.body.classList.contains(next)){
+      document.body.classList.remove('light', 'dark');
+      document.body.classList.add(next);
+    }
+    document.documentElement.classList.toggle('dark', next === 'dark');
     setTimeout(init, 60);
   }); }
 })();
