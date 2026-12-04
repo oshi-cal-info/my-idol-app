@@ -1387,8 +1387,6 @@ body.dark .skel-blk { background: linear-gradient(100deg, rgba(255,255,255,.06) 
 #group-links-modal .dlg-card.has-gc { background: color-mix(in srgb, var(--gc) 10%, var(--surface-container-lowest)) !important; border-color: color-mix(in srgb, var(--gc) 38%, transparent); }
 /* 名前帯は色の有無にかかわらず同じ形: カードの外枠にくっつけず、周囲に余白を残して帯自体の角丸で見せる（2026-12-04 岩崎FB） */
 #group-links-modal .gl-head { margin: -0.6rem -0.6rem 0; padding: 0.9rem 1.1rem; border-radius: 1.1rem; border: 1px solid var(--outline-variant); background: var(--surface-container-low); }
-/* 引き下げバーのピル（.sheet-handle::after、下端はハンドル上端+13.5px）と帯の上端が接して見えないよう、ハンドルの下に間隔を空ける。帯の上マージン -0.6rem と合わせて、ピル下端→帯上端の見た目の間隔は約0.83rem（2026-12-04 岩崎FB） */
-#group-links-modal .sheet-handle { margin-bottom: 1rem; }
 #group-links-modal .dlg-card.has-gc .gl-head { background: color-mix(in srgb, var(--gc) 20%, var(--surface-container-lowest)); border-color: color-mix(in srgb, var(--gc) 35%, transparent); }
 #group-links-modal .gl-head > button { margin: 0 !important; }
 #group-links-modal .dlg-card.has-gc #group-links-title { color: color-mix(in srgb, var(--gc) 72%, var(--on-surface)); }
@@ -1885,7 +1883,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0927</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0922</div>
             </div>
         </div>
     </div>
@@ -2258,6 +2256,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             </div>
             <p class="text-[10px] text-slate-400 mb-4 leading-relaxed">スケジュールのメモから自動で拾った、2週間以内の締切です。拾えていないものもあるので、詳細は必ず公式でも確認してね。</p>
             <div class="flex-1 overflow-y-auto space-y-3 pr-1" id="deadline-list" data-bounce></div>
+        </div>
+    </div>
+
+    <!-- 通知おすすめシート（グループを初めて表示ONにしたときだけ、下から控えめに出す） -->
+    <div id="notify-ask-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-[80] hidden flex items-end sm:items-center justify-center" onclick="dismissNotifyPrompt()">
+        <div class="sheet-card w-full max-w-sm p-5 pb-6" onclick="event.stopPropagation()">
+            <div class="flex items-start space-x-3">
+                <span class="fa-solid fa-bell text-pink-500 text-lg" style="margin-top:2px"></span>
+                <p id="notify-ask-text" class="text-sm font-bold text-slate-700 leading-relaxed"></p>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-4">
+                <button type="button" onclick="dismissNotifyPrompt()" class="py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">今はしない</button>
+                <button type="button" onclick="acceptNotifyPrompt()" class="py-3 bg-pink-500 text-white font-bold rounded-2xl transition text-xs">通知する</button>
+            </div>
         </div>
     </div>
 
@@ -9830,6 +9842,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!p || p.groups.includes(name)) return;
             p.groups.push(name);
             const g = groups.find(g => g.name === name);
+            const wasHidden = g && g.visible === false;
             if (g) g.visible = true;
             saveUserData();
             renderFilterPresets();
@@ -9838,6 +9851,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             renderGroupList();
             render();
             renderPresetEditLists();
+            if (wasHidden) maybePromptNotifyForGroup(name);
         }
         function presetEditRemove(name) {
             const p = filterPresets[editingPresetIdx];
@@ -10005,9 +10019,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         function toggleGroupVisible(index) {
             const g = groups[index];
+            const wasHidden = g.visible === false;
             g.visible = g.visible === false ? true : false;
             saveUserData();
             render();
+            if (wasHidden) maybePromptNotifyForGroup(g.name);
         }
 
         // ==== プリセット単位の一括設定（グループ一覧モーダル） ====
@@ -13692,6 +13708,69 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 updateNotifyToggleUI();
                 if (await ensureUserForNotify()) registerPushToken();
             }
+        }
+
+        // ==== 通知おすすめシート（利用者増の施策・案2, 2026-12-04） ====
+        // グループを初めて表示ONにした（またはプリセットに追加した）直後に1回だけ、
+        // そのグループの通知登録を聞く。回答したら端末にフラグを残し、二度と自動では出さない
+        // （設定画面からの登録はいつでも可能）。登録経路は toggleNotifySetting のオン時と同一。
+        let notifyPromptGroup_ = null;
+        let notifyPromptRetries_ = 0;
+
+        function maybePromptNotifyForGroup(name) {
+            if (!name) return;
+            try {
+                if (localStorage.getItem('oshi_cal_notify_prompt_answered') === '1') return;
+                if (!('Notification' in window)) return;
+                // granted=既に有効なので聞かない / denied=ブロック中なので聞かない
+                if (Notification.permission !== 'default') return;
+                if (!notifyEnabled()) return; // 全体通知を明示オフにしている人には聞かない
+                const g = groups.find(x => x.name === name);
+                if (g && g.notify === false) return; // そのグループを明示オフにしている場合は聞かない
+                if (notifyPromptGroup_) return; // 既に保留中なら最初のグループを優先
+                notifyPromptGroup_ = name;
+                notifyPromptRetries_ = 0;
+                setTimeout(tryShowNotifyPrompt_, 700);
+            } catch (e) { /* 導線の失敗で本体操作を止めない */ }
+        }
+
+        function tryShowNotifyPrompt_() {
+            if (!notifyPromptGroup_) return;
+            if (localStorage.getItem('oshi_cal_notify_prompt_answered') === '1') { notifyPromptGroup_ = null; return; }
+            // 他のシート/モーダルが開いている間は重ねず、閉じた後にそっと出す（数回だけ待つ）
+            const otherOpen = Array.from(document.querySelectorAll('.ovl:not(.hidden)')).some(el => el.id !== 'notify-ask-modal');
+            if (otherOpen) {
+                if (++notifyPromptRetries_ <= 8) setTimeout(tryShowNotifyPrompt_, 1200);
+                else notifyPromptGroup_ = null;
+                return;
+            }
+            const modal = document.getElementById('notify-ask-modal');
+            const text = document.getElementById('notify-ask-text');
+            if (!modal || !text) { notifyPromptGroup_ = null; return; }
+            text.textContent = `${notifyPromptGroup_}の新しい予定とチケット締切を通知しますか？`;
+            modal.classList.remove('hidden');
+        }
+
+        async function acceptNotifyPrompt() {
+            notifyPromptGroup_ = null;
+            closeModal('notify-ask-modal');
+            localStorage.setItem('oshi_cal_notify_prompt_answered', '1');
+            if (!('Notification' in window)) return;
+            await Notification.requestPermission();
+            if (Notification.permission === 'granted') {
+                localStorage.setItem('oshi_cal_notify_enabled', '1');
+                // 未ログインなら匿名ログインしてから登録する（toggleNotifySetting と同じ経路）
+                if (await ensureUserForNotify()) registerPushToken();
+            } else if (Notification.permission === 'denied') {
+                alert('通知がブロックされています。ブラウザのサイト設定から「通知」を許可にしてね。');
+            }
+            updateNotifyToggleUI();
+        }
+
+        function dismissNotifyPrompt() {
+            notifyPromptGroup_ = null;
+            localStorage.setItem('oshi_cal_notify_prompt_answered', '1');
+            closeModal('notify-ask-modal');
         }
 
         async function showLocalNotification(title, body) {
