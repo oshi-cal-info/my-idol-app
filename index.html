@@ -1885,7 +1885,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0929</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0938</div>
             </div>
         </div>
     </div>
@@ -13775,6 +13775,55 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             closeModal('notify-ask-modal');
         }
 
+        // ==== 公開ページからの通知登録ディープリンク（利用者増の施策・案3, 2026-12-04） ====
+        // 公開グループ/イベントページの「通知で受け取る」ボタンの遷移先
+        // （?group=<グループ名>&notify=1）を受けたときの処理。
+        // 本人がボタンを押して来ているので、案2シートは挟まず直接 requestPermission へ進み、
+        // 案2の「回答済みフラグ」でも止めない（フラグ自体も変更しない）。
+        // 登録経路は toggleNotifySetting / acceptNotifyPrompt と同一。
+        async function handleNotifyDeepLink(name) {
+            // リロードで案内が繰り返し出ないよう、パラメータは先に消しておく
+            try {
+                const u = new URL(window.location.href);
+                ['group', 'notify', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(k => u.searchParams.delete(k));
+                window.history.replaceState({}, '', u.pathname + u.search + u.hash);
+            } catch (e) {}
+            try {
+                const g = groups.find(x => x.name === name);
+                if (!g) return; // 見つからなければ通常起動のまま（エラーは出さない）
+                // (a) そのグループを表示ONにする（通知オフ設定にしていた場合も、本人の意思を優先して戻す）
+                let changed = false;
+                if (g.visible === false) { g.visible = true; changed = true; }
+                if (g.notify === false) { g.notify = true; changed = true; }
+                if (changed) saveUserData();
+                render();
+                // (b) 通知登録フロー
+                if (!('Notification' in window)) return;
+                if (Notification.permission === 'denied') {
+                    alert('通知がブロックされています。ブラウザのサイト設定から「通知」を許可にしてね。');
+                    return;
+                }
+                const alreadyOn = Notification.permission === 'granted' && notifyEnabled();
+                if (Notification.permission === 'default') {
+                    await Notification.requestPermission();
+                    if (Notification.permission === 'denied') {
+                        alert('通知がブロックされています。ブラウザのサイト設定から「通知」を許可にしてね。');
+                        return;
+                    }
+                    if (Notification.permission !== 'granted') return;
+                }
+                // granted: 全体通知を明示オフにしていた人も、この遷移では本人の意思を優先してオンに戻す
+                localStorage.setItem('oshi_cal_notify_enabled', '1');
+                if (await ensureUserForNotify()) {
+                    registerPushToken();
+                    alert(alreadyOn
+                        ? `${name}の通知はすでにオンになっています。これからも新しい予定とチケット締切をお知らせします。`
+                        : `${name}を推し登録して、通知をオンにしました。新しい予定とチケット締切をお知らせします。`);
+                }
+                updateNotifyToggleUI();
+            } catch (e) { /* 導線の失敗で本体起動を止めない */ }
+        }
+
         async function showLocalNotification(title, body) {
             if (!notifyEnabled()) return;
             if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -13920,8 +13969,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
 
             // ?group=<グループ名> 付きで開かれた場合は、そのグループで絞り込む（公開グループページからの直リンク用）
+            // ただし ?notify=1 付き（公開ページの「通知で受け取る」ボタン）は絞り込みでなく通知登録フローに入る（末尾で処理）
             const groupParam = params.get('group');
-            if (groupParam && OFFICIAL_GROUP_LINKS[groupParam]) {
+            if (groupParam && params.get('notify') !== '1' && OFFICIAL_GROUP_LINKS[groupParam]) {
                 filtersExplicit = true;
                 activeFilters = new Set([groupParam]);
                 updateFilterSummaryLabel();
@@ -13940,6 +13990,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const eventIdParam = params.get('event');
             if (eventIdParam) {
                 jumpToEvent(eventIdParam);
+            }
+
+            // ?group=<グループ名>&notify=1 付きで開かれた場合は、そのグループを表示ONにして
+            // 通知登録フローに入る（公開ページの「通知で受け取る」ボタン用・利用者増の施策 案3, 2026-12-04）
+            // 本人の明示クリックが起点なので、案2の「回答済みフラグ」では止めない
+            if (params.get('notify') === '1' && groupParam && OFFICIAL_GROUP_LINKS[groupParam]) {
+                handleNotifyDeepLink(groupParam);
             }
 
             handleIncomingShare();
