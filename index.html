@@ -1903,7 +1903,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-2243</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-2300</div>
             </div>
         </div>
     </div>
@@ -12802,7 +12802,22 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (!token) throw new Error('Spotify連携の有効期限が切れました。もう一度連携してね');
                 res = await doFetch(token);
             }
-            if (!res.ok) throw new Error('Spotify APIエラー（' + res.status + '）');
+            if (!res.ok) {
+                // 切り分け用に Spotify のエラー本文（error.message 等）も拾う。読めなくても落とさない
+                let detail = '';
+                try {
+                    const txt = await res.text();
+                    if (txt) {
+                        try {
+                            const j = JSON.parse(txt);
+                            detail = (j.error && j.error.message) || j.error_description || j.message || '';
+                        } catch (e2) { detail = txt; }
+                    }
+                } catch (e3) {}
+                detail = String(detail || '').replace(/\s+/g, ' ').trim();
+                if (detail.length > 120) detail = detail.slice(0, 120) + '…';
+                throw new Error('Spotify APIエラー（' + res.status + (opts.stage ? '・' + opts.stage : '') + '）' + (detail ? '：' + detail : ''));
+            }
             if (res.status === 204) return null;
             return res.json();
         }
@@ -12969,7 +12984,6 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             ? `<button onclick="event.stopPropagation(); createSpotifyPreviewPlaylist('${rep.id}')" class="w-full py-2.5 text-white font-bold rounded-2xl text-[11px] shadow-sm hover:opacity-95 transition" style="background:#1DB954"><i class="fa-brands fa-spotify mr-1.5"></i>Spotifyで予習リストを作る</button>`
                             : `<button disabled class="w-full py-2.5 bg-slate-100 text-slate-400 font-bold rounded-2xl text-[11px]"><i class="fa-brands fa-spotify mr-1.5"></i>Spotifyで予習リストを作る（準備中）</button>`}
                         <div id="spotify-pl-status" class="text-[11px] leading-relaxed text-slate-500"></div>
-                        ${skipped.length ? `<p class="text-[10px] text-slate-400">${skipped.map(g => escapeHtml(g)).join('、')} はSpotify未登録のため対象外です</p>` : ''}
                         ${spotifyLinked_() ? `<div class="flex justify-end"><button onclick="event.stopPropagation(); spotifyUnlinkAndRefresh_('${rep.id}')" class="text-[10px] font-bold text-slate-300 hover:text-red-400 transition">Spotify連携を解除</button></div>` : ''}
                     </div>`;
         }
@@ -13015,19 +13029,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const perGroup = groups.length > 25 ? 1 : groups.length > 10 ? 2 : 4;
                 const uris = [];
                 for (const g of withId) {
-                    const data = await spotifyApi_('/artists/' + spotifyArtistId_(g) + '/top-tracks?market=JP');
+                    const data = await spotifyApi_('/artists/' + spotifyArtistId_(g) + '/top-tracks?market=JP', { stage: '曲の取得' });
                     (data.tracks || []).slice(0, perGroup).forEach(t => { if (t && t.uri) uris.push(t.uri); });
                 }
                 if (!uris.length) throw new Error('人気曲が取得できませんでした');
                 const name = '予習：' + spotifyEventName_(rep) + ' ' + rep.date;
                 setStatus('<span class="font-bold text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1"></i>プレイリストを作成中…</span>');
                 const pl = await spotifyApi_('/me/playlists', {
-                    method: 'POST',
+                    method: 'POST', stage: 'プレイリスト作成',
                     body: JSON.stringify({ name: name, public: false, description: 'Oshi-Cal で作成した予習プレイリスト' })
                 });
                 for (let i = 0; i < uris.length; i += 100) {
                     await spotifyApi_('/playlists/' + pl.id + '/tracks', {
-                        method: 'POST',
+                        method: 'POST', stage: '曲の追加',
                         body: JSON.stringify({ uris: uris.slice(i, i + 100) })
                     });
                 }
