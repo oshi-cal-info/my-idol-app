@@ -1896,7 +1896,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-1140</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-1141</div>
             </div>
         </div>
     </div>
@@ -12487,16 +12487,41 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             };
         }
 
+        // 推し活まとめ用の月単位ローダー（BUG #64）。
+        // 以前は ensureFullData() で全件CSV（約39MB・約6.6万行）を一括取得しており、
+        // スマホでは解析と render で固まっていた。他画面と同じ月単位取得に寄せ、
+        // 対象期間の月を1か月ずつ読み込み、揃うたびにまとめを描き直す。
+        let summaryLoadRunning_ = false;
+        async function loadSummaryMonths_() {
+            const modal = document.getElementById('summary-modal');
+            if (fullDataLoaded) { renderSummary(); return; }
+            if (summaryLoadRunning_) return; // 多重起動防止（走行中ループが期間切替にも追従する）
+            summaryLoadRunning_ = true;
+            try {
+                while (true) {
+                    if (!modal || modal.classList.contains('hidden')) break; // 閉じたら打ち切る
+                    if (fullDataLoaded) { renderSummary(); break; }
+                    const now = dayjs();
+                    const from = summaryPeriod === 'year' ? now.startOf('year') : now.startOf('month');
+                    const last = now.startOf('month');
+                    const months = [];
+                    for (let m = from.clone(); !m.isAfter(last); m = m.add(1, 'month')) months.push(m.format('YYYY-MM'));
+                    const ym = months.find(m => !pastMonthsLoaded_.has(m));
+                    if (!ym) break; // 対象月が全部そろった
+                    try { await loadPastMonth_(ym); } catch (e) { console.log('Summary month load failed:', e); break; }
+                    if (!modal.classList.contains('hidden')) renderSummary();
+                }
+            } finally {
+                summaryLoadRunning_ = false;
+            }
+        }
+
         function toggleSummary() {
             const modal = document.getElementById('summary-modal');
             if (modal.classList.contains('hidden')) {
                 renderSummary();
                 modal.classList.remove('hidden');
-                if (!fullDataLoaded) {
-                    ensureFullData().then(() => {
-                        if (!modal.classList.contains('hidden')) renderSummary();
-                    });
-                }
+                loadSummaryMonths_();
             } else {
                 modal.classList.add('hidden');
             }
@@ -12505,12 +12530,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function setSummaryPeriod(p) {
             summaryPeriod = p;
             renderSummary();
-            if (!fullDataLoaded) {
-                ensureFullData().then(() => {
-                    const modal = document.getElementById('summary-modal');
-                    if (modal && !modal.classList.contains('hidden')) renderSummary();
-                });
-            }
+            loadSummaryMonths_();
         }
 
         function renderSummary() {
