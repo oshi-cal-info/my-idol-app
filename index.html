@@ -1316,6 +1316,12 @@ body.dark .today-live-banner .text-white\/70 { color: #fff; }
 #today-chip.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #today-chip.lift { bottom: calc(8.3rem + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { #today-chip { transition: none; } }
+/* カード見出しの丸バッジ内アイコン専用クラス（おすすめ／ハシゴ／ルーレット／注目ライブ／今日の現場）。
+   Beer 5.0.3 の i[class*=fa-]（font-size = 1.5rem×0.85 ≒ 20px）が compat の text-[10px] より詳細度で勝ち、
+   24px の丸の中で字形が張り付いて見える（2026-12-04 岩崎FB）。また素の i ルールで inline-size が 1.5rem に
+   固定され、字形がバッジの中央に来ない。badge-ic で字形サイズと箱サイズを明示する（詳細度 0-2-1 で Beer に勝つ）。
+   大画面のルーレット拡大指定（.xl-roulette .fa-dice = 1.125rem、ID セレクタ）は従来どおり優先される。 */
+i.badge-ic[class*=fa-] { font-size: 11px; line-height: 1; inline-size: auto; min-inline-size: 0; }
 .morph-blob { width: 74px; height: 74px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 26px;
   background: linear-gradient(135deg, var(--primary), var(--tertiary));
   border-radius: 38% 62% 63% 37% / 41% 44% 56% 59%;
@@ -1899,7 +1905,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-2340</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-2346</div>
             </div>
         </div>
     </div>
@@ -11313,7 +11319,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return `
                 <div class="xl-span bg-gradient-to-r from-amber-50 to-pink-50 border border-amber-100 rounded-3xl px-4 py-3.5 shadow-sm">
                     <div class="flex items-center space-x-2 mb-2">
-                        <span class="w-6 h-6 rounded-full bg-amber-400 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-fire text-[10px]"></i></span>
+                        <span class="w-6 h-6 rounded-full bg-amber-400 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-fire badge-ic"></i></span>
                         <p class="text-xs font-black text-slate-800">${escapeHtml(hlData.title)}</p>
                     </div>
                     <div class="space-y-1.5">${items}</div>
@@ -12401,8 +12407,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         ${!isMulti ? stageBadgeHtml(rep) : ''}
                         ${chipsHtml}
                     </div>
-                    <div class="space-y-2">${detailsHtml}</div>
                     ${spotifySectionHtml_(list)}
+                    <div class="space-y-2">${detailsHtml}</div>
                 </div>
             `;
         }
@@ -13069,7 +13075,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             // プレイリスト作成の導線は置かない（2026-12-04 岩崎の決定）: 作成は
             // Muse 側ジェネレータの担当。一般ユーザー向けは曲リスト表示のみ。
             return `
-                    <div class="mt-3 rounded-2xl p-3 space-y-2" style="border:1px solid #1db95455; background:#1db9540d;">
+                    <div class="mb-3 rounded-2xl p-3 space-y-2" style="border:1px solid #1db95455; background:#1db9540d;">
                         <p class="text-[11px] font-bold text-slate-600"><i class="fa-brands fa-spotify mr-1.5" style="color:#1DB954"></i>予習曲リスト</p>
                         <p class="text-[10px] text-slate-400 leading-relaxed">出演${groups.length}組の人気曲です。曲をタップするとSpotifyで開きます。</p>
                         <div id="spotify-tracks-body" data-event-id="${rep.id}" class="space-y-2">
@@ -13260,13 +13266,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return `
                 <div class="xl-span xl-reco bg-white border-2 border-pink-200 rounded-3xl px-4 py-3.5 shadow-sm">
                     <div class="flex items-center space-x-2">
-                        <span class="w-6 h-6 rounded-full bg-pink-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-thumbs-up text-[10px]"></i></span>
-                        <div>
-                            <p class="text-xs font-black text-slate-800">おすすめライブ</p>
-                            <p class="text-[10px] text-slate-400 font-semibold">空き日に行けそうな、向こう2週間のライブ</p>
-                        </div>
+                        <span class="w-6 h-6 rounded-full bg-pink-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-thumbs-up badge-ic"></i></span>
+                        <p class="text-xs font-black text-slate-800">おすすめライブ</p>
                         ${calBtn}
                     </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">空き日に行けそうな、向こう2週間のライブ</p>
                     ${rows}
                 </div>
             `;
@@ -13499,12 +13503,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return `
                 <div class="xl-span bg-white border-2 border-purple-200 rounded-3xl px-4 py-3.5 shadow-sm">
                     <div class="flex items-center space-x-2">
-                        <span class="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-route text-[10px]"></i></span>
-                        <div>
-                            <p class="text-xs font-black text-slate-800">ハシゴできそうな日</p>
-                            <p class="text-[10px] text-slate-400 font-semibold">推しのライブが同日・近場で重なる日（開始時刻ベースの目安）</p>
-                        </div>
+                        <span class="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-route badge-ic"></i></span>
+                        <p class="text-xs font-black text-slate-800">ハシゴできそうな日</p>
                     </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">推しのライブが同日・近場で重なる日（開始時刻ベースの目安）</p>
                     ${rows}
                 </div>
             `;
@@ -13747,14 +13749,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <div class="xl-span xl-roulette bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-100 rounded-3xl px-4 py-3.5 shadow-sm">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center space-x-2">
-                            <span class="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-dice text-[10px]"></i></span>
-                            <div>
-                                <p class="text-xs font-black text-slate-800">暇な日ルーレット</p>
-                                <p class="text-[10px] text-slate-400 font-semibold">向こう1週間・まだ行く予定じゃないライブから</p>
-                            </div>
+                            <span class="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-dice badge-ic"></i></span>
+                            <p class="text-xs font-black text-slate-800">暇な日ルーレット</p>
                         </div>
                         ${pickedEvent ? '' : `<button onclick="rollRoulette()" class="bg-purple-500 text-white text-[11px] font-bold px-3.5 py-2 rounded-full shadow-sm shadow-purple-500/30 flex-shrink-0">おすすめを引く</button>`}
                     </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">向こう1週間・まだ行く予定じゃないライブから</p>
                     ${resultHtml}
                 </div>
             `;
@@ -13776,7 +13776,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return `
                 <div onclick="openTodayLiveModal()" class="today-live-banner xl-span sticky top-[92px] z-20 cursor-pointer bg-gradient-to-r from-pink-500 to-purple-500 rounded-2xl px-4 py-3.5 shadow-md shadow-pink-500/40 flex items-center justify-between">
                     <div class="flex items-center space-x-2">
-                        <span class="w-6 h-6 rounded-full bg-white/25 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-star text-[10px]"></i></span>
+                        <span class="w-6 h-6 rounded-full bg-white/25 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-star badge-ic"></i></span>
                         <span class="text-white font-black text-sm">今日の現場</span>
                         <span class="text-white/70 text-[11px] font-bold">${dayjs().format('M月D日(dd)')}・${lives.length}件</span>
                     </div>
@@ -14946,8 +14946,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             scrollToTodayIn_('#view-list');
         }
 
-        // 「今日へ戻る」チップの表示制御（段階2でリストのみ→2026-12-04 岩崎FBで全ビューへ拡張）。
-        // ・リスト／行く予定: 戻り先は「今日以降で最初の日付見出し（無ければ最後の見出し）」。その見出しが画面内にある間は出さず、上下どちらへ離れても出す。日付見出しが無い（予定ゼロ等）ときは出さない。
+        // 「今日へ戻る」チップの表示制御（段階2でリストのみ→2026-12-04 岩崎FBで全ビューへ拡張→同日夜の岩崎FBでリスト／行く予定は絞り込み）。
+        // ・リスト／行く予定: 戻り先は「今日以降で最初の日付見出し（無ければ最後の見出し）」。その見出しを上にスクロールし切って、先の日付を見ているときだけ出す。トップのカード群や過去側を見ているとき（見出しが画面より下にあるとき）は出さない。日付見出しが無い（予定ゼロ等）ときは出さない。
         // ・週: 表示中の週が今週でない、または選択日が今日でないときに出す（文言「今日を表示」）。
         // ・月: 表示中の月が今月でないときに出す（文言「今月を表示」）。
         // ・シート／モーダル／ドロワーが開いている間は出さない（開閉の正は .ovl と #side-menu・#venue-map-modal の hidden クラス）。
@@ -14976,7 +14976,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         if (headers.length) {
                             const target = headers.find(h => h.dataset.date >= todayStr) || headers[headers.length - 1];
                             const r = target.getBoundingClientRect();
-                            show = r.bottom < 120 || r.top > window.innerHeight;
+                            // 先の日付までスクロールした（今日の見出しが画面上端より上にある）ときだけ出す
+                            show = r.bottom < 120;
                         }
                     }
                 } else if (currentView === 'week') {
