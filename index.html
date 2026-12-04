@@ -1910,7 +1910,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261205-0030</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261205-0038</div>
             </div>
         </div>
     </div>
@@ -12791,8 +12791,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         const PREVIEW_TRACKS_URL = 'preview_tracks.json';
         let previewTracksData_ = null;    // 取得成功した JSON（{groups:{組名:[{title,url}]}, playlists:{組名:{title,url}|null}}）
         let previewTracksPromise_ = null; // 取得中プロミス（失敗時は次回開いたときに再試行）
-        const PREVIEW_FOLD_MIN_ = 6;  // 曲ブロックがこの組数以上なら折りたたむ
-        const PREVIEW_FOLD_OPEN_ = 3; // 折りたたみ時に最初から開いておく組数
+        const PREVIEW_FOLD_MIN_ = 4;    // 曲ブロックがこの組数以上なら全組閉じて折りたたむ（3組以下は全開）
+        const PREVIEW_STAGE_SHOW_ = 10; // 組行がこれを超えたら先頭だけ出し、残りは「全○組を表示」で段階表示
 
         // 折りたたんだ組ブロックの開閉（見出しタップ）。hydrate 後の DOM 操作のみ。
         function togglePreviewGroup_(head) {
@@ -12803,6 +12803,16 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             body.classList.toggle('hidden', !willShow);
             const ic = head.querySelector('i');
             if (ic) ic.style.transform = willShow ? 'rotate(180deg)' : '';
+        }
+
+        // 段階表示の残り組行の開閉（「全○組を表示」ボタン）。hydrate 後の DOM 操作のみ。
+        function togglePreviewMore_(btn) {
+            const wrap = btn.parentElement;
+            const more = wrap ? wrap.querySelector('.pg-more') : null;
+            if (!more) return;
+            const willShow = more.classList.contains('hidden');
+            more.classList.toggle('hidden', !willShow);
+            btn.textContent = willShow ? '閉じる' : `全${btn.dataset.total}組を表示`;
         }
 
         function loadPreviewTracks_() {
@@ -12860,29 +12870,39 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             <i class="fa-solid fa-music text-[10px]" style="color:#1DB954"></i>
                             <span class="text-[11px] font-semibold text-slate-600">${escapeHtml(t.title)}</span>
                         </a>`).join('');
-                    items.push({ g, c, inner: plRow + rows });
+                    const meta = tracks.length ? ` ・${tracks.length}曲` : (pl ? ' ・公式プレイリスト' : '');
+                    items.push({ g, c, inner: plRow + rows, meta });
                 });
-                // 出演組が多いと曲リストが長くなりすぎるため、6組以上は組ブロックを
-                // 折りたたむ（先頭3組だけ開き、残りは組名タップで開閉。2026-12-05 岩崎の依頼）
+                // 出演組が多いと曲リストが長くなりすぎるため、4組以上は組ブロックを
+                // 全組閉じた状態で折りたたむ（組名1行＋曲数だけ出し、タップで開閉。
+                // 2026-12-05 岩崎の追加指示で「先頭3組だけ開く」から全組閉じに変更）
                 const groupCount = items.filter(x => x.inner !== undefined).length;
                 const fold = groupCount >= PREVIEW_FOLD_MIN_;
-                let openSeen = 0;
                 const blocks = items.map(x => {
                     if (x.inner === undefined) return x.html;
                     if (!fold) return `<div><p class="text-[11px] font-bold" style="color:${x.c}">${escapeHtml(x.g)}</p><div>${x.inner}</div></div>`;
-                    const open = openSeen++ < PREVIEW_FOLD_OPEN_;
                     return `<div>
                         <div class="flex items-center justify-between cursor-pointer" onclick="event.stopPropagation(); togglePreviewGroup_(this)">
-                            <p class="text-[11px] font-bold" style="color:${x.c}">${escapeHtml(x.g)}</p>
-                            <i class="fa-solid fa-chevron-down text-[9px] text-slate-300" style="transition:transform .2s${open ? ';transform:rotate(180deg)' : ''}"></i>
+                            <p class="text-[11px] font-bold" style="color:${x.c}">${escapeHtml(x.g)}<span class="text-[10px] font-semibold text-slate-400">${escapeHtml(x.meta || '')}</span></p>
+                            <i class="fa-solid fa-chevron-down text-[9px] text-slate-300" style="transition:transform .2s"></i>
                         </div>
-                        <div class="pg-body${open ? '' : ' hidden'}">${x.inner}</div>
+                        <div class="pg-body hidden">${x.inner}</div>
                     </div>`;
                 });
-                if (skipped.length) {
-                    blocks.push(`<p class="text-[10px] text-slate-400 leading-relaxed">${skipped.map(g => escapeHtml(g)).join('、')} はSpotify未登録のため対象外です</p>`);
+                // 組行が非常に多いイベント（大型フェス等）は、閉じた1行ずつでも長くなるため、
+                // 先頭 PREVIEW_STAGE_SHOW_ 件だけを出し、残りは「全○組を表示」トグルで出す
+                const parts = [];
+                if (blocks.length > PREVIEW_STAGE_SHOW_) {
+                    parts.push(blocks.slice(0, PREVIEW_STAGE_SHOW_).join(''));
+                    parts.push(`<div class="pg-more hidden">${blocks.slice(PREVIEW_STAGE_SHOW_).join('')}</div>`);
+                    parts.push(`<button type="button" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer bg-slate-100 text-slate-500" data-total="${blocks.length}" onclick="event.stopPropagation(); togglePreviewMore_(this)">全${blocks.length}組を表示</button>`);
+                } else {
+                    parts.push(blocks.join(''));
                 }
-                el.innerHTML = blocks.length ? blocks.join('') : '<p class="text-[11px] text-slate-400">表示できる曲がありませんでした</p>';
+                if (skipped.length) {
+                    parts.push(`<p class="text-[10px] text-slate-400 leading-relaxed">${skipped.map(g => escapeHtml(g)).join('、')} はSpotify未登録のため対象外です</p>`);
+                }
+                el.innerHTML = blocks.length ? parts.join('') : '<p class="text-[11px] text-slate-400">表示できる曲がありませんでした</p>';
             });
         }
 
