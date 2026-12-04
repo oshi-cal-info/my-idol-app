@@ -1406,9 +1406,12 @@ body.dark #ptr-ind { background: #33222e; }
 #snackbar.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #snackbar button { color: #f9a8d4; font-weight: 800; font-size: 12px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
 #snackbar button:active { background: rgba(249, 168, 212, .18); }
+/* 検索シート: 入力欄の上に余白を空ける（カード上端が画面に張り付いて見えないように） */
+#search-modal .dlg-card { padding-top: 1.75rem; }
 @media (max-width: 639px) {
   #search-modal { padding: 0 !important; align-items: stretch !important; }
   #search-modal .search-panel { max-width: none !important; width: 100%; height: 100dvh; max-height: none !important; border-radius: 0 !important; }
+  #search-modal .dlg-card { margin-top: 14px; }
 }
 /* --- date/time inputs: appearance:none で消えていたネイティブ表示を戻す (BUG #35, 2026-11-25) --- */
 /* Beer CSS は :not(.field)>input[type^=date/time] 本体を opacity:0 + position:absolute にする（.field 前提の設計）。
@@ -1896,7 +1899,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-1510</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-1522</div>
             </div>
         </div>
     </div>
@@ -11222,7 +11225,16 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             container.classList.toggle('gl-small', groupListSize === 'small');
             renderGroupBulkBar();
             renderGroupListControls();
-            const q = (document.getElementById('group-list-search')?.value || '').trim().toLowerCase();
+            const q = (document.getElementById('group-list-search')?.value || '').trim();
+            // 検索シートと共用のあいまい一致（表記ゆれ・ローマ字読み・打ち間違いを吸収）。一致した組だけレベルを持つ
+            const glPrep = q ? searchQueryPrep_(q) : { qNorm: '', qKana: '' };
+            const glLevel = {};
+            if (glPrep.qNorm) {
+                groups.forEach(g => {
+                    const lv = searchMatchLevel_(searchNormCached_(g.name), glPrep.qNorm, glPrep.qKana, true);
+                    if (lv >= 0) glLevel[g.name] = lv;
+                });
+            }
             const todayStr = dayjs().format('YYYY-MM-DD');
             const futureCounts = {};
             const nextLive = {};
@@ -11241,6 +11253,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 }
             };
             const order = groups.map((g, index) => ({ g, index })).filter(({ g }) => passFilter(g)).sort((a, b) => {
+                if (glPrep.qNorm) {
+                    const d = (glLevel[a.g.name] !== undefined ? glLevel[a.g.name] : 9) - (glLevel[b.g.name] !== undefined ? glLevel[b.g.name] : 9);
+                    if (d) return d;
+                }
                 if (groupListSort === 'count') {
                     const d = (futureCounts[b.g.name] || 0) - (futureCounts[a.g.name] || 0);
                     if (d) return d;
@@ -11259,7 +11275,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             let rows = '';
             glShownNames_ = [];
             order.forEach(({ g, index }) => {
-                if (q && !g.name.toLowerCase().includes(q)) return;
+                if (glPrep.qNorm && glLevel[g.name] === undefined) return;
                 shown++;
                 const si = glShownNames_.length;
                 glShownNames_.push(g.name);
@@ -13869,6 +13885,89 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             alert(full);
         }
 
+        // ==== 検索マッチ（検索シート・グループ一覧で共用） ====
+        // 表記ゆれを吸収する正規化: 全角半角(NFKC)・大文字小文字・ひらがな→カタカナ・小書き仮名→大文字・空白と記号と長音の除去
+        function searchNorm_(s) {
+            let t = String(s == null ? '' : s).normalize('NFKC').toLowerCase();
+            t = t.replace(/[ぁ-ゖ]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+            t = t.replace(/[ァィゥェォッャュョヮ]/g, ch => ({ 'ァ': 'ア', 'ィ': 'イ', 'ゥ': 'ウ', 'ェ': 'エ', 'ォ': 'オ', 'ッ': 'ツ', 'ャ': 'ヤ', 'ュ': 'ユ', 'ョ': 'ヨ', 'ヮ': 'ワ' }[ch] || ch));
+            return t.replace(/[\s・･·•☆★♡♥♪♫!！?？\-‐–—―_~〜ー'"“”‘’「」『』（）()【】〔〕\[\]{}<>＜＞«»\/／\\|｜、,，。.。:：;；@＠#＃$＄%％&＆+＋=＝*＊^＾`｀]/g, '');
+        }
+        const searchNormCache_ = new Map();
+        function searchNormCached_(s) {
+            const key = String(s == null ? '' : s);
+            let v = searchNormCache_.get(key);
+            if (v === undefined) {
+                if (searchNormCache_.size > 6000) searchNormCache_.clear();
+                v = searchNorm_(key);
+                searchNormCache_.set(key, v);
+            }
+            return v;
+        }
+        // ローマ字→カタカナ（"wasuta"→"ワスタ" のように、読みで探せるようにする）。変換できない文字があれば '' を返す
+        const ROMAJI_KANA_ = { shi: 'シ', chi: 'チ', tsu: 'ツ', sha: 'シヤ', shu: 'シユ', sho: 'シヨ', cha: 'チヤ', chu: 'チユ', cho: 'チヨ', ja: 'ジヤ', ju: 'ジユ', jo: 'ジヨ', kya: 'キヤ', kyu: 'キユ', kyo: 'キヨ', gya: 'ギヤ', gyu: 'ギユ', gyo: 'ギヨ', nya: 'ニヤ', nyu: 'ニユ', nyo: 'ニヨ', hya: 'ヒヤ', hyu: 'ヒユ', hyo: 'ヒヨ', mya: 'ミヤ', myu: 'ミユ', myo: 'ミヨ', rya: 'リヤ', ryu: 'リユ', ryo: 'リヨ', bya: 'ビヤ', byu: 'ビユ', byo: 'ビヨ', pya: 'ピヤ', pyu: 'ピユ', pyo: 'ピヨ', ka: 'カ', ki: 'キ', ku: 'ク', ke: 'ケ', ko: 'コ', sa: 'サ', su: 'ス', se: 'セ', so: 'ソ', ta: 'タ', te: 'テ', to: 'ト', na: 'ナ', ni: 'ニ', nu: 'ヌ', ne: 'ネ', no: 'ノ', ha: 'ハ', hi: 'ヒ', fu: 'フ', he: 'ヘ', ho: 'ホ', ma: 'マ', mi: 'ミ', mu: 'ム', me: 'メ', mo: 'モ', ya: 'ヤ', yu: 'ユ', yo: 'ヨ', ra: 'ラ', ri: 'リ', ru: 'ル', re: 'レ', ro: 'ロ', wa: 'ワ', wo: 'ヲ', ga: 'ガ', gi: 'ギ', gu: 'グ', ge: 'ゲ', go: 'ゴ', za: 'ザ', ji: 'ジ', zu: 'ズ', ze: 'ゼ', zo: 'ゾ', da: 'ダ', di: 'ヂ', du: 'ヅ', de: 'デ', do: 'ド', ba: 'バ', bi: 'ビ', bu: 'ブ', be: 'ベ', bo: 'ボ', pa: 'パ', pi: 'ピ', pu: 'プ', pe: 'ペ', po: 'ポ', fa: 'フア', fi: 'フイ', fe: 'フエ', fo: 'フオ', a: 'ア', i: 'イ', u: 'ウ', e: 'エ', o: 'オ' };
+        function romajiToKana_(s) {
+            if (!/^[a-z]+$/.test(s)) return '';
+            let out = '', i = 0;
+            while (i < s.length) {
+                const c = s[i];
+                if (c === 'n' && (i === s.length - 1 || !'aiueoy'.includes(s[i + 1]))) { out += 'ン'; i++; continue; }
+                if (i + 1 < s.length && c === s[i + 1] && !'aiueon'.includes(c)) { out += 'ツ'; i++; continue; }
+                const three = s.substr(i, 3), two = s.substr(i, 2);
+                if (ROMAJI_KANA_[three]) { out += ROMAJI_KANA_[three]; i += 3; continue; }
+                if (ROMAJI_KANA_[two]) { out += ROMAJI_KANA_[two]; i += 2; continue; }
+                if (ROMAJI_KANA_[c]) { out += ROMAJI_KANA_[c]; i++; continue; }
+                return '';
+            }
+            return searchNorm_(out);
+        }
+        function searchQueryPrep_(raw) {
+            const qNorm = searchNorm_(raw);
+            const qKana = (qNorm.length >= 2 && /^[a-z]+$/.test(qNorm)) ? romajiToKana_(qNorm) : '';
+            return { qNorm, qKana };
+        }
+        function isSubseq_(q, t) {
+            let i = 0;
+            for (let j = 0; j < t.length && i < q.length; j++) if (t[j] === q[i]) i++;
+            return i === q.length;
+        }
+        function editDistWithin_(a, b, maxD) {
+            if (Math.abs(a.length - b.length) > maxD) return false;
+            let prev = [];
+            for (let j = 0; j <= b.length; j++) prev.push(j);
+            for (let i = 1; i <= a.length; i++) {
+                const cur = [i];
+                let rowMin = i;
+                for (let j = 1; j <= b.length; j++) {
+                    cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                    if (cur[j] < rowMin) rowMin = cur[j];
+                }
+                if (rowMin > maxD) return false;
+                prev = cur;
+            }
+            return prev[b.length] <= maxD;
+        }
+        // 一致の強さ: 0=部分一致 1=ローマ字読みの部分一致 2=部分列一致 3=編集距離（短い名前向け） / -1=不一致
+        function searchMatchLevel_(candNorm, qNorm, qKana, allowEdit) {
+            if (!candNorm || !qNorm) return -1;
+            if (candNorm.includes(qNorm)) return 0;
+            if (qKana && candNorm.includes(qKana)) return 1;
+            if (qNorm.length >= 3 && isSubseq_(qNorm, candNorm)) return 2;
+            if (qKana && qKana.length >= 3 && isSubseq_(qKana, candNorm)) return 2;
+            if (allowEdit && qNorm.length >= 3 && editDistWithin_(qNorm, candNorm, qNorm.length <= 4 ? 1 : 2)) return 3;
+            return -1;
+        }
+        // 予定の検索対象文字列（タイトル＋グループ＋会場）の正規化キャッシュ。元フィールドが変わったら引き直す
+        const searchHayCache_ = new WeakMap();
+        function searchHaystack_(e) {
+            const sig = (e.title || '') + '|' + (e.group || '') + '|' + (e.location || '') + '|' + (e.regulation || '');
+            const hit = searchHayCache_.get(e);
+            if (hit && hit.sig === sig) return hit.val;
+            const val = searchNorm_(`${e.title} ${e.group || ''} ${effectiveLocation(e)}`);
+            searchHayCache_.set(e, { sig, val });
+            return val;
+        }
+
         // ==== 予定検索 ====
         const RECENT_SEARCH_KEY = 'oshi_cal_recent_searches';
         function loadRecents_() {
@@ -13909,7 +14008,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         function renderSearchResults() {
             const container = document.getElementById('search-results');
-            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const rawQuery = document.getElementById('search-input').value.trim();
+            const query = rawQuery.toLowerCase();
 
             if (!query) {
                 const recents = loadRecents_();
@@ -13932,20 +14032,63 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 return;
             }
 
-            const matches = events
+            // --- 候補（サジェスト）: グループ＞会場＞タイトルの優先で最大10件 ---
+            const { qNorm, qKana } = searchQueryPrep_(rawQuery);
+            const todayStr = dayjs().format('YYYY-MM-DD');
+            const futureCounts = {};
+            events.forEach(e => { if (e.group && e.date >= todayStr) futureCounts[e.group] = (futureCounts[e.group] || 0) + 1; });
+            let suggestHtml = '';
+            {
+                const gSug = [];
+                if (qNorm) {
+                    groups.forEach(g => {
+                        const lv = searchMatchLevel_(searchNormCached_(g.name), qNorm, qKana, true);
+                        if (lv >= 0) gSug.push({ name: g.name, color: g.color, lv, n: futureCounts[g.name] || 0 });
+                    });
+                    gSug.sort((a, b) => a.lv - b.lv || b.n - a.n || a.name.localeCompare(b.name, 'ja'));
+                }
+                const vMap = new Map(), tMap = new Map();
+                if (qNorm) {
+                    for (const e of events) {
+                        if (e.date < todayStr) continue;
+                        const loc = effectiveLocation(e);
+                        if (loc && searchNormCached_(loc).includes(qNorm)) {
+                            const v = vMap.get(loc) || { name: loc, n: 0 };
+                            v.n++; vMap.set(loc, v);
+                        }
+                        if (e.title && searchNormCached_(e.title).includes(qNorm)) {
+                            const t = tMap.get(e.title) || { title: e.title, group: e.group || '', date: e.date };
+                            if (e.date < t.date) { t.date = e.date; t.group = e.group || ''; }
+                            tMap.set(e.title, t);
+                        }
+                    }
+                }
+                const gTake = gSug.slice(0, 6);
+                const vTake = [...vMap.values()].sort((a, b) => b.n - a.n).slice(0, 3);
+                const tTake = [...tMap.values()].sort((a, b) => a.date < b.date ? -1 : 1).slice(0, Math.max(0, 10 - gTake.length - vTake.length));
+                if (gTake.length || vTake.length || tTake.length) {
+                    suggestHtml = `<p class="text-[10px] font-black text-slate-400 tracking-wider mb-2">候補</p>`
+                        + gTake.map(s => `<button onclick="applySearch_(decodeURIComponent('${encodeURIComponent(s.name)}'))" class="w-full flex items-center space-x-2.5 bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3 mb-1.5 text-left"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${s.color || '#ec4899'}"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(s.name)}</span><span class="text-[10px] font-semibold text-slate-400">今後の予定 ${s.n}件</span></button>`).join('')
+                        + vTake.map(v => `<button onclick="applySearch_(decodeURIComponent('${encodeURIComponent(v.name)}'))" class="w-full flex items-center space-x-2.5 bg-white/60 border border-slate-100 rounded-2xl p-3 mb-1.5 text-left"><i class="fa-solid fa-location-dot text-slate-300 text-xs flex-shrink-0"></i><span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(v.name)}</span><span class="text-[10px] font-semibold text-slate-400">今後の予定 ${v.n}件</span></button>`).join('')
+                        + tTake.map(t => `<button onclick="applySearch_(decodeURIComponent('${encodeURIComponent(t.title)}'))" class="w-full flex items-center space-x-2.5 bg-white/60 border border-slate-100 rounded-2xl p-3 mb-1.5 text-left"><i class="fa-solid fa-ticket text-slate-300 text-xs flex-shrink-0"></i><span class="min-w-0 flex-1"><span class="block text-xs font-bold text-slate-700 truncate">${escapeHtml(t.title)}</span><span class="block text-[10px] font-semibold text-slate-400 truncate">${escapeHtml(t.group)} ・ ${escapeHtml(t.date)}</span></span></button>`).join('')
+                        + `<div class="border-t border-pink-100/70 my-3"></div>`;
+                }
+            }
+
+            const matches = qNorm ? events
                 .filter(e => {
-                    const haystack = `${e.title} ${e.group || ''} ${effectiveLocation(e)}`.toLowerCase();
-                    return haystack.includes(query);
+                    const hay = searchHaystack_(e);
+                    return hay.includes(qNorm) || (qKana && hay.includes(qKana));
                 })
                 .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time))
-                .slice(0, 50);
+                .slice(0, 50) : [];
 
             if (matches.length === 0) {
-                container.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">見つかりませんでした</p>`;
+                container.innerHTML = suggestHtml || `<p class="text-center text-xs text-slate-400 py-8">見つかりませんでした</p>`;
                 return;
             }
 
-            container.innerHTML = matches.map(e => {
+            container.innerHTML = suggestHtml + matches.map(e => {
                 const go = groups.find(g => g.name === e.group);
                 const c = go ? go.color : (e.group ? '#ec4899' : '#94a3b8');
                 const isFav = favorites.has(e.id);
