@@ -1885,7 +1885,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0938</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0939</div>
             </div>
         </div>
     </div>
@@ -2271,6 +2271,35 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             <div class="grid grid-cols-2 gap-2 mt-4">
                 <button type="button" onclick="dismissNotifyPrompt()" class="py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">今はしない</button>
                 <button type="button" onclick="acceptNotifyPrompt()" class="py-3 bg-pink-500 text-white font-bold rounded-2xl transition text-xs">通知する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- インストールおすすめシート（ホーム画面追加の案内。初めて行く予定を付けた直後か2回目の訪問で出す） -->
+    <div id="install-ask-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-[80] hidden flex items-end sm:items-center justify-center" onclick="dismissInstallPrompt()">
+        <div class="sheet-card w-full max-w-sm p-5 pb-6" onclick="event.stopPropagation()">
+            <div id="install-ask-android">
+                <div class="flex items-start space-x-3">
+                    <span class="fa-solid fa-house-chimney text-pink-500 text-lg" style="margin-top:2px"></span>
+                    <div>
+                        <p class="text-sm font-bold text-slate-700 leading-relaxed">Oshi-Calをホーム画面に追加しますか？</p>
+                        <p class="text-xs text-slate-500 leading-relaxed mt-1">開くのが速くなって、通知も届きやすくなります。</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mt-4">
+                    <button type="button" onclick="dismissInstallPrompt()" class="py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">今はしない</button>
+                    <button type="button" onclick="acceptInstallPrompt()" class="py-3 bg-pink-500 text-white font-bold rounded-2xl transition text-xs">追加する</button>
+                </div>
+            </div>
+            <div id="install-ask-ios" class="hidden">
+                <div class="flex items-start space-x-3">
+                    <span class="fa-solid fa-house-chimney text-pink-500 text-lg" style="margin-top:2px"></span>
+                    <div>
+                        <p class="text-sm font-bold text-slate-700 leading-relaxed">Oshi-Calをホーム画面に追加できます</p>
+                        <p class="text-xs text-slate-500 leading-relaxed mt-1">Safariの共有ボタン <span class="fa-solid fa-arrow-up-from-bracket text-slate-400"></span> を押して、「ホーム画面に追加」を選んでください。ホーム画面に追加すると通知も使えるようになります。</p>
+                    </div>
+                </div>
+                <button type="button" onclick="dismissInstallPrompt()" class="w-full py-3 mt-4 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">閉じる</button>
             </div>
         </div>
     </div>
@@ -7820,6 +7849,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const ids = key.replace(/^live_/, '').split('|').filter(Boolean);
             if (ids.length === 0) return;
             if (!swipeApplyFav_(ids, add)) return;
+            if (add) noteFirstFavoriteForInstall_(); // 初めての追加ならホーム画面追加の案内を出す（案4）
             showSnackbar_(
                 add ? '「行く予定」に追加しました' : '「行く予定」から外しました',
                 '元に戻す',
@@ -8848,6 +8878,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 favorites.delete(id);
             } else {
                 favorites.add(id);
+                noteFirstFavoriteForInstall_(); // 初めての追加ならホーム画面追加の案内を出す（案4）
             }
             saveFavorites();
             render();
@@ -13824,6 +13855,145 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             } catch (e) { /* 導線の失敗で本体起動を止めない */ }
         }
 
+        // ==== インストールおすすめシート（利用者増の施策・案4, 2026-12-04） ====
+        // ブラウザで使っている人に、意図のあるタイミングでホーム画面追加を案内する。
+        // 出すタイミングは「初めて行く予定を付けた直後」か「2回目の訪問」の早い方。
+        // 閉じたら90日間は出さない（localStorageに日時を記録）。インストール済みの
+        // 端末や、対応していない環境では出さない。案2の通知シートとは重ねず、
+        // こちらを後回しにする（通知シート側の保留・表示を優先）。
+        let installPromptEvent_ = null;    // beforeinstallprompt の保留イベント（Android/Chrome系）
+        let installPromptPending_ = false; // 出したい意図がある間 true
+        let installPromptPendingAt_ = 0;   // 意図を持った時刻（古い意図は自動表示しない）
+        let installPromptRetries_ = 0;
+        const INSTALL_DISMISS_MS_ = 90 * 24 * 60 * 60 * 1000; // 閉じてから90日間は出さない
+
+        window.addEventListener('beforeinstallprompt', e => {
+            e.preventDefault();
+            installPromptEvent_ = e;
+            // イベントが来た＝今この端末には未インストールなので、過去の「追加済み」記録は消す
+            try { localStorage.removeItem('oshi_cal_installed'); } catch (err) {}
+            // 意図が新鮮なうちだけ自動で出す（ずっと後のタイミングで突然出さない）
+            if (installPromptPending_ && (Date.now() - installPromptPendingAt_ < 60000)) {
+                installPromptRetries_ = 0;
+                tryShowInstallPrompt_();
+            } else {
+                installPromptPending_ = false;
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            installPromptEvent_ = null;
+            installPromptPending_ = false;
+            try { localStorage.setItem('oshi_cal_installed', '1'); } catch (e) {}
+            closeModal('install-ask-modal');
+        });
+
+        function isStandaloneMode_() {
+            try {
+                return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            } catch (e) { return false; }
+        }
+
+        // iPhone/iPad の Safari かどうか。iOS の他ブラウザ（Chrome 等）は手順が違うので、
+        // 判定が曖昧なら出さない方に倒す
+        function isIosSafari_() {
+            try {
+                const ua = window.navigator.userAgent || '';
+                const isIos = /iPhone|iPad|iPod/.test(ua) ||
+                    (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+                if (!isIos) return false;
+                if (/CriOS|FxiOS|EdgiOS|OPiOS|mercury/i.test(ua)) return false;
+                return /Safari/.test(ua);
+            } catch (e) { return false; }
+        }
+
+        function installPromptBlocked_() {
+            try {
+                if (isStandaloneMode_()) return true; // 既にホーム画面から起動している
+                if (localStorage.getItem('oshi_cal_installed') === '1') return true;
+                const at = parseInt(localStorage.getItem('oshi_cal_install_dismissed_at') || '0', 10);
+                if (at && (Date.now() - at) < INSTALL_DISMISS_MS_) return true; // 閉じてから90日以内
+            } catch (e) {}
+            return false;
+        }
+
+        // 出したい意図を登録する（実際の表示は tryShowInstallPrompt_ が条件を見て行う）
+        function maybePromptInstall() {
+            try {
+                if (installPromptBlocked_()) return;
+                installPromptPending_ = true;
+                installPromptPendingAt_ = Date.now();
+                installPromptRetries_ = 0;
+                // 起動・操作の直後にいきなり重ねないよう、少し遅らせてから表示を試みる
+                setTimeout(tryShowInstallPrompt_, 1200);
+            } catch (e) { /* 導線の失敗で本体操作を止めない */ }
+        }
+
+        function tryShowInstallPrompt_() {
+            if (!installPromptPending_) return;
+            if (installPromptBlocked_()) { installPromptPending_ = false; return; }
+            // Android/Chrome系は beforeinstallprompt が来ていない環境では無理に出さない（イベント待ちのまま保留）
+            if (!installPromptEvent_ && !isIosSafari_()) return;
+            // 案2の通知シートが保留中・表示中なら後回し。他のモーダルとも重ねない
+            const otherOpen = Array.from(document.querySelectorAll('.ovl:not(.hidden)')).some(el => el.id !== 'install-ask-modal');
+            if (otherOpen || notifyPromptGroup_) {
+                if (++installPromptRetries_ <= 10) setTimeout(tryShowInstallPrompt_, 1500);
+                else installPromptPending_ = false;
+                return;
+            }
+            const modal = document.getElementById('install-ask-modal');
+            if (!modal) { installPromptPending_ = false; return; }
+            const ios = !installPromptEvent_ && isIosSafari_();
+            const andEl = document.getElementById('install-ask-android');
+            const iosEl = document.getElementById('install-ask-ios');
+            if (andEl) andEl.classList.toggle('hidden', ios);
+            if (iosEl) iosEl.classList.toggle('hidden', !ios);
+            installPromptPending_ = false;
+            modal.classList.remove('hidden');
+        }
+
+        async function acceptInstallPrompt() {
+            const ev = installPromptEvent_;
+            installPromptEvent_ = null;
+            installPromptPending_ = false;
+            closeModal('install-ask-modal');
+            if (!ev) return;
+            try {
+                ev.prompt();
+                const choice = await ev.userChoice;
+                if (choice && choice.outcome === 'accepted') {
+                    try { localStorage.setItem('oshi_cal_installed', '1'); } catch (e) {}
+                } else {
+                    // ブラウザ側のダイアログで断られた場合も、閉じた扱いで90日間は出さない
+                    try { localStorage.setItem('oshi_cal_install_dismissed_at', String(Date.now())); } catch (e) {}
+                }
+            } catch (e) { /* 失敗しても本体操作に影響させない */ }
+        }
+
+        function dismissInstallPrompt() {
+            installPromptPending_ = false;
+            try { localStorage.setItem('oshi_cal_install_dismissed_at', String(Date.now())); } catch (e) {}
+            closeModal('install-ask-modal');
+        }
+
+        // 初めて「行く予定」を付けたときのフック（toggleFavorite / スワイプ追加から呼ばれる）
+        function noteFirstFavoriteForInstall_() {
+            try {
+                if (localStorage.getItem('oshi_cal_had_favorite') === '1') return;
+                localStorage.setItem('oshi_cal_had_favorite', '1');
+                maybePromptInstall();
+            } catch (e) {}
+        }
+
+        // 訪問回数を数え、2回目の訪問なら少し遅らせて案内を出す
+        function countVisitForInstall_() {
+            try {
+                const n = (parseInt(localStorage.getItem('oshi_cal_visit_count') || '0', 10) || 0) + 1;
+                localStorage.setItem('oshi_cal_visit_count', String(n));
+                if (n === 2) setTimeout(maybePromptInstall, 2500);
+            } catch (e) {}
+        }
+
         async function showLocalNotification(title, body) {
             if (!notifyEnabled()) return;
             if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -13985,6 +14155,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
             // 初回（お気に入り未登録）なら、はじめてガイドを出す
             maybeOpenOnboarding();
+
+            // 訪問回数を数え、2回目の訪問ならホーム画面追加の案内を出す（案4）
+            countVisitForInstall_();
 
             // ?event=<id> 付きで開かれた場合は、その予定まで移動して詳細を開く（プッシュ通知タップ用・フェーズ5）
             const eventIdParam = params.get('event');
