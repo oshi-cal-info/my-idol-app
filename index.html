@@ -1387,6 +1387,8 @@ body.dark .skel-blk { background: linear-gradient(100deg, rgba(255,255,255,.06) 
 #group-links-modal .dlg-card.has-gc { background: color-mix(in srgb, var(--gc) 10%, var(--surface-container-lowest)) !important; border-color: color-mix(in srgb, var(--gc) 38%, transparent); }
 /* 名前帯は色の有無にかかわらず同じ形: カードの外枠にくっつけず、周囲に余白を残して帯自体の角丸で見せる（2026-12-04 岩崎FB） */
 #group-links-modal .gl-head { margin: -0.6rem -0.6rem 0; padding: 0.9rem 1.1rem; border-radius: 1.1rem; border: 1px solid var(--outline-variant); background: var(--surface-container-low); }
+/* 引き下げバーのピル（.sheet-handle::after、下端はハンドル上端+13.5px）と帯の上端が接して見えないよう、ハンドルの下に間隔を空ける。帯の上マージン -0.6rem と合わせて、ピル下端→帯上端の見た目の間隔は約0.83rem（2026-12-04 岩崎FB） */
+#group-links-modal .sheet-handle { margin-bottom: 1rem; }
 #group-links-modal .dlg-card.has-gc .gl-head { background: color-mix(in srgb, var(--gc) 20%, var(--surface-container-lowest)); border-color: color-mix(in srgb, var(--gc) 35%, transparent); }
 #group-links-modal .gl-head > button { margin: 0 !important; }
 #group-links-modal .dlg-card.has-gc #group-links-title { color: color-mix(in srgb, var(--gc) 72%, var(--on-surface)); }
@@ -1883,7 +1885,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0900</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0927</div>
             </div>
         </div>
     </div>
