@@ -1513,6 +1513,9 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
 .cal-refresh-btn:active { transform: scale(.96); }
 .gl-fchip.on { background: var(--primary); color: var(--on-primary); }
 .agency-row-btn { margin: 0; padding: .75rem; background: none; background-color: transparent; color: inherit; border: none; border-radius: 0; block-size: auto; min-block-size: 0; min-height: 0; inline-size: 100%; min-inline-size: 0; box-sizing: border-box; box-shadow: none; gap: 0; }
+/* BUG #63: 事務所の行は border をやめ二重構造で枠を描く（外側=枠色 surface-container を 1px 敷き、内側=面 surface-container-low を角丸 calc(1rem - 1px) で乗せる）。border だと Android 実機で右辺とカーブが細く・薄くなるため、モーダル再現版の切り分けで勝った F 案。 */
+.agency-frame { background: var(--surface-container); padding: 1px; border-radius: 1rem; }
+.agency-frame-in { background: var(--surface-container-low); border-radius: calc(1rem - 1px); overflow: hidden; }
 .gl-agency-sel { margin: 0; flex: 1; min-width: 0; height: 32px; block-size: 32px; min-height: 0; border-radius: 999px; border: 1px solid var(--outline-variant); background-color: var(--surface-container); color: var(--on-surface); font-size: 11px; font-weight: 700; padding: 0 1.7rem 0 .8rem; appearance: none; -webkit-appearance: none; box-sizing: border-box; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a08b99' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .65rem center; background-size: 11px 11px; }
 .gl-row { height: 62px; }
 .gl-row .gl-av { width: 40px; height: 40px; }
@@ -1886,7 +1889,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-1047</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-1112</div>
             </div>
         </div>
     </div>
@@ -10673,12 +10676,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const peers = Object.keys(GROUP_AGENCIES).filter(n => n !== groupName && (GROUP_AGENCIES[n] || []).includes(agency));
                 const head = `<span class="fa-solid fa-building text-slate-400 flex-shrink-0"></span><span class="text-xs font-bold text-slate-600 truncate">所属事務所：${escapeHtml(agency)}</span>`;
                 if (!peers.length) {
-                    return `<div class="flex items-center space-x-2 p-3 bg-slate-50 border border-slate-100 rounded-2xl">${head}</div>`;
+                    return `<div class="agency-frame"><div class="agency-frame-in flex items-center space-x-2 p-3">${head}</div></div>`;
                 }
                 const pi = linksModalPeers_.length;
                 linksModalPeers_.push(peers);
                 return `
-                    <div class="bg-slate-50 border border-slate-100 rounded-2xl overflow-hidden">
+                    <div class="agency-frame">
+                        <div class="agency-frame-in">
                         <button type="button" onclick="toggleAgencyPeers_(${pi})" class="agency-row-btn w-full flex items-center text-left">
                             <span class="flex items-center space-x-2 flex-1 min-w-0">${head}</span>
                             <span class="flex items-center space-x-1 flex-shrink-0 pl-2">
@@ -10690,6 +10694,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             <div class="flex flex-wrap" style="gap:6px">
                                 ${peers.map((n, ni) => { const c = (groups.find(g => g.name === n) || {}).color || '#94a3b8'; return `<span onclick="openAgencyPeer_(${pi}, ${ni})" class="inline-flex items-center px-2.5 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"><span class="w-2 h-2 rounded-full inline-block flex-shrink-0" style="background-color:${c};margin-right:6px"></span>${escapeHtml(n)}</span>`; }).join('')}
                             </div>
+                        </div>
                         </div>
                     </div>`;
             }).join('');
