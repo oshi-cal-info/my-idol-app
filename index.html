@@ -1905,7 +1905,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-2347</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261205-0027</div>
             </div>
         </div>
     </div>
@@ -12305,6 +12305,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         // ==== イベント詳細モーダル（背面を暗くして、そのイベントだけを浮かび上がらせる表示） ====
+        const DETAIL_CHIPS_LIMIT_ = 12; // 出演グループチップの初期表示件数（これを超えたら折りたたむ）
+
+        function toggleDetailChips_(btn) {
+            const wrap = document.getElementById('detail-chips-more');
+            if (!wrap) return;
+            const willOpen = wrap.style.display === 'none';
+            wrap.style.display = willOpen ? 'contents' : 'none';
+            const label = btn.querySelector('.dc-label');
+            if (label) label.textContent = willOpen ? '閉じる' : (label.dataset.more || '');
+            const ic = btn.querySelector('i');
+            if (ic) ic.style.transform = willOpen ? 'rotate(180deg)' : '';
+        }
+
         let detailEventId = null;
 
         function openEventDetail(eventId) {
@@ -12349,12 +12362,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const anyFav = list.some(e => favorites.has(e.id));
             const times = [...new Set(list.map(e => e.time))];
             const timeHtml = times.length === 1 ? times[0] : times[0] + '<span class="text-sm font-bold text-slate-400 ml-1">ほか</span>';
+            const chipOf_ = e => {
+                const go = groups.find(g => g.name === e.group);
+                const c = go ? go.color : '#ec4899';
+                return `<span onclick="event.stopPropagation(); openGroupLinksModal('${e.group.replace(/'/g, "\\'")}')" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${c}18; color: ${c};">${escapeHtml(e.group)}</span>`;
+            };
+            // 出演組が多いイベント（SPARK等）ではチップが画面を埋めてしまうため、
+            // 13組以上は先頭12組だけ出し、残りはトグルで展開する（2026-12-05 岩崎の依頼）
             const chipsHtml = rep.group
-                ? list.map(e => {
-                    const go = groups.find(g => g.name === e.group);
-                    const c = go ? go.color : '#ec4899';
-                    return `<span onclick="event.stopPropagation(); openGroupLinksModal('${e.group.replace(/'/g, "\\'")}')" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${c}18; color: ${c};">${escapeHtml(e.group)}</span>`;
-                  }).join('')
+                ? (list.length > DETAIL_CHIPS_LIMIT_
+                    ? list.slice(0, DETAIL_CHIPS_LIMIT_).map(chipOf_).join('')
+                        + `<span id="detail-chips-more" style="display:none">${list.slice(DETAIL_CHIPS_LIMIT_).map(chipOf_).join('')}</span>`
+                        + `<button type="button" class="detail-chips-toggle text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer bg-slate-100 text-slate-500" onclick="event.stopPropagation(); toggleDetailChips_(this)"><span class="dc-label" data-more="ほか${list.length - DETAIL_CHIPS_LIMIT_}組を表示">ほか${list.length - DETAIL_CHIPS_LIMIT_}組を表示</span> <i class="fa-solid fa-chevron-down text-[8px]" style="transition:transform .2s"></i></button>`
+                    : list.map(chipOf_).join(''))
                 : `<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500"><i class="fa-solid fa-user text-[9px] mr-1"></i>個人の予定</span>`;
             const detailsHtml = list.map(e => {
                 const go = groups.find(g => g.name === e.group);
@@ -12764,8 +12784,21 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // されたときにだけ取りに行く（初期読み込みには混ぜない）。生成手順は
         // ~/workspace/oshi-cal-preview-playlist/README.md。
         const PREVIEW_TRACKS_URL = 'preview_tracks.json';
-        let previewTracksData_ = null;    // 取得成功した JSON（{groups:{組名:[{title,url}]}}）
+        let previewTracksData_ = null;    // 取得成功した JSON（{groups:{組名:[{title,url}]}, playlists:{組名:{title,url}|null}}）
         let previewTracksPromise_ = null; // 取得中プロミス（失敗時は次回開いたときに再試行）
+        const PREVIEW_FOLD_MIN_ = 6;  // 曲ブロックがこの組数以上なら折りたたむ
+        const PREVIEW_FOLD_OPEN_ = 3; // 折りたたみ時に最初から開いておく組数
+
+        // 折りたたんだ組ブロックの開閉（見出しタップ）。hydrate 後の DOM 操作のみ。
+        function togglePreviewGroup_(head) {
+            const wrap = head.parentElement;
+            const body = wrap ? wrap.querySelector('.pg-body') : null;
+            if (!body) return;
+            const willShow = body.classList.contains('hidden');
+            body.classList.toggle('hidden', !willShow);
+            const ic = head.querySelector('i');
+            if (ic) ic.style.transform = willShow ? 'rotate(180deg)' : '';
+        }
 
         function loadPreviewTracks_() {
             if (previewTracksData_) return Promise.resolve(previewTracksData_);
@@ -12800,22 +12833,46 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     return;
                 }
                 const skipped = [];
-                const blocks = [];
+                const items = []; // {html} 静的ブロック or {g, c, inner} 曲ブロック（順序維持）
                 evGroups.forEach(g => {
                     if (!spotifyArtistId_(g)) { skipped.push(g); return; }
                     const tracks = (data.groups && data.groups[g]) || [];
+                    const pl = (data.playlists && data.playlists[g]) || null;
                     const go = groups.find(x => x.name === g);
                     const c = go ? go.color : '#1DB954';
-                    if (!tracks.length) {
-                        blocks.push(`<div><p class="text-[11px] font-bold" style="color:${c}">${escapeHtml(g)}</p><p class="text-[10px] text-slate-400 px-2 py-1">人気曲データがありません</p></div>`);
+                    if (!tracks.length && !pl) {
+                        items.push({ html: `<div><p class="text-[11px] font-bold" style="color:${c}">${escapeHtml(g)}</p><p class="text-[10px] text-slate-400 px-2 py-1">人気曲データがありません</p></div>` });
                         return;
                     }
+                    const plRow = pl ? `
+                        <a href="${escapeHtml(pl.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="flex items-center space-x-2 py-1.5 px-2 rounded-xl hover:bg-white transition">
+                            <i class="fa-brands fa-spotify text-[10px]" style="color:#1DB954"></i>
+                            <span class="text-[11px] font-bold" style="color:#1DB954">公式プレイリスト（${escapeHtml(pl.title)}）</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[8px] text-slate-300"></i>
+                        </a>` : '';
                     const rows = tracks.map(t => `
                         <a href="${escapeHtml(t.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="flex items-center space-x-2 py-1.5 px-2 rounded-xl hover:bg-white transition">
                             <i class="fa-solid fa-music text-[10px]" style="color:#1DB954"></i>
                             <span class="text-[11px] font-semibold text-slate-600">${escapeHtml(t.title)}</span>
                         </a>`).join('');
-                    blocks.push(`<div><p class="text-[11px] font-bold" style="color:${c}">${escapeHtml(g)}</p><div>${rows}</div></div>`);
+                    items.push({ g, c, inner: plRow + rows });
+                });
+                // 出演組が多いと曲リストが長くなりすぎるため、6組以上は組ブロックを
+                // 折りたたむ（先頭3組だけ開き、残りは組名タップで開閉。2026-12-05 岩崎の依頼）
+                const groupCount = items.filter(x => x.inner !== undefined).length;
+                const fold = groupCount >= PREVIEW_FOLD_MIN_;
+                let openSeen = 0;
+                const blocks = items.map(x => {
+                    if (x.inner === undefined) return x.html;
+                    if (!fold) return `<div><p class="text-[11px] font-bold" style="color:${x.c}">${escapeHtml(x.g)}</p><div>${x.inner}</div></div>`;
+                    const open = openSeen++ < PREVIEW_FOLD_OPEN_;
+                    return `<div>
+                        <div class="flex items-center justify-between cursor-pointer" onclick="event.stopPropagation(); togglePreviewGroup_(this)">
+                            <p class="text-[11px] font-bold" style="color:${x.c}">${escapeHtml(x.g)}</p>
+                            <i class="fa-solid fa-chevron-down text-[9px] text-slate-300" style="transition:transform .2s${open ? ';transform:rotate(180deg)' : ''}"></i>
+                        </div>
+                        <div class="pg-body${open ? '' : ' hidden'}">${x.inner}</div>
+                    </div>`;
                 });
                 if (skipped.length) {
                     blocks.push(`<p class="text-[10px] text-slate-400 leading-relaxed">${skipped.map(g => escapeHtml(g)).join('、')} はSpotify未登録のため対象外です</p>`);
