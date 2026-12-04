@@ -1322,6 +1322,11 @@ body.dark .today-live-banner .text-white\/70 { color: #fff; }
    固定され、字形がバッジの中央に来ない。badge-ic で字形サイズと箱サイズを明示する（詳細度 0-2-1 で Beer に勝つ）。
    大画面のルーレット拡大指定（.xl-roulette .fa-dice = 1.125rem、ID セレクタ）は従来どおり優先される。 */
 i.badge-ic[class*=fa-] { font-size: 11px; line-height: 1; inline-size: auto; min-inline-size: 0; }
+/* 見出しの中心合わせは切り分けテスト（beer-test/badge-align.html）の G案で確定（2026-12-05 岩崎が実機判定）：
+   タイトル（バッジの隣の要素）の行高をバッジ高さ 24px に一致させ、バッジ円だけを translateY(4px) で
+   視覚的に下げる。transform なので行の高さ・レイアウトは変わらない。対象は badge-ic を使う5カードの見出しのみ。 */
+span:has(> i.badge-ic) { transform: translateY(4px); }
+span:has(> i.badge-ic) + :is(p, span) { line-height: 24px; }
 .morph-blob { width: 74px; height: 74px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 26px;
   background: linear-gradient(135deg, var(--primary), var(--tertiary));
   border-radius: 38% 62% 63% 37% / 41% 44% 56% 59%;
@@ -1905,7 +1910,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261205-0027</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261205-0030</div>
             </div>
         </div>
     </div>
