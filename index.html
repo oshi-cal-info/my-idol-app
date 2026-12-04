@@ -1863,10 +1863,6 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-calendar-days mr-1.5"></i> <span id="cal-link-label">Googleカレンダー連携：オフ（おすすめ用）</span>
             </button>
             <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">連携すると、Googleカレンダーに予定が入っている日のライブが「おすすめライブ」に出なくなります。読み取るのは予定が入っている時間帯だけで、予定の中身（タイトルなど）は取得しません。</p>
-            <button id="spotify-link-btn" onclick="toggleSpotifyLink()" class="mt-2 w-full py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">
-                <i class="fa-brands fa-spotify mr-1.5" style="color:#1DB954"></i> <span id="spotify-link-label">Spotify連携：オフ（予習リスト用）</span>
-            </button>
-            <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">連携すると、イベント詳細から出演グループの人気曲を集めた「予習プレイリスト」を、あなたのSpotifyアカウントに作れるようになります。連携情報はこの端末の中にだけ保存されます。</p>
             </div>
 
             <!-- 画面と演出 -->
@@ -1903,7 +1899,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-2300</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-2312</div>
             </div>
         </div>
     </div>
@@ -12291,6 +12287,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const list = (e0.group ? events.filter(e => favGroupKey(e) === favGroupKey(e0)) : [e0])
                 .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
             document.getElementById('event-detail-body').innerHTML = liveDetailHtml(list);
+            hydrateSpotifyTracks_();
             modal.classList.remove('hidden');
             const panel = modal.querySelector(':scope > div');
             document.getElementById('event-detail-body').scrollTop = keepScroll;
@@ -12968,23 +12965,89 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return name;
         }
 
+        // ==== 予習曲リスト: 静的JSON（preview_tracks.json）の遅延読み込み ====
+        // Spotify の本公開（Extended Quota）は法人のみ・月間25万ユーザーが条件で
+        // 個人運営では申請できないため、一般ユーザー向けの主機能は「曲目リストの
+        // 表示＋タップで Spotify の曲ページを開く」に切り替えた（2026-12-04）。
+        // 曲データは Muse 側で事前に集めた静的 JSON を、予習セクションが表示
+        // されたときにだけ取りに行く（初期読み込みには混ぜない）。生成手順は
+        // ~/workspace/oshi-cal-preview-playlist/README.md。
+        const PREVIEW_TRACKS_URL = 'preview_tracks.json';
+        let previewTracksData_ = null;    // 取得成功した JSON（{groups:{組名:[{title,url}]}}）
+        let previewTracksPromise_ = null; // 取得中プロミス（失敗時は次回開いたときに再試行）
+
+        function loadPreviewTracks_() {
+            if (previewTracksData_) return Promise.resolve(previewTracksData_);
+            if (!previewTracksPromise_) {
+                previewTracksPromise_ = fetch(PREVIEW_TRACKS_URL, { cache: 'no-cache' })
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(j => {
+                        if (j && j.groups) { previewTracksData_ = j; return j; }
+                        previewTracksPromise_ = null;
+                        return null;
+                    })
+                    .catch(() => { previewTracksPromise_ = null; return null; });
+            }
+            return previewTracksPromise_;
+        }
+
+        // 予習セクションの受け皿（#spotify-tracks-body）に曲リストを流し込む。
+        // openEventDetail の描画後に呼ばれる。読み込みに失敗しても詳細自体は壊れない。
+        function hydrateSpotifyTracks_() {
+            const body = document.getElementById('spotify-tracks-body');
+            if (!body || body.dataset.done) return;
+            body.dataset.done = '1';
+            const eventId = body.dataset.eventId;
+            const rep = events.find(e => e.id === eventId);
+            if (!rep) { body.innerHTML = ''; return; }
+            const evGroups = spotifyEventGroups_(rep);
+            loadPreviewTracks_().then(data => {
+                const el = document.getElementById('spotify-tracks-body');
+                if (!el || el.dataset.eventId !== eventId) return; // 別の詳細に切り替わっていたら何もしない
+                if (!data) {
+                    el.innerHTML = '<p class="text-[11px] text-slate-400 leading-relaxed">曲リストを読み込めませんでした。通信環境を確認して、もう一度開いてみてね</p>';
+                    return;
+                }
+                const skipped = [];
+                const blocks = [];
+                evGroups.forEach(g => {
+                    if (!spotifyArtistId_(g)) { skipped.push(g); return; }
+                    const tracks = (data.groups && data.groups[g]) || [];
+                    const go = groups.find(x => x.name === g);
+                    const c = go ? go.color : '#1DB954';
+                    if (!tracks.length) {
+                        blocks.push(`<div><p class="text-[11px] font-bold" style="color:${c}">${escapeHtml(g)}</p><p class="text-[10px] text-slate-400 px-2 py-1">人気曲データがありません</p></div>`);
+                        return;
+                    }
+                    const rows = tracks.map(t => `
+                        <a href="${escapeHtml(t.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="flex items-center space-x-2 py-1.5 px-2 rounded-xl hover:bg-white transition">
+                            <i class="fa-solid fa-music text-[10px]" style="color:#1DB954"></i>
+                            <span class="text-[11px] font-semibold text-slate-600">${escapeHtml(t.title)}</span>
+                        </a>`).join('');
+                    blocks.push(`<div><p class="text-[11px] font-bold" style="color:${c}">${escapeHtml(g)}</p><div>${rows}</div></div>`);
+                });
+                if (skipped.length) {
+                    blocks.push(`<p class="text-[10px] text-slate-400 leading-relaxed">${skipped.map(g => escapeHtml(g)).join('、')} はSpotify未登録のため対象外です</p>`);
+                }
+                el.innerHTML = blocks.length ? blocks.join('') : '<p class="text-[11px] text-slate-400">表示できる曲がありませんでした</p>';
+            });
+        }
+
         function spotifySectionHtml_(list) {
             const rep = list[0];
             if (!rep || !rep.isSheet || !rep.group) return '';
             if (rep.date < dayjs().format('YYYY-MM-DD')) return '';
             const groups = spotifyEventGroups_(rep);
             if (!groups.length) return '';
-            const skipped = groups.filter(g => !spotifyArtistId_(g));
-            const ready = !!SPOTIFY_CLIENT_ID;
+            // プレイリスト作成の導線は置かない（2026-12-04 岩崎の決定）: 作成は
+            // Muse 側ジェネレータの担当。一般ユーザー向けは曲リスト表示のみ。
             return `
                     <div class="mt-3 rounded-2xl p-3 space-y-2" style="border:1px solid #1db95455; background:#1db9540d;">
-                        <p class="text-[11px] font-bold text-slate-600"><i class="fa-brands fa-spotify mr-1.5" style="color:#1DB954"></i>予習プレイリスト</p>
-                        <p class="text-[10px] text-slate-400 leading-relaxed">出演${groups.length}組の人気曲を集めたプレイリストを、あなたのSpotifyアカウントに作れます。</p>
-                        ${ready
-                            ? `<button onclick="event.stopPropagation(); createSpotifyPreviewPlaylist('${rep.id}')" class="w-full py-2.5 text-white font-bold rounded-2xl text-[11px] shadow-sm hover:opacity-95 transition" style="background:#1DB954"><i class="fa-brands fa-spotify mr-1.5"></i>Spotifyで予習リストを作る</button>`
-                            : `<button disabled class="w-full py-2.5 bg-slate-100 text-slate-400 font-bold rounded-2xl text-[11px]"><i class="fa-brands fa-spotify mr-1.5"></i>Spotifyで予習リストを作る（準備中）</button>`}
-                        <div id="spotify-pl-status" class="text-[11px] leading-relaxed text-slate-500"></div>
-                        ${spotifyLinked_() ? `<div class="flex justify-end"><button onclick="event.stopPropagation(); spotifyUnlinkAndRefresh_('${rep.id}')" class="text-[10px] font-bold text-slate-300 hover:text-red-400 transition">Spotify連携を解除</button></div>` : ''}
+                        <p class="text-[11px] font-bold text-slate-600"><i class="fa-brands fa-spotify mr-1.5" style="color:#1DB954"></i>予習曲リスト</p>
+                        <p class="text-[10px] text-slate-400 leading-relaxed">出演${groups.length}組の人気曲です。曲をタップするとSpotifyで開きます。</p>
+                        <div id="spotify-tracks-body" data-event-id="${rep.id}" class="space-y-2">
+                            <p class="text-[11px] text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i>曲リストを読み込み中…</p>
+                        </div>
                     </div>`;
         }
 
