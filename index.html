@@ -1896,7 +1896,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-1141</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-1221</div>
             </div>
         </div>
     </div>
@@ -2239,6 +2239,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <h3 class="font-black text-xl text-white"><i class="fa-solid fa-chart-simple mr-2"></i>推し活まとめ</h3>
                 <button onclick="toggleSummary()" class="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/30 transition"><i class="fa-solid fa-xmark text-xs"></i></button>
             </div>
+            <p id="summary-progress" class="hidden text-center text-[11px] font-bold text-white/80 mb-3"></p>
             <div id="summary-body"></div>
             <div class="flex space-x-2 mt-4">
                 <button onclick="shareSummaryImage()" class="flex-1 py-2.5 bg-white text-pink-600 font-bold rounded-2xl text-[11px] shadow-sm flex items-center justify-center space-x-1.5">
@@ -8195,8 +8196,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return min <= ym + '-15';
         }
 
-        async function loadPastMonth_(ym) {
-            // 今月はまだ予定が増えるためキャッシュを使わず取り直す（セッション内は1回だけ）
+        // 月データの取得だけを行う共通部品（全体へのマージと全体 render() はしない）。
+        // カレンダー用 loadPastMonth_ と推し活まとめ専用ローダーが使う。
+        // onNetwork は通信が発生する直前に呼ばれる（カレンダー側の取得ピル表示用）。
+        async function fetchPastMonthEvents_(ym, onNetwork) {
+            // 今月はまだ予定が増えるためキャッシュを使わず取り直す
             const isCurrentMonth_ = ym === dayjs().format('YYYY-MM');
             // 一度取得した月は IndexedDB のキャッシュから通信なしで組み立てる
             const cached = isCurrentMonth_ ? null : await idbGetPastMonth_(ym);
@@ -8204,25 +8208,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 // まるごと取得で保存したキャッシュ（complete）は無条件で使う。
                 // それ以外は前半が欠けていないか確認し、欠けていたら取り直す。
                 if (cached.complete || pastMonthSetComplete_(cached.events, ym)) {
-                    mergePastEvents_(cached.events);
-                    pastMonthsLoaded_.add(ym);
-                    render();
-                    return;
+                    return cached.events;
                 }
             }
             // 旧経路: 履歴に全件残っている月はそこから出し、ついでに IndexedDB へ移す
             if (!isCurrentMonth_ && pastMonthsDone_().has(ym)) {
                 const fromHistory = Object.values(eventHistory).filter(e => e && e.date && e.date.startsWith(ym));
                 if (fromHistory.length && pastMonthSetComplete_(fromHistory, ym)) {
-                    mergePastEvents_(fromHistory);
-                    pastMonthsLoaded_.add(ym);
                     idbPutPastMonth_(ym, fromHistory, false);
-                    render();
-                    return;
+                    return fromHistory;
                 }
                 // 履歴が欠けていたら取り直す
             }
-            setFullLoadWave_(true, dayjs(ym + '-01').format('YYYY年M月') + 'の過去のスケジュールを取得中…');
+            if (onNetwork) onNetwork();
             const start = ym + '-01';
             const next = dayjs(start).add(1, 'month').format('YYYY-MM-DD');
             const tq = `select * where A >= date '${start}' and A < date '${next}'`;
@@ -8232,12 +8230,17 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const groupCountBefore = groups.length;
             const newEvents = sheetEventsFromRows_(parseCSVRows(csvText));
             if (groups.length !== groupCountBefore) { ensureLinkGroups_(); saveUserData(); }
-            mergePastEvents_(newEvents);
-            pastMonthsLoaded_.add(ym);
             if (!isCurrentMonth_) {
                 markPastMonthDone_(ym);
                 await idbPutPastMonth_(ym, newEvents, true);
             }
+            return newEvents;
+        }
+
+        async function loadPastMonth_(ym) {
+            const newEvents = await fetchPastMonthEvents_(ym, () => setFullLoadWave_(true, dayjs(ym + '-01').format('YYYY年M月') + 'の過去のスケジュールを取得中…'));
+            mergePastEvents_(newEvents);
+            pastMonthsLoaded_.add(ym);
             render();
         }
 
@@ -12427,13 +12430,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 12月は年間サマリーを既定で開く（年末のふりかえり用）
         let summaryPeriod = (dayjs().month() === 11) ? 'year' : 'month';
 
-        function computeSummary(period) {
+        function computeSummary(period, sourceEvents) {
             const now = dayjs();
             const start = period === 'year' ? now.startOf('year') : now.startOf('month');
             const end = period === 'year' ? now.endOf('year') : now.endOf('month');
 
             // お気に入りに入れた予定＝「参戦した/する」とみなす
-            const targets = events.filter(e => {
+            const targets = (sourceEvents || events).filter(e => {
                 if (!favorites.has(e.id)) return false;
                 const d = dayjs(e.date);
                 return d.isValid() && !d.isBefore(start) && !d.isAfter(end);
@@ -12487,10 +12490,27 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             };
         }
 
-        // 推し活まとめ用の月単位ローダー（BUG #64）。
-        // 以前は ensureFullData() で全件CSV（約39MB・約6.6万行）を一括取得しており、
-        // スマホでは解析と render で固まっていた。他画面と同じ月単位取得に寄せ、
-        // 対象期間の月を1か月ずつ読み込み、揃うたびにまとめを描き直す。
+        // 推し活まとめ用の月単位ローダー（BUG #65）。
+        // BUG #64 で全件取得はやめたが、月取得でも loadPastMonth_ 経由で全体への
+        // マージ＋全体 render() が月ごとに走り、「今年」表示では数万件の描き直しが
+        // 12回起きて重かった。まとめに必要なのは期間内のお気に入りだけなので、
+        // 専用経路では月データを全体へ混ぜず・全体 render() を呼ばずに取得し
+        // （fetchPastMonthEvents_、IndexedDB キャッシュは後でカレンダーでも使える）、
+        // お気に入りだけを抽出してまとめ専用の配列に貯める。
+        let summaryFavEvents_ = [];         // まとめ専用に集めたお気に入りの予定
+        const summaryFavSeen_ = new Set();  // 取り込み済みID（重複防止）
+        const summaryMonthsDone_ = new Set(); // まとめ専用経路で取得済みの月
+        function summarySourceEvents_() {
+            if (!summaryFavEvents_.length) return events;
+            const seen = new Set(events.map(e => e.id));
+            return events.concat(summaryFavEvents_.filter(e => !seen.has(e.id)));
+        }
+        function setSummaryProgress_(text) {
+            const el = document.getElementById('summary-progress');
+            if (!el) return;
+            if (text) { el.textContent = text; el.classList.remove('hidden'); }
+            else { el.textContent = ''; el.classList.add('hidden'); }
+        }
         let summaryLoadRunning_ = false;
         async function loadSummaryMonths_() {
             const modal = document.getElementById('summary-modal');
@@ -12506,13 +12526,25 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     const last = now.startOf('month');
                     const months = [];
                     for (let m = from.clone(); !m.isAfter(last); m = m.add(1, 'month')) months.push(m.format('YYYY-MM'));
-                    const ym = months.find(m => !pastMonthsLoaded_.has(m));
-                    if (!ym) break; // 対象月が全部そろった
-                    try { await loadPastMonth_(ym); } catch (e) { console.log('Summary month load failed:', e); break; }
+                    // 全体へ読み込み済みの月は全体 events から集計できるので専用取得は不要
+                    const ym = months.find(m => !pastMonthsLoaded_.has(m) && !summaryMonthsDone_.has(m));
+                    if (!ym) { renderSummary(); break; } // 対象月が全部そろった
+                    setSummaryProgress_('集計中… ' + dayjs(ym + '-01').format('YYYY年M月') + 'の予定を確認中');
+                    try {
+                        const monthEvents = await fetchPastMonthEvents_(ym);
+                        monthEvents.forEach(e => {
+                            if (favorites.has(e.id) && !summaryFavSeen_.has(e.id)) {
+                                summaryFavSeen_.add(e.id);
+                                summaryFavEvents_.push(e);
+                            }
+                        });
+                        summaryMonthsDone_.add(ym);
+                    } catch (e) { console.log('Summary month load failed:', e); break; }
                     if (!modal.classList.contains('hidden')) renderSummary();
                 }
             } finally {
                 summaryLoadRunning_ = false;
+                setSummaryProgress_('');
             }
         }
 
@@ -12534,7 +12566,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         function renderSummary() {
-            const s = computeSummary(summaryPeriod);
+            const s = computeSummary(summaryPeriod, summarySourceEvents_());
             const container = document.getElementById('summary-body');
             if (!container) return;
 
@@ -12627,7 +12659,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         async function shareSummary() {
-            const s = computeSummary(summaryPeriod);
+            const s = computeSummary(summaryPeriod, summarySourceEvents_());
             if (s.liveCount === 0) { alert('まだ記録がありません'); return; }
             const lines = [
                 `【推し活まとめ ${s.label}】`,
@@ -12649,7 +12681,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         async function shareSummaryImage() {
-            const s = computeSummary(summaryPeriod);
+            const s = computeSummary(summaryPeriod, summarySourceEvents_());
             if (s.liveCount === 0) { alert('まだ記録がありません'); return; }
             try { await Promise.all([document.fonts.load('800 60px "M PLUS Rounded 1c"'), document.fonts.load('700 30px "M PLUS Rounded 1c"')]); } catch (e) {}
 
