@@ -1385,8 +1385,10 @@ body.dark .skel-blk { background: linear-gradient(100deg, rgba(255,255,255,.06) 
 #group-links-list { overflow-y: auto; min-height: 0; flex: 1; padding: 20px 0; }
 /* グループ色（リンクモーダル）: 色のあるグループだけモーダルに淡い色味を付ける。配合は beer-test v503-idea 9節と同じ（--gc を surface と color-mix で混ぜるため、ダークモードでも光らない）。色のないグループでは .has-gc が付かず今までどおり */
 #group-links-modal .dlg-card.has-gc { background: color-mix(in srgb, var(--gc) 10%, var(--surface-container-lowest)) !important; border-color: color-mix(in srgb, var(--gc) 38%, transparent); }
-#group-links-modal .dlg-card.has-gc .gl-head { background: color-mix(in srgb, var(--gc) 20%, var(--surface-container-lowest)); border-bottom: 1px solid color-mix(in srgb, var(--gc) 35%, transparent); margin: -1.5rem -1.5rem 0; padding: 1rem 1.5rem; }
-#group-links-modal .dlg-card.has-gc .gl-head > button { margin: 0 !important; }
+/* 名前帯は色の有無にかかわらず同じ形: カードの外枠にくっつけず、周囲に余白を残して帯自体の角丸で見せる（2026-12-04 岩崎FB） */
+#group-links-modal .gl-head { margin: -0.6rem -0.6rem 0; padding: 0.9rem 1.1rem; border-radius: 1.1rem; border: 1px solid var(--outline-variant); background: var(--surface-container-low); }
+#group-links-modal .dlg-card.has-gc .gl-head { background: color-mix(in srgb, var(--gc) 20%, var(--surface-container-lowest)); border-color: color-mix(in srgb, var(--gc) 35%, transparent); }
+#group-links-modal .gl-head > button { margin: 0 !important; }
 #group-links-modal .dlg-card.has-gc #group-links-title { color: color-mix(in srgb, var(--gc) 72%, var(--on-surface)); }
 #group-links-modal .dlg-card.has-gc #group-links-list > a { background: color-mix(in srgb, var(--gc) 20%, var(--surface-container-lowest)); border-color: color-mix(in srgb, var(--gc) 40%, transparent); }
 .sheet-handle { height: 22px; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; cursor: grab; touch-action: none; flex: none; position: sticky; top: 0; z-index: 20; }
@@ -1659,7 +1661,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
     </div>
     <div id="ptr-ind" aria-hidden="true"><div class="load-ind"></div></div>
     <div id="full-load-pill" class="hidden" aria-hidden="true"><div class="load-ind" aria-hidden="true"></div><span id="full-load-msg"></span></div>
-    <button id="today-chip" type="button" onclick="scrollToToday()" aria-label="今日へ戻る">↑ 今日へ戻る</button>
+    <button id="today-chip" type="button" onclick="todayChipGo_()" aria-label="今日へ戻る">↑ 今日へ戻る</button>
     <div id="snackbar" role="status"></div>
     <script>setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.classList.add('done');setTimeout(function(){s.remove();},450);}},4000);</script>
 
@@ -1787,7 +1789,6 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
     <div class="fab-stack fixed bottom-6 right-6 z-20 flex flex-col items-end" id="fab-stack">
         <div class="fab-menu">
             <button class="fab-item" onclick="fabGo('map')"><span>会場マップ</span><i class="fa-solid fa-map-location-dot"></i></button>
-            <button class="fab-item" onclick="fabGo('top')"><span>一番上へ</span><i class="fa-solid fa-arrow-up"></i></button>
             <button class="fab-item" onclick="fabGo('add')"><span>予定を追加</span><i class="fa-solid fa-plus"></i></button>
         </div>
         <button id="fab-main-btn" onclick="toggleFabMenu()" title="メニュー" class="fab-main">
@@ -1882,7 +1883,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0844</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0900</div>
             </div>
         </div>
     </div>
@@ -11387,7 +11388,6 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function fabGo(kind) {
             closeFabMenu();
             if (kind === 'map') openVenueMap();
-            else if (kind === 'top') window.scrollTo({ top: 0, behavior: 'smooth' });
             else if (kind === 'add') openAddModal();
         }
 
@@ -13162,6 +13162,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             grid.innerHTML = html;
             renderSelectedDayEvents();
             hydrateWeather();
+            updateTodayChip_();
         }
 
         function startOfWeekSunday(d) {
@@ -13214,6 +13215,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             strip.innerHTML = html;
             renderSelectedDayEvents('week-day-events', false);
             hydrateWeather();
+            updateTodayChip_();
         }
 
         function selectWeekDate(dateStr) {
@@ -13251,42 +13253,86 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
         }
 
-        function scrollToToday() {
+        function scrollToTodayIn_(rootSelector) {
             const todayStr = dayjs().format('YYYY-MM-DD');
-            const headers = Array.from(document.querySelectorAll('#view-list [data-date]'));
+            const headers = Array.from(document.querySelectorAll(rootSelector + ' [data-date]'));
             if (!headers.length) return;
             const target = headers.find(h => h.dataset.date >= todayStr) || headers[headers.length - 1];
             target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
-        // 段階2 (2026-12-04): 「今日へ戻る」チップの表示制御（リスト表示のみ）。
-        // 戻り先は scrollToToday と同じ「今日以降で最初の日付見出し（無ければ最後の見出し）」。
-        // その見出しが画面内にある間は出さず、上下どちらへ離れても出す。日付見出しが無い（予定ゼロ等）ときは出さない。
-        // 取得中ピル (#full-load-pill) が出ている間は .lift でチップをピルの上に逃がす。
+        function scrollToToday() {
+            scrollToTodayIn_('#view-list');
+        }
+
+        // 「今日へ戻る」チップの表示制御（段階2でリストのみ→2026-12-04 岩崎FBで全ビューへ拡張）。
+        // ・リスト／行く予定: 戻り先は「今日以降で最初の日付見出し（無ければ最後の見出し）」。その見出しが画面内にある間は出さず、上下どちらへ離れても出す。日付見出しが無い（予定ゼロ等）ときは出さない。
+        // ・週: 表示中の週が今週でない、または選択日が今日でないときに出す（文言「今日を表示」）。
+        // ・月: 表示中の月が今月でないときに出す（文言「今月を表示」）。
+        // ・シート／モーダル／ドロワーが開いている間は出さない（開閉の正は .ovl と #side-menu・#venue-map-modal の hidden クラス）。
+        // ・取得中ピル (#full-load-pill) が出ている間は .lift でチップをピルの上に逃がす。
+        function chipOverlayOpen_() {
+            if (document.querySelector('.ovl:not(.hidden)')) return true;
+            const sm = document.getElementById('side-menu');
+            if (sm && !sm.classList.contains('hidden')) return true;
+            const vm = document.getElementById('venue-map-modal');
+            if (vm && !vm.classList.contains('hidden')) return true;
+            return false;
+        }
+
         function updateTodayChip_() {
             const chip = document.getElementById('today-chip');
             if (!chip) return;
             let show = false;
-            const listDiv = document.getElementById('view-list');
-            if (currentView === 'list' && listDiv && !listDiv.classList.contains('hidden')) {
+            let label = '↑ 今日へ戻る';
+            if (!chipOverlayOpen_()) {
                 const todayStr = dayjs().format('YYYY-MM-DD');
-                const headers = Array.from(document.querySelectorAll('#view-list [data-date]'));
-                if (headers.length) {
-                    const target = headers.find(h => h.dataset.date >= todayStr) || headers[headers.length - 1];
-                    const r = target.getBoundingClientRect();
-                    show = r.bottom < 120 || r.top > window.innerHeight;
+                if (currentView === 'list' || currentView === 'going') {
+                    const viewDiv = document.getElementById(currentView === 'list' ? 'view-list' : 'view-going');
+                    if (viewDiv && !viewDiv.classList.contains('hidden')) {
+                        const rootSel = currentView === 'list' ? '#view-list' : '#going-list';
+                        const headers = Array.from(document.querySelectorAll(rootSel + ' [data-date]'));
+                        if (headers.length) {
+                            const target = headers.find(h => h.dataset.date >= todayStr) || headers[headers.length - 1];
+                            const r = target.getBoundingClientRect();
+                            show = r.bottom < 120 || r.top > window.innerHeight;
+                        }
+                    }
+                } else if (currentView === 'week') {
+                    label = '↑ 今日を表示';
+                    const isThisWeek = startOfWeekSunday(dayjs()).isSame(currentWeek, 'day');
+                    show = !isThisWeek || selectedDate !== todayStr;
+                } else if (currentView === 'month') {
+                    label = '↑ 今月を表示';
+                    const now = dayjs();
+                    show = currentMonth.year() !== now.year() || currentMonth.month() !== now.month();
                 }
             }
+            if (chip.textContent !== label) chip.textContent = label;
+            chip.setAttribute('aria-label', label.replace('↑ ', ''));
             chip.classList.toggle('show', show);
             const pill = document.getElementById('full-load-pill');
             chip.classList.toggle('lift', !!(pill && !pill.classList.contains('hidden')));
         }
+
+        function todayChipGo_() {
+            if (currentView === 'going') scrollToTodayIn_('#going-list');
+            else goToToday();
+            updateTodayChip_();
+        }
+
         let todayChipTicking_ = false;
-        window.addEventListener('scroll', () => {
+        function scheduleTodayChipUpdate_() {
             if (todayChipTicking_) return;
             todayChipTicking_ = true;
             requestAnimationFrame(() => { todayChipTicking_ = false; updateTodayChip_(); });
-        }, { passive: true });
+        }
+        window.addEventListener('scroll', scheduleTodayChipUpdate_, { passive: true });
+        // シート／モーダル／ドロワーの開閉（hidden クラスの付け外し）を監視し、開いたらチップを隠し、閉じたら再判定する
+        const todayChipObs_ = new MutationObserver(scheduleTodayChipUpdate_);
+        document.querySelectorAll('.ovl, #side-menu, #venue-map-modal').forEach(el => {
+            todayChipObs_.observe(el, { attributes: true, attributeFilter: ['class'] });
+        });
 
         function selectDate(dateStr) {
             selectedDate = dateStr;
