@@ -1382,7 +1382,8 @@ body.dark .skel-blk { background: linear-gradient(100deg, rgba(255,255,255,.06) 
 #group-action-modal .sheet-card { display: flex; flex-direction: column; overflow: hidden; }
 #group-action-body { overflow-y: auto; min-height: 0; }
 #group-links-modal .dlg-card { display: flex; flex-direction: column; overflow: hidden; max-height: 88svh; }
-#group-links-list { overflow-y: auto; min-height: 0; flex: 1; padding: 20px 0; }
+/* 帯→最初の行の間隔は、リスト内の標準間隔（space-y-2 = 8px）に揃える。dlg-card の space-y-4（margin-top 16px）と padding-top 20px が重なって36pxになっていたため、この2つを打ち消す（2026-12-04 岩崎FB） */
+#group-links-list { overflow-y: auto; min-height: 0; flex: 1; margin-top: 0; padding: 8px 0 20px; }
 /* グループ色（リンクモーダル）: 色のあるグループだけモーダルに淡い色味を付ける。配合は beer-test v503-idea 9節と同じ（--gc を surface と color-mix で混ぜるため、ダークモードでも光らない）。色のないグループでは .has-gc が付かず今までどおり */
 #group-links-modal .dlg-card.has-gc { background: color-mix(in srgb, var(--gc) 10%, var(--surface-container-lowest)) !important; border-color: color-mix(in srgb, var(--gc) 38%, transparent); }
 /* 名前帯は色の有無にかかわらず同じ形: カードの外枠にくっつけず、周囲に余白を残して帯自体の角丸で見せる（2026-12-04 岩崎FB） */
@@ -1885,7 +1886,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-0939</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-1047</div>
             </div>
         </div>
     </div>
