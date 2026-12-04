@@ -1,0 +1,81 @@
+name: aostaria-relay
+
+# AOSTARIA 公式サイト (Boosty) の月別スケジュール HTML を取得し、
+# aostaria-mirror/ に静的ファイルとしてコミットするリレー。
+# Boosty (CloudFront) が Google の IP 帯を弾くため、GAS から直接取れない。
+# GAS 側 (fetchAostariaSchedule) はこのミラーを GitHub Pages 経由で読む。
+# 検証フェーズ: まず workflow_dispatch のみで実地確認し、通ったら cron を有効化する。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch Boosty monthly schedules
+        run: |
+          set -u
+          UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'
+          BASE='https://aostaria-officialsite.boosty.app'
+          mkdir -p aostaria-mirror
+          # 窓は GAS 側フェッチャと同じ -90日 .. +183日 (JST)。その範囲にかかる月を列挙する。
+          start=$(TZ=Asia/Tokyo date -d '-90 days' +%Y-%m)
+          end=$(TZ=Asia/Tokyo date -d '+183 days' +%Y-%m)
+          echo "window months: $start .. $end"
+          months=$(python3 - "$start" "$end" <<'PY'
+          import sys
+          sy, sm = map(int, sys.argv[1].split('-'))
+          ey, em = map(int, sys.argv[2].split('-'))
+          out = []
+          while (sy, sm) <= (ey, em):
+              out.append(f"{sy:04d}-{sm:02d}")
+              sm += 1
+              if sm > 12:
+                  sm = 1; sy += 1
+          print(' '.join(out))
+          PY
+          )
+          echo "months: $months"
+          fail=0
+          summary=""
+          for ym in $months; do
+            y=${ym%-*}; m=${ym#*-}; m=$((10#$m))
+            url="$BASE/schedules?year=$y&month=$m"
+            code=$(curl -sS -o "aostaria-mirror/$ym.html.tmp" -w '%{http_code}' -A "$UA" --max-time 60 "$url" || echo '000')
+            days=$(grep -o 'id="schedule-list-day-' "aostaria-mirror/$ym.html.tmp" 2>/dev/null | wc -l)
+            size=$(stat -c%s "aostaria-mirror/$ym.html.tmp" 2>/dev/null || echo 0)
+            echo "$ym -> HTTP $code, day-blocks=$days, bytes=$size"
+            summary="$summary\"$ym\": {\"status\": $code, \"day_blocks\": $days, \"bytes\": $size}, "
+            if [ "$code" = "200" ]; then
+              mv "aostaria-mirror/$ym.html.tmp" "aostaria-mirror/$ym.html"
+            else
+              rm -f "aostaria-mirror/$ym.html.tmp"
+              fail=1
+            fi
+          done
+          if [ "$fail" != "0" ]; then
+            echo "::error::一部または全部の月が 200 ではありませんでした。ミラーは更新しません。"
+            exit 1
+          fi
+          gen=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          printf '{ "generated_at": "%s", "months": { %s } }\n' "$gen" "${summary%, }" > aostaria-mirror/meta.json
+          cat aostaria-mirror/meta.json
+
+      - name: Commit mirror
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add aostaria-mirror
+          if git diff --cached --quiet; then
+            echo 'no changes'
+            exit 0
+          fi
+          git commit -m 'AOSTARIAミラーを更新'
+          git pull --rebase origin main
+          git push origin main
