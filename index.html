@@ -1343,8 +1343,8 @@ body.dark .morph-blob { background: linear-gradient(135deg, color-mix(in srgb, v
 @keyframes ovlIn { from { opacity: 0; } to { opacity: 1; } }
 .ovl:not(.hidden) { animation: ovlIn .18s ease-out; }
 .drawer-panel { transition-duration: .38s !important; transition-timing-function: cubic-bezier(.3,1.08,.64,1) !important; }
-.buppan-card { background: linear-gradient(135deg, #f0f9ff, rgba(204,251,241,.45)); border: 1px solid rgba(125,211,252,.45); }
-body.dark .buppan-card { background: linear-gradient(135deg, rgba(8,47,73,.85), rgba(19,78,94,.55)); border-color: rgba(56,189,248,.35); }
+.buppan-card { background: linear-gradient(135deg, #f0f9ff, rgba(204,251,241,.45)); }
+body.dark .buppan-card { background: linear-gradient(135deg, rgba(8,47,73,.85), rgba(19,78,94,.55)); }
 .buppan-card .buppan-head { color: #0284c7; }
 body.dark .buppan-card .buppan-head { color: #38bdf8; }
 /* --- boot splash / skeleton / refresh wave (2026-11-25) --- */
@@ -1516,6 +1516,13 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
 /* BUG #63: 事務所の行は border をやめ二重構造で枠を描く（外側=枠色 surface-container を 1px 敷き、内側=面 surface-container-low を角丸 calc(1rem - 1px) で乗せる）。border だと Android 実機で右辺とカーブが細く・薄くなるため、モーダル再現版の切り分けで勝った F 案。 */
 .agency-frame { background: var(--surface-container); padding: 1px; border-radius: 1rem; }
 .agency-frame-in { background: var(--surface-container-low); border-radius: calc(1rem - 1px); overflow: hidden; }
+/* BUG #64: 新規特典・物販カードも #63 と同じ二重構造に（border をやめ、外側=枠色を 1px 敷き、内側にカード背景を角丸 calc(1rem - 1px) で乗せる）。両カードとも背景グラデーションが半透明に抜けるため、外側の content-box にはモーダルの背面色（.dlg-card の背景。グループ色ありは has-gc の配合）を敷き、抜け先の見え方を変えない。枠色は現行の実効値: 特典=var(--outline-variant)（compat に border-pink-200/70 の規則が無く .border の色が効いている）、物販=従来の border 色（ライト rgba(125,211,252,.45)／ダーク rgba(56,189,248,.35)）。 */
+.tokuten-frame { --frame-bg: var(--surface-container-high); padding: 1px; border-radius: 1rem; background: linear-gradient(var(--frame-bg), var(--frame-bg)) content-box, linear-gradient(var(--outline-variant), var(--outline-variant)) border-box; }
+.tokuten-frame-in { border-radius: calc(1rem - 1px); overflow: hidden; }
+.buppan-frame { --frame-bg: var(--surface-container-high); padding: 1px; border-radius: 1rem; background: linear-gradient(var(--frame-bg), var(--frame-bg)) content-box, linear-gradient(rgba(125,211,252,.45), rgba(125,211,252,.45)) border-box; }
+body.dark .buppan-frame { background: linear-gradient(var(--frame-bg), var(--frame-bg)) content-box, linear-gradient(rgba(56,189,248,.35), rgba(56,189,248,.35)) border-box; }
+.buppan-frame-in { border-radius: calc(1rem - 1px); overflow: hidden; }
+#group-links-modal .dlg-card.has-gc .tokuten-frame, #group-links-modal .dlg-card.has-gc .buppan-frame { --frame-bg: color-mix(in srgb, var(--gc) 10%, var(--surface-container-lowest)); }
 .gl-agency-sel { margin: 0; flex: 1; min-width: 0; height: 32px; block-size: 32px; min-height: 0; border-radius: 999px; border: 1px solid var(--outline-variant); background-color: var(--surface-container); color: var(--on-surface); font-size: 11px; font-weight: 700; padding: 0 1.7rem 0 .8rem; appearance: none; -webkit-appearance: none; box-sizing: border-box; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a08b99' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .65rem center; background-size: 11px 11px; }
 .gl-row { height: 62px; }
 .gl-row .gl-av { width: 40px; height: 40px; }
@@ -1889,7 +1896,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-1112</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-1140</div>
             </div>
         </div>
     </div>
@@ -10611,14 +10618,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!t) return '';
             const body = escapeHtml(t.text).replace(/\n/g, '<br>');
             return `
-                <div class="p-3.5 bg-gradient-to-br from-pink-50 to-purple-50/60 border border-pink-200/70 rounded-2xl mb-2">
+                <div class="tokuten-frame mb-2"><div class="tokuten-frame-in p-3.5 bg-gradient-to-br from-pink-50 to-purple-50/60">
                     <p class="text-xs font-black text-pink-600 mb-1.5"><i class="fa-solid fa-gift mr-1"></i>新規特典</p>
                     <p class="text-[11px] leading-relaxed text-slate-700">${body}</p>
                     <div class="flex items-center justify-between mt-2">
                         ${t.url ? `<a href="${escapeHtml(t.url)}" target="_blank" class="text-[10px] font-bold text-purple-500">出典：公式レギュレーション <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i></a>` : '<span></span>'}
                         ${t.updated ? `<span class="text-[9px] text-slate-400">${escapeHtml(t.updated)} 更新</span>` : ''}
                     </div>
-                </div>
+                </div></div>
             `;
         }
 
@@ -10627,14 +10634,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!t) return '';
             const body = escapeHtml(t.text).replace(/\n/g, '<br>');
             return `
-                <div class="p-3.5 buppan-card rounded-2xl mb-2">
+                <div class="buppan-frame mb-2"><div class="buppan-frame-in buppan-card p-3.5">
                     <p class="text-xs font-black buppan-head mb-1.5"><i class="fa-solid fa-bag-shopping mr-1"></i>物販レギュレーション</p>
                     <p class="text-[11px] leading-relaxed text-slate-700">${body}</p>
                     <div class="flex items-center justify-between mt-2">
                         ${t.url ? `<a href="${escapeHtml(t.url)}" target="_blank" class="text-[10px] font-bold text-sky-500">出典 <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i></a>` : '<span></span>'}
                         ${t.updated ? `<span class="text-[9px] text-slate-400">${escapeHtml(t.updated)} 更新</span>` : ''}
                     </div>
-                </div>
+                </div></div>
             `;
         }
 
