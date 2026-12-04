@@ -1687,12 +1687,26 @@ body.bt-guides .hd-row::after{content:"";position:absolute;left:-6px;right:-6px;
 .vE .hd-row{align-items:stretch}
 .vE .hd-badge{align-self:center}
 .vE .hd-title{display:flex;align-items:center}
+/* バリアントF: C＋バッジを2px下へ（transformなので行の高さは不変） */
+.vF .hd-title{line-height:24px}
+.vF .hd-badge{transform:translateY(2px)}
+/* バリアントG: C＋バッジを4px下へ */
+.vG .hd-title{line-height:24px}
+.vG .hd-badge{transform:translateY(4px)}
+/* バリアントH: E＋バッジを2px下へ */
+.vH .hd-row{align-items:stretch}
+.vH .hd-badge{align-self:center;transform:translateY(2px)}
+.vH .hd-title{display:flex;align-items:center}
+/* バリアントI: E＋バッジを4px下へ */
+.vI .hd-row{align-items:stretch}
+.vI .hd-badge{align-self:center;transform:translateY(4px)}
+.vI .hd-title{display:flex;align-items:center}
 </style>
 </head>
 <body>
 <div class="bt-wrap">
     <p class="bt-title">カード見出し：アイコンとタイトルのズレ切り分け</p>
-    <p class="bt-lead">本番（build 20261204-2347）と同じ CSS 一式の上で、見出しの組み方だけを A〜E の5通り変えています。各バリアントで「おすすめライブ」と「ハシゴできそうな日」の2カードを表示しています。<b>どの番号が、バッジ（丸）とタイトルの中心が揃って見えるか</b>を教えてください。最初はダークモードで開きます。</p>
+    <p class="bt-lead">本番（build 20261204-2347）と同じ CSS 一式の上で、見出しの組み方だけを A〜I の9通り変えています（F〜I は C／E を土台にバッジだけを下げた追加分）。各バリアントで「おすすめライブ」と「ハシゴできそうな日」の2カードを表示しています。<b>どの番号が、バッジ（丸）とタイトルの中心が揃って見えるか</b>を教えてください。最初はダークモードで開きます。</p>
     <div class="bt-tools">
         <button type="button" class="bt-btn" id="bt-mode-btn">☀ ライトに切替</button>
         <label class="bt-guide-label"><input type="checkbox" id="bt-guide"> 中心ガイド線を表示</label>
@@ -1798,7 +1812,87 @@ body.bt-guides .hd-row::after{content:"";position:absolute;left:-6px;right:-6px;
                     <p style="margin:.55rem 0 0;font-size:11px;opacity:.5">14:25『アイドル甲子園』→ 16:30『MUD PARTY』（ダミー行）</p>
                 </div>
         </section>
-    <p class="bt-foot">判定のお願い：A〜E のうち「揃って見える」番号を教えてください。ガイド線を ON にすると、各見出し行の縦中心に破線が出ます（バッジの中心とタイトルの中心が線に乗っているかが見やすくなります）。</p>
+        <section class="bt-var vF">
+            <h2 class="bt-h">F：C＋バッジを2px下へ</h2>
+            <p class="bt-note">C（タイトルの line-height 24px）の組み方のまま、バッジだけを transform で 2px 下げた。行の高さは変わらない。</p>
+            <div class="bg-white border-2 border-pink-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2 hd-row">
+                        <span class="hd-badge w-6 h-6 rounded-full bg-pink-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-thumbs-up badge-ic"></i></span>
+                        <p class="hd-title text-xs font-black text-slate-800">おすすめライブ</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">空き日に行けそうな、向こう2週間のライブ</p>
+                    <p style="margin:.55rem 0 0;font-size:11px;opacity:.5">12月8日（火）『アイドル甲子園』Shibuya LOVEZ（ダミー行）</p>
+                </div>
+            <div class="bg-white border-2 border-purple-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2 hd-row">
+                        <span class="hd-badge w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-route badge-ic"></i></span>
+                        <p class="hd-title text-xs font-black text-slate-800">ハシゴできそうな日</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">推しのライブが同日・近場で重なる日（開始時刻ベースの目安）</p>
+                    <p style="margin:.55rem 0 0;font-size:11px;opacity:.5">14:25『アイドル甲子園』→ 16:30『MUD PARTY』（ダミー行）</p>
+                </div>
+        </section>
+        <section class="bt-var vG">
+            <h2 class="bt-h">G：C＋バッジを4px下へ</h2>
+            <p class="bt-note">C の組み方のまま、バッジだけを transform で 4px 下げた（F より強め）。行の高さは変わらない。</p>
+            <div class="bg-white border-2 border-pink-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2 hd-row">
+                        <span class="hd-badge w-6 h-6 rounded-full bg-pink-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-thumbs-up badge-ic"></i></span>
+                        <p class="hd-title text-xs font-black text-slate-800">おすすめライブ</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">空き日に行けそうな、向こう2週間のライブ</p>
+                    <p style="margin:.55rem 0 0;font-size:11px;opacity:.5">12月8日（火）『アイドル甲子園』Shibuya LOVEZ（ダミー行）</p>
+                </div>
+            <div class="bg-white border-2 border-purple-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2 hd-row">
+                        <span class="hd-badge w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-route badge-ic"></i></span>
+                        <p class="hd-title text-xs font-black text-slate-800">ハシゴできそうな日</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">推しのライブが同日・近場で重なる日（開始時刻ベースの目安）</p>
+                    <p style="margin:.55rem 0 0;font-size:11px;opacity:.5">14:25『アイドル甲子園』→ 16:30『MUD PARTY』（ダミー行）</p>
+                </div>
+        </section>
+        <section class="bt-var vH">
+            <h2 class="bt-h">H：E＋バッジを2px下へ</h2>
+            <p class="bt-note">E（バッジ align-self:center＋タイトル flex 中央）の組み方のまま、バッジだけを transform で 2px 下げた。行の高さは変わらない。</p>
+            <div class="bg-white border-2 border-pink-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2 hd-row">
+                        <span class="hd-badge w-6 h-6 rounded-full bg-pink-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-thumbs-up badge-ic"></i></span>
+                        <p class="hd-title text-xs font-black text-slate-800">おすすめライブ</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">空き日に行けそうな、向こう2週間のライブ</p>
+                    <p style="margin:.55rem 0 0;font-size:11px;opacity:.5">12月8日（火）『アイドル甲子園』Shibuya LOVEZ（ダミー行）</p>
+                </div>
+            <div class="bg-white border-2 border-purple-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2 hd-row">
+                        <span class="hd-badge w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-route badge-ic"></i></span>
+                        <p class="hd-title text-xs font-black text-slate-800">ハシゴできそうな日</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">推しのライブが同日・近場で重なる日（開始時刻ベースの目安）</p>
+                    <p style="margin:.55rem 0 0;font-size:11px;opacity:.5">14:25『アイドル甲子園』→ 16:30『MUD PARTY』（ダミー行）</p>
+                </div>
+        </section>
+        <section class="bt-var vI">
+            <h2 class="bt-h">I：E＋バッジを4px下へ</h2>
+            <p class="bt-note">E の組み方のまま、バッジだけを transform で 4px 下げた（H より強め）。行の高さは変わらない。</p>
+            <div class="bg-white border-2 border-pink-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2 hd-row">
+                        <span class="hd-badge w-6 h-6 rounded-full bg-pink-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-thumbs-up badge-ic"></i></span>
+                        <p class="hd-title text-xs font-black text-slate-800">おすすめライブ</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">空き日に行けそうな、向こう2週間のライブ</p>
+                    <p style="margin:.55rem 0 0;font-size:11px;opacity:.5">12月8日（火）『アイドル甲子園』Shibuya LOVEZ（ダミー行）</p>
+                </div>
+            <div class="bg-white border-2 border-purple-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2 hd-row">
+                        <span class="hd-badge w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-route badge-ic"></i></span>
+                        <p class="hd-title text-xs font-black text-slate-800">ハシゴできそうな日</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">推しのライブが同日・近場で重なる日（開始時刻ベースの目安）</p>
+                    <p style="margin:.55rem 0 0;font-size:11px;opacity:.5">14:25『アイドル甲子園』→ 16:30『MUD PARTY』（ダミー行）</p>
+                </div>
+        </section>
+    <p class="bt-foot">判定のお願い：A〜I のうち「揃って見える」番号を教えてください。ガイド線を ON にすると、各見出し行の縦中心に破線が出ます（バッジの中心とタイトルの中心が線に乗っているかが見やすくなります）。F〜I は「もう少しアイコンを下に」という希望を受けた追加分で、C／E を土台にバッジだけを 2px／4px 下げています。</p>
 </div>
 </body>
 </html>
