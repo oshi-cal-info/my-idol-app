@@ -1905,7 +1905,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-2346</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261204-2347</div>
             </div>
         </div>
     </div>
@@ -12711,240 +12711,6 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!ok) showSnackbar_('カレンダーを更新できませんでした');
         }
 
-        // ==== Spotify連携（予習プレイリスト・PKCE・端末内だけで完結） ====
-        // 静的サイトなので秘密鍵は使わず、Authorization Code with PKCE で利用者本人の
-        // Spotifyアカウントにプレイリストを作る。トークンはこの端末の localStorage に
-        // だけ保存し、サーバーには送らない。Client ID は Spotify Developer Dashboard で
-        // 発行される公開前提の値（秘密情報ではない）。未設定の間はボタンを「準備中」表示にし、
-        // アプリ全体は通常どおり動く。
-        const SPOTIFY_CLIENT_ID = 'dfe6496ff37f4cc880d31e3ca9986082'; // ← Spotify Developer Dashboard の Client ID をここに入れる
-        const SPOTIFY_REDIRECT_URI = 'https://oshi-cal-info.github.io/my-idol-app/';
-        const SPOTIFY_SCOPES = 'playlist-modify-public playlist-modify-private';
-        const SPOTIFY_TOKEN_KEY = 'oshi_spotify_token';
-        const SPOTIFY_AUTH_KEY = 'oshi_spotify_auth'; // 認証往復用（verifier/state/戻り先イベント）
-        let spotifyCreating_ = false;
-
-        function spotifyB64Url_(bytes) {
-            let s = '';
-            bytes.forEach(b => { s += String.fromCharCode(b); });
-            return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-        }
-
-        function spotifyRandomStr_(len) {
-            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
-            const arr = new Uint8Array(len);
-            crypto.getRandomValues(arr);
-            let out = '';
-            arr.forEach(b => { out += chars[b % chars.length]; });
-            return out;
-        }
-
-        async function spotifyChallenge_(verifier) {
-            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-            return spotifyB64Url_(new Uint8Array(digest));
-        }
-
-        function spotifyAuthUrl_(state, challenge) {
-            return 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
-                client_id: SPOTIFY_CLIENT_ID,
-                response_type: 'code',
-                redirect_uri: SPOTIFY_REDIRECT_URI,
-                scope: SPOTIFY_SCOPES,
-                state: state,
-                code_challenge_method: 'S256',
-                code_challenge: challenge
-            }).toString();
-        }
-
-        function spotifyToken_() {
-            try {
-                const t = JSON.parse(localStorage.getItem(SPOTIFY_TOKEN_KEY) || 'null');
-                return (t && t.access_token) ? t : null;
-            } catch (e) { return null; }
-        }
-
-        function spotifyLinked_() {
-            return !!spotifyToken_();
-        }
-
-        function spotifySaveToken_(j) {
-            const prev = spotifyToken_();
-            const rec = {
-                access_token: j.access_token,
-                refresh_token: j.refresh_token || (prev && prev.refresh_token) || '',
-                expires_at: Date.now() + (j.expires_in || 3600) * 1000
-            };
-            try { localStorage.setItem(SPOTIFY_TOKEN_KEY, JSON.stringify(rec)); } catch (e) {}
-            updateSpotifyLinkUI();
-        }
-
-        async function spotifyTokenRequest_(params) {
-            const res = await fetch('https://accounts.spotify.com/api/token', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: new URLSearchParams(params).toString()
-            });
-            if (!res.ok) throw new Error('token request failed: ' + res.status);
-            const j = await res.json();
-            spotifySaveToken_(j);
-            return j;
-        }
-
-        // 有効なアクセストークンを返す。期限切れなら refresh_token で更新し、
-        // 連携が無ければ null を返す（画面は出さない）。
-        async function spotifyAccessToken_() {
-            const t = spotifyToken_();
-            if (!t) return null;
-            if (t.expires_at && t.expires_at - Date.now() > 60 * 1000) return t.access_token;
-            if (!t.refresh_token || !SPOTIFY_CLIENT_ID) return null;
-            try {
-                const j = await spotifyTokenRequest_({
-                    client_id: SPOTIFY_CLIENT_ID,
-                    grant_type: 'refresh_token',
-                    refresh_token: t.refresh_token
-                });
-                return j.access_token;
-            } catch (e) {
-                try { localStorage.removeItem(SPOTIFY_TOKEN_KEY); } catch (err) {}
-                updateSpotifyLinkUI();
-                return null;
-            }
-        }
-
-        async function spotifyApi_(path, opts) {
-            opts = opts || {};
-            let token = await spotifyAccessToken_();
-            if (!token) throw new Error('Spotifyと連携していません');
-            const doFetch = (tk) => fetch('https://api.spotify.com/v1' + path, {
-                method: opts.method || 'GET',
-                headers: { 'Authorization': 'Bearer ' + tk, 'Content-Type': 'application/json' },
-                body: opts.body || undefined
-            });
-            let res = await doFetch(token);
-            if (res.status === 401) {
-                // 期限切れとして扱い、更新して1回だけ再試行する
-                const t = spotifyToken_();
-                if (t) {
-                    t.expires_at = 0;
-                    try { localStorage.setItem(SPOTIFY_TOKEN_KEY, JSON.stringify(t)); } catch (e) {}
-                }
-                token = await spotifyAccessToken_();
-                if (!token) throw new Error('Spotify連携の有効期限が切れました。もう一度連携してね');
-                res = await doFetch(token);
-            }
-            if (!res.ok) {
-                // 切り分け用に Spotify のエラー本文（error.message 等）も拾う。読めなくても落とさない
-                let detail = '';
-                try {
-                    const txt = await res.text();
-                    if (txt) {
-                        try {
-                            const j = JSON.parse(txt);
-                            detail = (j.error && j.error.message) || j.error_description || j.message || '';
-                        } catch (e2) { detail = txt; }
-                    }
-                } catch (e3) {}
-                detail = String(detail || '').replace(/\s+/g, ' ').trim();
-                if (detail.length > 120) detail = detail.slice(0, 120) + '…';
-                throw new Error('Spotify APIエラー（' + res.status + (opts.stage ? '・' + opts.stage : '') + '）' + (detail ? '：' + detail : ''));
-            }
-            if (res.status === 204) return null;
-            return res.json();
-        }
-
-        // Spotify の認可画面へ遷移する。戻ってきたら handleSpotifyCallback_ が続きを行う。
-        async function spotifyStartAuth_(eventId) {
-            if (!SPOTIFY_CLIENT_ID) {
-                showSnackbar_('Spotify連携は準備中です');
-                return;
-            }
-            const verifier = spotifyRandomStr_(64);
-            const state = spotifyRandomStr_(16);
-            const challenge = await spotifyChallenge_(verifier);
-            try {
-                localStorage.setItem(SPOTIFY_AUTH_KEY, JSON.stringify({
-                    verifier: verifier, state: state, eventId: eventId || '', ts: Date.now()
-                }));
-            } catch (e) {}
-            location.href = spotifyAuthUrl_(state, challenge);
-        }
-
-        // 起動時に1回呼ぶ: Spotify 認可からの戻り（?code=...&state=...）を処理する。
-        // 自分のフローでなければ何もしない。code は使い捨てなので URL から除去する。
-        async function handleSpotifyCallback_() {
-            const params = new URLSearchParams(window.location.search);
-            const code = params.get('code');
-            const err = params.get('error');
-            const state = params.get('state');
-            if (!code && !err) return;
-            let pending = null;
-            try { pending = JSON.parse(localStorage.getItem(SPOTIFY_AUTH_KEY) || 'null'); } catch (e) {}
-            if (!pending) return;
-            params.delete('code');
-            params.delete('state');
-            params.delete('error');
-            const qs = params.toString();
-            try {
-                history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
-            } catch (e) {}
-            try { localStorage.removeItem(SPOTIFY_AUTH_KEY); } catch (e) {}
-            if (err) {
-                showSnackbar_('Spotify連携がキャンセルされました');
-                if (pending.eventId) jumpToEvent(pending.eventId);
-                return;
-            }
-            if (!state || state !== pending.state) {
-                showSnackbar_('Spotify連携を確認できませんでした。もう一度試してね');
-                return;
-            }
-            try {
-                await spotifyTokenRequest_({
-                    client_id: SPOTIFY_CLIENT_ID,
-                    grant_type: 'authorization_code',
-                    code: code,
-                    redirect_uri: SPOTIFY_REDIRECT_URI,
-                    code_verifier: pending.verifier
-                });
-            } catch (e) {
-                showSnackbar_('Spotify連携に失敗しました。通信環境を確認して、もう一度試してね');
-                if (pending.eventId) jumpToEvent(pending.eventId);
-                return;
-            }
-            updateSpotifyLinkUI();
-            if (pending.eventId) {
-                jumpToEvent(pending.eventId);
-                createSpotifyPreviewPlaylist(pending.eventId);
-            } else {
-                showSnackbar_('Spotifyと連携しました');
-            }
-        }
-
-        function spotifyUnlink_() {
-            // Spotify は PKCE のトークンをブラウザ側から失効させる口が無いため、
-            // 解除はこの端末に保存したトークンの削除として行う。
-            try { localStorage.removeItem(SPOTIFY_TOKEN_KEY); } catch (e) {}
-            updateSpotifyLinkUI();
-        }
-
-        async function toggleSpotifyLink() {
-            if (spotifyLinked_()) {
-                spotifyUnlink_();
-                showSnackbar_('Spotify連携を解除しました');
-                return;
-            }
-            if (!SPOTIFY_CLIENT_ID) {
-                alert('Spotify連携は準備中です。もう少し待ってね');
-                return;
-            }
-            spotifyStartAuth_('');
-        }
-
-        function updateSpotifyLinkUI() {
-            const label = document.getElementById('spotify-link-label');
-            if (!label) return;
-            label.textContent = spotifyLinked_() ? 'Spotify連携：オン（予習リスト用）' : 'Spotify連携：オフ（予習リスト用）';
-        }
-
         // ==== 予習プレイリスト: 出演グループの特定 ====
         // Muse 側ジェネレータ（oshi-cal-preview-playlist）で確立した方式の移植。
         // タイトル完全一致では束ねられない（同じイベントでも組ごとに表記が違う）ので、
@@ -12988,14 +12754,6 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!links || !links.spotify) return '';
             const m = String(links.spotify).match(/\/artist\/([A-Za-z0-9]+)/);
             return m ? m[1] : '';
-        }
-
-        function spotifyEventName_(rep) {
-            const rows = spotifyEventRows_(rep);
-            let name = displayTitleFor(rows.length ? rows : [rep]) || rep.title || 'ライブ';
-            name = String(name).trim();
-            if (name.length > 80) name = name.slice(0, 80);
-            return name;
         }
 
         // ==== 予習曲リスト: 静的JSON（preview_tracks.json）の遅延読み込み ====
@@ -13082,77 +12840,6 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             <p class="text-[11px] text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i>曲リストを読み込み中…</p>
                         </div>
                     </div>`;
-        }
-
-        function spotifyUnlinkAndRefresh_(eventId) {
-            spotifyUnlink_();
-            showSnackbar_('Spotify連携を解除しました');
-            if (detailEventId) openEventDetail(detailEventId);
-        }
-
-        async function createSpotifyPreviewPlaylist(eventId) {
-            if (spotifyCreating_) return;
-            const rep = events.find(e => e.id === eventId);
-            if (!rep) return;
-            const setStatus = (html) => {
-                const el = document.getElementById('spotify-pl-status');
-                if (el) el.innerHTML = html;
-            };
-            const groups = spotifyEventGroups_(rep);
-            const withId = groups.filter(g => spotifyArtistId_(g));
-            const skipped = groups.filter(g => !spotifyArtistId_(g));
-            const skippedNote = skipped.length
-                ? `<p class="text-[10px] text-slate-400 mt-1">${skipped.map(g => escapeHtml(g)).join('、')} はSpotify未登録のため除外しました</p>` : '';
-            if (!withId.length) {
-                setStatus('<span class="font-bold text-slate-500">Spotifyに登録のある出演グループがなかったため、プレイリストは作りませんでした</span>' + skippedNote);
-                return;
-            }
-            if (!SPOTIFY_CLIENT_ID) {
-                setStatus('<span class="font-bold text-slate-500">Spotify連携は準備中です</span>');
-                return;
-            }
-            const existing = await spotifyAccessToken_();
-            if (!existing) {
-                // 未連携: 認可画面へ遷移する。戻ってきたら handleSpotifyCallback_ が続きを行う
-                setStatus('<span class="font-bold text-slate-500">Spotifyの連携画面へ移動します…</span>');
-                spotifyStartAuth_(eventId);
-                return;
-            }
-            spotifyCreating_ = true;
-            try {
-                setStatus('<span class="font-bold text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1"></i>選曲中…（' + withId.length + '組）</span>');
-                // フェス等で組数が多い場合は1組あたりの曲数を落とす（ジェネレータ側の運用に合わせる）
-                const perGroup = groups.length > 25 ? 1 : groups.length > 10 ? 2 : 4;
-                const uris = [];
-                for (const g of withId) {
-                    const data = await spotifyApi_('/artists/' + spotifyArtistId_(g) + '/top-tracks?market=JP', { stage: '曲の取得' });
-                    (data.tracks || []).slice(0, perGroup).forEach(t => { if (t && t.uri) uris.push(t.uri); });
-                }
-                if (!uris.length) throw new Error('人気曲が取得できませんでした');
-                const name = '予習：' + spotifyEventName_(rep) + ' ' + rep.date;
-                setStatus('<span class="font-bold text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1"></i>プレイリストを作成中…</span>');
-                const pl = await spotifyApi_('/me/playlists', {
-                    method: 'POST', stage: 'プレイリスト作成',
-                    body: JSON.stringify({ name: name, public: false, description: 'Oshi-Cal で作成した予習プレイリスト' })
-                });
-                for (let i = 0; i < uris.length; i += 100) {
-                    await spotifyApi_('/playlists/' + pl.id + '/tracks', {
-                        method: 'POST', stage: '曲の追加',
-                        body: JSON.stringify({ uris: uris.slice(i, i + 100) })
-                    });
-                }
-                const plUrl = (pl.external_urls && pl.external_urls.spotify) || ('https://open.spotify.com/playlist/' + pl.id);
-                setStatus(
-                    '<span class="font-bold" style="color:#1DB954"><i class="fa-solid fa-check mr-1"></i>プレイリストができました（全' + uris.length + '曲）</span>' +
-                    '<a href="' + plUrl + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="mt-2 flex items-center justify-center space-x-1.5 text-white text-[11px] font-bold px-3 py-2.5 rounded-2xl shadow-sm hover:opacity-95 transition" style="background:#1DB954"><i class="fa-brands fa-spotify"></i><span>Spotifyで開く</span></a>' +
-                    skippedNote
-                );
-            } catch (e) {
-                console.log('予習プレイリスト作成に失敗:', e);
-                setStatus('<span class="font-bold text-red-400">作成に失敗しました（' + escapeHtml(e && e.message ? e.message : '通信エラー') + '）。時間をおいてもう一度試してね</span>' + skippedNote);
-            } finally {
-                spotifyCreating_ = false;
-            }
         }
 
         function recoCandidates() {
@@ -15756,14 +15443,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             loadAiData(); // AI構造化データも並行して読み始める
             loadHighlightData(); // 週間ハイライトも並行して読み始める
             updateCalLinkUI();
-            updateSpotifyLinkUI();
             if (maybeRefreshCalBusy_()) { const cap = document.querySelector('#boot-splash .bs-cap'); if (cap) cap.textContent = 'データ確認中…'; } // カレンダー連携の自動更新は起動時の読み込み中に含める（2026-11-28 岩崎の案）
             updateTiltUI();
             startTilt_(); // 傾き演出（許可が要る端末ではトグルを押すまで始まらない）
             await fetchSheetData();
 
-            // Spotify認可からの戻り（?code=...）があれば、連携を完了させて続きを行う
-            await handleSpotifyCallback_();
 
             // アプリを開いたままにしている間も、一定間隔で新着をチェックする
             setInterval(fetchSheetData, 15 * 60 * 1000);
