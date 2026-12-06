@@ -1910,7 +1910,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261206-2259</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261206-2334</div>
             </div>
         </div>
     </div>
@@ -2246,6 +2246,25 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <input id="search-input" type="text" placeholder="タイトル・グループ・会場で検索" oninput="renderSearchResults()" class="fld" style="padding-left:2.3rem">
                 </div>
                 <button onclick="closeSearchModal()" class="w-9 h-9 rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="mb-3">
+                <button type="button" onclick="toggleSearchCo_()" class="w-full flex items-center justify-between bg-pink-50/40 border border-pink-100/70 rounded-2xl px-3.5 py-2.5 text-left">
+                    <span class="text-[11px] font-bold text-slate-600"><i class="fa-solid fa-users text-pink-400 mr-1"></i>グループで共演検索<span id="search-co-count" class="text-pink-500"></span></span>
+                    <i id="search-co-chevron" class="fa-solid fa-chevron-down text-slate-300 text-[10px]"></i>
+                </button>
+                <div id="search-co-panel" class="hidden mt-2">
+                    <div id="search-co-chips" class="flex flex-wrap gap-1.5 mb-2"></div>
+                    <div class="seg-bar" id="search-co-seg" style="margin-top:0;margin-bottom:.35rem">
+                        <button type="button" data-scmode="and" onclick="setSearchCoMode_('and')" class="seg-btn on">全組出演</button>
+                        <button type="button" data-scmode="or" onclick="setSearchCoMode_('or')" class="seg-btn">どれか出演</button>
+                    </div>
+                    <p class="text-[10px] text-slate-400 leading-relaxed px-1 mb-2">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+                    <div class="relative mb-2">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 text-xs"></i>
+                        <input id="search-co-input" type="text" placeholder="グループ名で探して追加" oninput="renderSearchCoList_()" class="fld" style="padding-left:2.3rem">
+                    </div>
+                    <div id="search-co-list" class="overflow-y-auto space-y-1.5 pr-1" style="max-height:11rem"></div>
+                </div>
             </div>
             <div id="search-results" class="flex-1 overflow-y-auto space-y-2"></div>
         </div>
@@ -14414,6 +14433,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             document.getElementById('search-modal').classList.remove('hidden');
             document.getElementById('search-input').value = '';
             document.getElementById('search-input').focus();
+            refreshSearchCoUi_();
             renderSearchResults();
         }
 
@@ -14421,10 +14441,181 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             document.getElementById('search-modal').classList.add('hidden');
         }
 
+        // ==== 検索モーダル内の共演検索（グループを複数選んで、そのライブを探す） ====
+        // 絞り込みモーダル側の共演検索（matchesEventFilters）とは独立に保持する（どちらもセッション内のみ）。
+        // 判定はライブ単位（favGroupKey クラスタ）。キーワード検索が表示オン/オフを無視するのに合わせ、
+        // クラスタ内のグループ集合は表示状態によらず全グループで作る。
+        let searchCoGroups = [];
+        let searchCoMode = 'and'; // 'and'=全組出演 / 'or'=どれか出演
+        let searchCoOpen = false;
+        const searchCoClusterCache_ = { src: null, map: new Map() };
+        function searchCoLiveGroups_(e) {
+            if (searchCoClusterCache_.src !== events) {
+                const map = new Map();
+                events.forEach(ev => {
+                    if (!ev.group) return;
+                    const k = favGroupKey(ev);
+                    if (!map.has(k)) map.set(k, new Set());
+                    map.get(k).add(ev.group);
+                });
+                searchCoClusterCache_.src = events;
+                searchCoClusterCache_.map = map;
+            }
+            return searchCoClusterCache_.map.get(favGroupKey(e)) || new Set(e.group ? [e.group] : []);
+        }
+        function searchCoMatches_(e) {
+            if (!searchCoGroups.length || !e.group) return false;
+            if (searchCoMode === 'or' || searchCoGroups.length === 1) return searchCoGroups.includes(e.group);
+            const live = searchCoLiveGroups_(e);
+            return searchCoGroups.every(n => live.has(n));
+        }
+        function toggleSearchCo_() {
+            searchCoOpen = !searchCoOpen;
+            refreshSearchCoUi_();
+            if (searchCoOpen) {
+                const inp = document.getElementById('search-co-input');
+                if (inp) inp.focus();
+            }
+        }
+        function refreshSearchCoUi_() {
+            const panel = document.getElementById('search-co-panel');
+            if (panel) panel.classList.toggle('hidden', !searchCoOpen);
+            const chev = document.getElementById('search-co-chevron');
+            if (chev) chev.className = 'fa-solid ' + (searchCoOpen ? 'fa-chevron-up' : 'fa-chevron-down') + ' text-slate-300 text-[10px]';
+            const cnt = document.getElementById('search-co-count');
+            if (cnt) cnt.textContent = searchCoGroups.length ? `（${searchCoGroups.length}組選択中）` : '';
+            syncSearchCoSeg_();
+            renderSearchCoChips_();
+            if (searchCoOpen) renderSearchCoList_();
+        }
+        function syncSearchCoSeg_() {
+            document.querySelectorAll('#search-co-seg [data-scmode]').forEach(b => {
+                b.classList.toggle('on', b.dataset.scmode === searchCoMode);
+            });
+        }
+        function setSearchCoMode_(mode) {
+            if (mode !== 'and' && mode !== 'or') return;
+            if (searchCoMode === mode) return;
+            searchCoMode = mode;
+            syncSearchCoSeg_();
+            renderSearchResults();
+        }
+        function toggleSearchCoGroup_(name) {
+            const i = searchCoGroups.indexOf(name);
+            if (i >= 0) searchCoGroups.splice(i, 1);
+            else searchCoGroups.push(name);
+            refreshSearchCoUi_();
+            renderSearchResults();
+        }
+        function clearSearchCo_() {
+            if (!searchCoGroups.length) return;
+            searchCoGroups = [];
+            refreshSearchCoUi_();
+            renderSearchResults();
+        }
+        function renderSearchCoChips_() {
+            const box = document.getElementById('search-co-chips');
+            if (!box) return;
+            if (!searchCoGroups.length) {
+                box.innerHTML = `<p class="text-[10px] text-slate-400 px-1 py-1">下のリストからグループを選んでください（複数選択できます）</p>`;
+                return;
+            }
+            box.innerHTML = searchCoGroups.map(name => {
+                const go = groups.find(g => g.name === name);
+                const c = go ? go.color : '#ec4899';
+                return `<button onclick="toggleSearchCoGroup_(decodeURIComponent('${encodeURIComponent(name)}'))" class="gchip on"><span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${c}"></span>${escapeHtml(name)}<i class="fa-solid fa-xmark text-[9px]"></i></button>`;
+            }).join('') + `<button onclick="clearSearchCo_()" class="gchip">すべて外す</button>`;
+        }
+        function renderSearchCoList_() {
+            const box = document.getElementById('search-co-list');
+            if (!box) return;
+            const raw = (document.getElementById('search-co-input')?.value || '').trim();
+            const { qNorm, qKana } = searchQueryPrep_(raw);
+            const todayStr = dayjs().format('YYYY-MM-DD');
+            const futureCounts = {};
+            events.forEach(e => { if (e.group && e.date >= todayStr) futureCounts[e.group] = (futureCounts[e.group] || 0) + 1; });
+            const list = groups.map(g => ({
+                name: g.name,
+                color: g.color,
+                n: futureCounts[g.name] || 0,
+                lv: qNorm ? searchMatchLevel_(searchNormCached_(g.name), qNorm, qKana, true) : 0,
+                sel: searchCoGroups.includes(g.name),
+            })).filter(x => !qNorm || x.lv >= 0);
+            list.sort((a, b) => (b.sel - a.sel) || a.lv - b.lv || b.n - a.n || a.name.localeCompare(b.name, 'ja'));
+            const take = list.slice(0, 40);
+            if (!take.length) {
+                box.innerHTML = `<p class="text-center text-xs text-slate-400 py-4">一致するグループがありません</p>`;
+                return;
+            }
+            box.innerHTML = take.map(x => `
+                <button onclick="toggleSearchCoGroup_(decodeURIComponent('${encodeURIComponent(x.name)}'))" class="w-full flex items-center space-x-2.5 ${x.sel ? 'bg-pink-50/40 border-pink-100/70' : 'bg-white/60 border-slate-100'} border rounded-2xl p-3 text-left">
+                    <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${x.color || '#ec4899'}"></span>
+                    <span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(x.name)}</span>
+                    <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">今後の予定 ${x.n}件</span>
+                    <i class="fa-solid ${x.sel ? 'fa-check text-pink-500' : 'fa-plus text-slate-300'} text-xs flex-shrink-0"></i>
+                </button>`).join('');
+        }
+        // 共演検索の結果描画。ライブ単位にまとめ（同じライブの行は1件に）、
+        // 上の検索窓にキーワードがあれば、それも満たすライブだけに絞る。
+        function renderSearchCoResults_(container, rawQuery) {
+            const { qNorm, qKana } = searchQueryPrep_(rawQuery);
+            const seen = new Set();
+            const lives = [];
+            const sorted = events.slice().sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+            for (const e of sorted) {
+                if (!searchCoMatches_(e)) continue;
+                if (qNorm) {
+                    const hay = searchHaystack_(e);
+                    if (!hay.includes(qNorm) && !(qKana && hay.includes(qKana))) continue;
+                }
+                const key = e.group ? favGroupKey(e) : 'solo__' + e.id;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                lives.push(e);
+                if (lives.length >= 50) break;
+            }
+            const modeLabel = searchCoMode === 'and' ? '全組出演' : 'どれか出演';
+            let h = `<p class="text-[10px] font-black text-slate-400 tracking-wider mb-2">共演検索（${modeLabel}）: ${searchCoGroups.map(escapeHtml).join(' × ')}</p>`;
+            if (!lives.length) {
+                const msg = searchCoMode === 'and' ? '選んだグループがそろって出るライブは見つかりませんでした' : '選んだグループが出るライブは見つかりませんでした';
+                container.innerHTML = h + `<p class="text-center text-xs text-slate-400 py-8">${msg}</p>`;
+                return;
+            }
+            h += `<p class="text-[10px] font-semibold text-slate-400 mb-2">${lives.length}件のライブ</p>`;
+            container.innerHTML = h + lives.map(e => {
+                const go = groups.find(g => g.name === e.group);
+                const c = go ? go.color : (e.group ? '#ec4899' : '#94a3b8');
+                const isFav = favorites.has(e.id);
+                const dateFormatted = dayjs(e.date).isValid() ? dayjs(e.date).format('YYYY/M/D(dd)') : e.date;
+                const liveSel = [...searchCoLiveGroups_(e)].filter(n => searchCoGroups.includes(n));
+                const coLine = liveSel.length >= 2 ? `<p class="text-[10px] font-semibold text-pink-400 truncate">出演: ${liveSel.map(escapeHtml).join('・')}</p>` : '';
+                return `
+                    <div class="flex items-center justify-between bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3 cursor-pointer" onclick="recordSearch_(); closeSearchModal(); jumpToEvent('${e.id}')">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center space-x-2 mb-1">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0" style="background-color:${c}18;color:${c};">${escapeHtml(e.group || '個人の予定')}</span>
+                                <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">${dateFormatted} ${e.time}</span>
+                            </div>
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(e.title)}</p>
+                            ${coLine}
+                            ${effectiveLocation(e) ? `<p class="text-[10px] text-slate-400 truncate"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(effectiveLocation(e))}</p>` : ''}
+                        </div>
+                        <button onclick="event.stopPropagation(); toggleFavorite('${e.id}'); renderSearchResults();" class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ml-2 transition ${isFav ? 'text-pink-500' : 'text-slate-300 hover:text-pink-400'}"><i class="fa-solid fa-heart"></i></button>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function renderSearchResults() {
             const container = document.getElementById('search-results');
             const rawQuery = document.getElementById('search-input').value.trim();
             const query = rawQuery.toLowerCase();
+
+            // 共演検索でグループを選んでいる間は共演検索の結果を出す（キーワードがあれば併用する）
+            if (searchCoGroups.length) {
+                renderSearchCoResults_(container, rawQuery);
+                return;
+            }
 
             if (!query) {
                 const recents = loadRecents_();
