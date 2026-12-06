@@ -1910,7 +1910,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261205-0038</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261206-2259</div>
             </div>
         </div>
     </div>
@@ -2047,6 +2047,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <button onclick="clearFilter()" class="flex-1 py-2 bg-pink-50 text-pink-600 font-bold rounded-xl border border-pink-100 text-[11px]">すべて選択（絞り込み解除）</button>
                 <button onclick="selectNoneFilters()" class="flex-1 py-2 bg-slate-50 text-slate-500 font-bold rounded-xl border border-slate-100 text-[11px]">すべて解除</button>
             </div>
+            <div class="seg-bar" id="filter-mode-seg" style="margin-bottom:.35rem">
+                <button type="button" data-fmode="and" onclick="setFilterMatchMode('and')" class="seg-btn on">全組出演</button>
+                <button type="button" data-fmode="or" onclick="setFilterMatchMode('or')" class="seg-btn">どれか出演</button>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-relaxed px-1 mb-3">「全組出演」は、選んだグループが全組そろって出るライブだけを表示します（2組以上選んだとき用）。</p>
             <div id="filter-presets" class="mb-3"></div>
             <div id="preset-save-row" class="hidden mb-3 flex space-x-2">
                 <input id="preset-name-input" type="text" placeholder="プリセット名（例：YONPIECE）" class="fld flex-1">
@@ -8286,6 +8291,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let activeFilters = new Set(); // 空 & !filtersExplicit = すべてのグループを表示
         let filterPresets = []; // 絞り込みプリセット [{name, groups:[...]}]
         let filtersExplicit = false; // true になると activeFilters の中身がそのまま「選択中のグループ」を表す（空なら0件表示）
+        let filterMatchMode = 'and'; // 共演検索のモード: 'and'=選んだ全グループが出るライブだけ / 'or'=どれか1組でも出るライブ（activeFilters と同じくセッション内のみ保持）
         let personalMemos = {}; // { eventId: memoText } 自分だけのメモ（ローカル保存）
         let attendLogs = {}; // { eventId: { cheki: 枚数, spend: 円 } } 参戦記録（チェキ枚数・使った金額）
         let eventHistory = {}; // { eventId: event } 一度取得した予定を残しておく履歴（ソースから消えても保持）
@@ -9409,7 +9415,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const list = [];
 
             events.forEach(e => {
-                if (!matchesActiveFilters(e.group)) return;
+                if (!matchesEventFilters(e)) return;
                 extractDeadlines(e).forEach(d => {
                     const dd = dayjs(d.date);
                     if (dd.isBefore(today) || dd.isAfter(limit)) return;
@@ -10509,6 +10515,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function openFilterModal() {
             renderFilterPresets();
             renderFilterGroupList();
+            syncFilterModeSeg_();
             document.getElementById('filter-modal').classList.remove('hidden');
         }
 
@@ -10522,7 +10529,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             } else if (activeFilters.size === 1) {
                 label.innerHTML = `<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>${[...activeFilters][0]}`;
             } else {
-                label.innerHTML = `<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>${activeFilters.size}件のグループ`;
+                label.innerHTML = `<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>${activeFilters.size}件のグループ（${filterMatchMode === 'and' ? '全組出演' : 'どれか出演'}）`;
             }
         }
 
@@ -11023,6 +11030,67 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!isGroupVisible(eventGroup)) return false;
             if (!filtersExplicit) return true;
             return activeFilters.has(eventGroup);
+        }
+
+        // ライブ（favGroupKey のクラスタ）ごとの「表示中グループ名の集合」。
+        // 共演検索（AND）の判定用。events の差し替えと表示オン/オフの変化で引き直す。
+        let liveGroupsCacheSrc = null;
+        let liveGroupsCacheVis = '';
+        let liveGroupsCache = new Map();
+        function liveGroupSet_(e) {
+            const visSig = groups.map(g => g.visible === false ? '0' : '1').join('');
+            if (liveGroupsCacheSrc !== events || liveGroupsCacheVis !== visSig) {
+                const map = new Map();
+                events.forEach(ev => {
+                    if (!ev.group || !isGroupVisible(ev.group)) return;
+                    const k = favGroupKey(ev);
+                    if (!map.has(k)) map.set(k, new Set());
+                    map.get(k).add(ev.group);
+                });
+                liveGroupsCache = map;
+                liveGroupsCacheSrc = events;
+                liveGroupsCacheVis = visSig;
+            }
+            return liveGroupsCache.get(favGroupKey(e)) || new Set();
+        }
+
+        // 予定単位の絞り込み判定。AND モード（2組以上選択時）は、その予定のライブに
+        // 選んだ全グループが出ている場合だけ通す。それ以外は従来のグループ単位判定。
+        function matchesEventFilters(e) {
+            if (!e || !e.group) return true; // グループ無しの個人予定は常に表示
+            if (filterMatchMode === 'and' && filtersExplicit && activeFilters.size >= 2) {
+                if (!isGroupVisible(e.group)) return false;
+                const liveGroups = liveGroupSet_(e);
+                for (const name of activeFilters) {
+                    if (!liveGroups.has(name)) return false;
+                }
+                return true;
+            }
+            return matchesActiveFilters(e.group);
+        }
+
+        function syncFilterModeSeg_() {
+            document.querySelectorAll('#filter-mode-seg [data-fmode]').forEach(b => {
+                b.classList.toggle('on', b.dataset.fmode === filterMatchMode);
+            });
+        }
+
+        function setFilterMatchMode(mode) {
+            if (mode !== 'and' && mode !== 'or') return;
+            if (filterMatchMode === mode) return;
+            filterMatchMode = mode;
+            syncFilterModeSeg_();
+            updateFilterSummaryLabel();
+            if (currentView === 'list') {
+                renderListView();
+            } else if (currentView === 'going') {
+                renderGoingView();
+            } else if (currentView === 'week') {
+                renderWeekView();
+            } else {
+                renderMonthView();
+            }
+            hydrateWeather();
         }
 
         function hasAnyOfficialLink(name) {
@@ -11713,7 +11781,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function getTodayLiveGroups() {
             const todayStr = dayjs().format('YYYY-MM-DD');
             const todays = events
-                .filter(e => e.date === todayStr && matchesActiveFilters(e.group))
+                .filter(e => e.date === todayStr && matchesEventFilters(e))
                 .sort((a, b) => a.time.localeCompare(b.time));
 
             const map = new Map();
@@ -12101,7 +12169,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 };
             }
             const future = events
-                .filter(e => e.date >= todayStr && matchesActiveFilters(e.group))
+                .filter(e => e.date >= todayStr && matchesEventFilters(e))
                 .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
             if (future.length === 0) return null;
             const target = future[0];
@@ -12594,7 +12662,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     saveUserData();
                 }
             }
-            if (!matchesActiveFilters(targetEvent.group)) {
+            if (!matchesEventFilters(targetEvent)) {
                 clearFilter();
             }
             switchView('list');
@@ -13098,7 +13166,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (busyDates.has(e.date)) return;
                 const dc = calDayClass(e.date);
                 if (dc.type === 'busy') return;
-                if (!matchesActiveFilters(e.group)) return;
+                if (!matchesEventFilters(e)) return;
                 const k = favGroupKey(e);
                 dayClassByKey[k] = dc;
                 if (!byLive.has(k)) byLive.set(k, []);
@@ -13590,7 +13658,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (!e.group) return;
                 const d = dayjs(e.date);
                 if (!d.isValid() || d.isBefore(today) || d.isAfter(until)) return;
-                if (!matchesActiveFilters(e.group)) return;
+                if (!matchesEventFilters(e)) return;
                 const k = favGroupKey(e);
                 if (favLiveKeys.has(k)) return;
                 if (!byLive.has(k)) byLive.set(k, []);
@@ -14504,7 +14572,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const container = document.getElementById('view-list');
 
             let filtered = events.slice().sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
-            filtered = filtered.filter(e => matchesActiveFilters(e.group));
+            filtered = filtered.filter(e => matchesEventFilters(e));
 
             // 過去の予定（今日より前）は、トグルがオフの間は表示しない
             const todayStr = dayjs().format('YYYY-MM-DD');
@@ -14557,7 +14625,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const container = document.getElementById('going-list');
 
             let filtered = events.filter(e => favorites.has(e.id));
-            filtered = filtered.filter(e => matchesActiveFilters(e.group));
+            filtered = filtered.filter(e => matchesEventFilters(e));
             filtered = filtered.sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
 
             const todayStr = dayjs().format('YYYY-MM-DD');
@@ -14699,7 +14767,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         // 日セル1個分のHTML（月表示のセル格納化：前後の月の日も薄く埋める）
         function monthCellHtml_(dateStr, dayNum, dim) {
-            const dayEvents = events.filter(e => e.date === dateStr && matchesActiveFilters(e.group) && (!monthShowFavoritesOnly || favorites.has(e.id)));
+            const dayEvents = events.filter(e => e.date === dateStr && matchesEventFilters(e) && (!monthShowFavoritesOnly || favorites.has(e.id)));
             const hasSpecial = dayEvents.some(e => specialEventInfo(e));
             const isSelected = selectedDate === dateStr;
             const isToday = dayjs().format('YYYY-MM-DD') === dateStr;
@@ -14774,7 +14842,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             for (let i = 0; i < 7; i++) {
                 const d = currentWeek.add(i, 'day');
                 const dateStr = d.format('YYYY-MM-DD');
-                const dayEvents = events.filter(e => e.date === dateStr && matchesActiveFilters(e.group));
+                const dayEvents = events.filter(e => e.date === dateStr && matchesEventFilters(e));
                 const count = dayEvents.length;
                 const hasSpecial = count > 0 && dayEvents.some(e => specialEventInfo(e));
                 const isSelected = selectedDate === dateStr;
@@ -14941,7 +15009,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function renderSelectedDayEvents(containerId = 'selected-day-events', favoritesOnly = monthShowFavoritesOnly) {
             const container = document.getElementById(containerId);
             const dayEvents = events.filter(e => e.date === selectedDate).sort((a,b) => a.time.localeCompare(b.time));
-            const filtered = dayEvents.filter(e => matchesActiveFilters(e.group) && (!favoritesOnly || favorites.has(e.id)));
+            const filtered = dayEvents.filter(e => matchesEventFilters(e) && (!favoritesOnly || favorites.has(e.id)));
 
             if (filtered.length === 0) {
                 container.innerHTML = `
