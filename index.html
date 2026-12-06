@@ -1210,9 +1210,26 @@ button {
 .drawer-panel { overflow-x: hidden; }
 #filter-group-list { padding: .2rem .15rem; }
 .frow {
+  display: block; padding: 2px; border-radius: 1.1rem; cursor: pointer;
+  background: var(--outline-variant);
+}
+.frow-in {
   display: flex; align-items: center; justify-content: space-between;
-  padding: .55rem .8rem; border-radius: 1.1rem; cursor: pointer;
-  border: 1px solid var(--outline-variant); background: var(--surface-container-low);
+  padding: .55rem .8rem; border-radius: calc(1.1rem - 2px); overflow: hidden;
+  background: var(--surface-container-low);
+}
+/* 共演検索のグループ行も二重構造フレーム（BUG #67、#63/#64 の F 方式・枠 2px）。
+   内側の面は透明で、外側の content-box 層（--co-bg = カード背面色）が透けて見える。
+   枠色は従来の実効値 var(--outline-variant)（button では compat の色クラスが効かず、
+   .border の色が実効値だったことを実測で確認済み）。選択状態の区別は従来どおりチェックアイコン。 */
+.co-row {
+  --co-bg: var(--surface-container-high);
+  display: block; width: 100%; padding: 2px; border: none; border-radius: 1rem; cursor: pointer; text-align: left;
+  background: linear-gradient(var(--co-bg), var(--co-bg)) content-box, linear-gradient(var(--outline-variant), var(--outline-variant)) border-box;
+}
+.co-row-in {
+  display: flex; align-items: center; gap: .625rem;
+  padding: .75rem; border-radius: calc(1rem - 2px); overflow: hidden;
 }
 
 /* --- bottom floating view nav (Expressive toolbar) --- */
@@ -1910,7 +1927,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261206-2334</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-0623</div>
             </div>
         </div>
     </div>
@@ -8823,16 +8840,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const ind = bar.querySelector('.seg-ind');
             const btn = bar.querySelector('.seg-btn.on');
             if (!ind || !btn) return;
-            // rect で読む（レイアウト確定後の実測値。offset 系の古い値掴みを避ける）
-            const barR = bar.getBoundingClientRect();
-            const btnR = btn.getBoundingClientRect();
-            if (btnR.width === 0) return;
+            if (btn.offsetWidth === 0) return;
+            // レイアウト値（offset 系）で読む。getBoundingClientRect は開閉アニメーション
+            // （.dlg-card の detailPop と .seg-btn.on の nav-pop）の transform を含むため、
+            // モーダルを開いた直後に測るとピルがずれたまま固定される（BUG #67）。
+            // offset 系は transform の影響を受けず、下部ナビ（moveVnavInd_）と同じ方式。
+            let x = 0, y = 0, el = btn;
+            while (el && el !== bar) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+            if (el !== bar) return;
             if (!animate) ind.classList.add('no-anim');
             else bar._segAnimUntil = Date.now() + 520;
-            ind.style.left = (btnR.left - barR.left) + 'px';
-            ind.style.top = (btnR.top - barR.top) + 'px';
-            ind.style.width = btnR.width + 'px';
-            ind.style.height = btnR.height + 'px';
+            ind.style.left = x + 'px';
+            ind.style.top = y + 'px';
+            ind.style.width = btn.offsetWidth + 'px';
+            ind.style.height = btn.offsetHeight + 'px';
             if (!animate) { void ind.offsetWidth; ind.classList.remove('no-anim'); }
         }
 
@@ -8849,7 +8870,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 bar.insertBefore(ind, bar.firstChild);
                 bar.querySelectorAll('.seg-btn').forEach(b =>
                     new MutationObserver(() => animatedSync(bar)).observe(b, { attributes: true, attributeFilter: ['class'] }));
-                new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) segIndSync_(bar, false); }).observe(bar);
+                new IntersectionObserver(es => {
+                    if (es.some(e => e.isIntersecting)) {
+                        segIndSync_(bar, false);
+                        // モーダル表示直後はフォント差し替え等でレイアウトが遅れて動くことがあるため、落ち着いてからもう一度合わせる
+                        setTimeout(() => segIndSync_(bar, false), 480);
+                    }
+                }).observe(bar);
                 if ('ResizeObserver' in window) new ResizeObserver(() => segIndSync_(bar, Date.now() < (bar._segAnimUntil || 0))).observe(bar);
                 bar.addEventListener('click', () => requestAnimationFrame(() => animatedSync(bar)));
             });
@@ -10568,11 +10595,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const checked = !filtersExplicit || activeFilters.has(g.name);
                 return `
                     <label class="frow">
-                        <span class="flex items-center space-x-2">
-                            <span class="w-3 h-3 rounded-full" style="background-color:${g.color}"></span>
-                            <span class="text-xs font-bold text-slate-700">${escapeHtml(g.name)}</span>
+                        <span class="frow-in">
+                            <span class="flex items-center space-x-2">
+                                <span class="w-3 h-3 rounded-full" style="background-color:${g.color}"></span>
+                                <span class="text-xs font-bold text-slate-700">${escapeHtml(g.name)}</span>
+                            </span>
+                            <input type="checkbox" onchange="toggleFilterGroup('${g.name.replace(/'/g, "\\'")}')" ${checked ? 'checked' : ''} class="w-4 h-4 accent-pink-500">
                         </span>
-                        <input type="checkbox" onchange="toggleFilterGroup('${g.name.replace(/'/g, "\\'")}')" ${checked ? 'checked' : ''} class="w-4 h-4 accent-pink-500">
                     </label>
                 `;
             };
@@ -14548,11 +14577,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 return;
             }
             box.innerHTML = take.map(x => `
-                <button onclick="toggleSearchCoGroup_(decodeURIComponent('${encodeURIComponent(x.name)}'))" class="w-full flex items-center space-x-2.5 ${x.sel ? 'bg-pink-50/40 border-pink-100/70' : 'bg-white/60 border-slate-100'} border rounded-2xl p-3 text-left">
-                    <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${x.color || '#ec4899'}"></span>
-                    <span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(x.name)}</span>
-                    <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">今後の予定 ${x.n}件</span>
-                    <i class="fa-solid ${x.sel ? 'fa-check text-pink-500' : 'fa-plus text-slate-300'} text-xs flex-shrink-0"></i>
+                <button onclick="toggleSearchCoGroup_(decodeURIComponent('${encodeURIComponent(x.name)}'))" class="co-row${x.sel ? ' sel' : ''}">
+                    <span class="co-row-in">
+                        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${x.color || '#ec4899'}"></span>
+                        <span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(x.name)}</span>
+                        <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">今後の予定 ${x.n}件</span>
+                        <i class="fa-solid ${x.sel ? 'fa-check text-pink-500' : 'fa-plus text-slate-300'} text-xs flex-shrink-0"></i>
+                    </span>
                 </button>`).join('');
         }
         // 共演検索の結果描画。ライブ単位にまとめ（同じライブの行は1件に）、
