@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>グループ選択行の上角 切り分けテスト⑧ | Oshi-Cal</title>
+<meta name="theme-color" content="#171017">
+<style>html{background:#fff8fb}html.dark{background:#171017}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link href="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.css" rel="stylesheet">
+<script type="module" src="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/material-dynamic-colors@1.1.2/dist/cdn/material-dynamic-colors.min.js"></script>
+<script>
+function applyBeerTheme(){ try{ if(typeof ui === 'function'){ ui('theme', '#f9a8d4'); return true; } }catch(e){} return false; }
+document.addEventListener('DOMContentLoaded', function(){
+  document.documentElement.classList.add('dark');
+  document.body.classList.add('dark');
+  var n=0;
+  var iv=setInterval(function(){
+    if(applyBeerTheme()){
+      clearInterval(iv);
+      try{ ui('mode', 'dark'); }catch(e){}
+    } else if(++n>20){ clearInterval(iv); }
+  }, 150);
+});
+</script>
+<style>
+/* テーマ生成前の初期色（⑥ agency-corner2 と同一＋ .fld 用の highest / seg 用の primary-container を補完） */
+:root{--background:#fff8fb;--surface:#fff8fb;--surface-container-lowest:#ffffff;--surface-container-low:#fef3f9;--surface-container:#fdeef6;--surface-container-high:#fae4f0;--surface-container-highest:#f6d9ea;--on-background:#241a20;--on-surface:#241a20;--on-surface-variant:#554349;--outline:#847077;--outline-variant:#d7c1cb;--primary-container:#ffd9e8}
+body.dark{--background:#171017;--surface:#171017;--surface-container-lowest:#120c11;--surface-container-low:#1e141c;--surface-container:#241722;--surface-container-high:#2f1e2a;--surface-container-highest:#392531;--on-background:#f3e4ec;--on-surface:#f3e4ec;--on-surface-variant:#cdb9c4;--outline:#9d8a94;--outline-variant:#524149;--primary-container:#63304a}
+html{background:#fff8fb}html.dark{background:#171017}
+body{
+  font-family:"Zen Maru Gothic", Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  background-color:var(--background); color:var(--on-surface);
+  min-height:100vh; margin:0; padding-bottom:3rem;
+}
+input, textarea, select, button { font: inherit; }
+
+/* ===== テストページ専用スキャフォールド（⑥と同一系） ===== */
+.t-controls{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.5rem .9rem;background:var(--surface-container-high);border-bottom:1px solid var(--outline-variant);font-size:.75rem;font-weight:700}
+.t-toggle{border:1px solid var(--outline-variant);background:var(--surface-container-lowest);color:var(--on-surface);border-radius:999px;padding:.45rem .9rem;font-size:.72rem;font-weight:700;cursor:pointer}
+.t-col{max-width:28rem;margin:0 auto;padding:1rem 1rem 0}
+.sec-label{max-width:28rem;margin:0 auto;padding:1.4rem 1rem .6rem}
+.t-h{font-size:.85rem;font-weight:800;color:var(--on-surface);margin:0 0 .3rem}
+.t-note{font-size:.72rem;color:var(--on-surface-variant);line-height:1.65;margin:0 0 .6rem}
+.zooms{max-width:28rem;margin:0 auto;padding:.6rem 1rem 0;display:flex;gap:.6rem}
+.zoom-wrap{flex:1;min-width:0}
+.zoom{position:relative;height:104px;overflow:hidden;border-radius:.6rem;background:var(--surface-container-lowest);border:1px dashed var(--outline-variant)}
+.z-label{font-size:.65rem;color:var(--on-surface-variant);margin:.3rem 0 0;text-align:center}
+.zc{position:absolute;width:34%}
+.zc-tl{top:6px;left:6px;transform:scale(3);transform-origin:0 0}
+.zc-tr{top:6px;right:6px;transform:scale(3);transform-origin:100% 0}
+
+/* ===== モーダルの舞台（本番 .ovl の再現） ===== */
+.stage{position:relative;overflow:hidden;background:var(--background)}
+.stage-f{height:740px}
+.stage-s{height:620px}
+.fake-app{position:absolute;inset:0;padding:1rem;display:flex;flex-direction:column;gap:.8rem}
+.fake-head{height:3.2rem;border-radius:1.2rem;background:linear-gradient(120deg,#f9a8d4,#fbcfe8 55%,#fde68a)}
+.fake-card{display:flex;align-items:center;gap:.6rem;border-radius:1.2rem;background:var(--surface-container-lowest);border:1px solid var(--outline-variant);padding:.9rem 1rem}
+.fake-bar{width:.45rem;height:2.6rem;border-radius:999px;flex-shrink:0}
+.fake-line{height:.8rem;border-radius:999px;background:var(--surface-container-high)}
+.ovl-x{position:absolute;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:1rem}
+.ovl-s{position:absolute;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:1rem;padding-top:4rem}
+
+/* ===== 本番部品の実物コピー（components.css / compat の実効値） ===== */
+/* Beer 素 button の既定値リセット（本番 components.css の実物） */
+button {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  gap: .35rem;
+  min-inline-size: 0;
+  block-size: auto;
+  color: inherit;
+  background: none;
+}
+/* .dlg-card（本番実物値）＋各モーダルの padding */
+.dlg-card-x{
+  background:var(--surface-container-high);
+  border-radius:1.75rem;
+  border:1px solid var(--outline-variant);
+  width:100%; max-width:24rem;
+  display:flex; flex-direction:column; max-height:100%;
+}
+.pad-f{padding:1.5rem}
+.pad-s{padding:1.25rem;padding-top:1.75rem}
+/* .fld（本番実物） */
+.fld {
+  width: 100%; padding: .75rem .9rem; border-radius: 1.1rem;
+  background: var(--surface-container-highest);
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface);
+  font-size: .75rem; font-weight: 600;
+  outline: none; transition: border-color .2s, box-shadow .2s;
+  box-sizing: border-box; appearance: none;
+}
+.fld::placeholder { color: var(--on-surface-variant); opacity: .75; font-weight: 500; }
+.fld-label { display: block; font-size: .68rem; font-weight: 700; color: var(--on-surface-variant); margin-bottom: .3rem; }
+.fld-wrap{position:relative}
+.fld-ic{position:absolute;left:.875rem;top:50%;transform:translateY(-50%);color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem}
+/* .seg-bar / .seg-btn / .seg-ind（本番実物。ピルは offset 方式で同期） */
+.seg-bar {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .25rem; margin-top: .8rem; padding: .3rem;
+  background: color-mix(in srgb, var(--primary-container) 55%, var(--surface-container-lowest));
+  border-radius: 9999px;
+  position: relative;
+}
+.seg-btn {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; gap: .3rem; padding: .5rem .25rem; border: none; background: transparent; cursor: pointer;
+  border-radius: 9999px; font-size: .72rem; font-weight: 700; white-space: nowrap;
+  color: var(--on-surface-variant);
+  transition: all .3s cubic-bezier(.32,1.16,.3,1);
+  position: relative; z-index: 1;
+}
+.seg-btn.on { background: transparent; box-shadow: none; color: var(--on-primary); }
+.seg-ind {
+  position: absolute; z-index: 0; border-radius: 9999px; background: var(--primary);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 38%, transparent);
+  pointer-events: none;
+  transition: left .5s cubic-bezier(.32,1.16,.3,1), top .5s cubic-bezier(.32,1.16,.3,1), width .5s cubic-bezier(.32,1.16,.3,1), height .5s cubic-bezier(.32,1.16,.3,1);
+}
+/* .preset-chip（本番実物） */
+.preset-chip {
+  margin: 0;
+  border: 1px solid var(--outline-variant); background: var(--surface-container);
+  color: var(--on-surface); font-size: .68rem; font-weight: 700;
+  padding: .45rem .8rem; border-radius: 9999px; cursor: pointer;
+}
+.preset-add { border-style: dashed; color: var(--primary); background: transparent; }
+/* .gchip（本番実物） */
+.gchip {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .45rem .8rem; border-radius: 9999px; cursor: pointer;
+  font-size: .7rem; font-weight: 700; border: 1px solid var(--outline-variant);
+  background: var(--surface-container-lowest); color: var(--on-surface-variant);
+}
+.gchip.on { background: var(--primary-container); color: var(--on-primary-container, #ffd9e8); border-color: transparent; border-radius: 12px; }
+/* compat ユーティリティ（実効値） */
+.flex{display:flex}.items-center{align-items:center}.flex-1{flex:1 1 0%}.flex-shrink-0{flex-shrink:0}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.space-x-2>:not([hidden])~:not([hidden]){margin-left:.5rem}
+.w-3{width:.75rem}.h-3{height:.75rem}.w-2\.5{width:.625rem}.h-2\.5{height:.625rem}.w-4{width:1rem}.h-4{height:1rem}
+.rounded-full{border-radius:9999px}
+.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-semibold{font-weight:600}
+.text-slate-700{color:var(--on-surface)}.text-slate-400{color:var(--on-surface-variant)}
+.accent-pink-500{accent-color:var(--primary)}
+/* モーダルの家具（本番の実効値で再現） */
+.ttl-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem}
+.ttl{font-size:1rem;font-weight:700;color:var(--on-surface);margin:0;display:flex;align-items:center}
+.x-plain{background:none;border:none;color:var(--on-surface-variant);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.x-round{width:2.25rem;height:2.25rem;border-radius:9999px;background:var(--surface-container-low);color:var(--on-surface-variant);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.topbtns{display:flex;gap:.5rem;margin-bottom:.75rem}
+.topbtn{flex:1;padding:.5rem 0;font-weight:700;border-radius:.75rem;border:1px solid;font-size:11px;cursor:pointer;text-align:center}
+.topbtn-pink{background:color-mix(in srgb, var(--primary-container) 50%, var(--surface-container-lowest));border-color:var(--primary-container);color:var(--primary)}
+.topbtn-slate{background:var(--surface-container-low);border-color:var(--surface-container);color:var(--on-surface-variant)}
+.note-s{font-size:10px;color:var(--on-surface-variant);line-height:1.6;padding:0 .25rem;margin:0 0 .75rem}
+.presets{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem}
+.co-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;background:color-mix(in srgb, var(--primary-container) 40%, transparent);border:1px solid color-mix(in srgb, var(--primary-container) 70%, transparent);border-radius:1rem;padding:.625rem .875rem;text-align:left;cursor:pointer}
+.co-toggle-t{font-size:11px;font-weight:700;color:color-mix(in srgb, var(--on-surface) 72%, var(--background))}
+.chips{display:flex;flex-wrap:wrap;gap:.375rem;margin-bottom:.5rem}
+.flist{flex:1;overflow-y:auto;min-height:0;padding:.2rem .15rem;padding-right:.25rem}
+.flist>*+*{margin-top:.375rem}
+.flist .fld-label{margin:.45rem 0 .25rem}
+.flist .fld-label:first-child{margin-top:.2rem}
+.colist{overflow-y:auto;max-height:11rem;padding-right:.25rem}
+.colist>*+*{margin-top:.375rem}
+
+/* ===== 対象の行（本番実物コピー） ===== */
+.frow {
+  display: block; padding: 2px; border-radius: 1.1rem; cursor: pointer;
+  background: var(--outline-variant);
+}
+.frow-in {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .55rem .8rem; border-radius: calc(1.1rem - 2px); overflow: hidden;
+  background: var(--surface-container-low);
+}
+.co-row {
+  --co-bg: var(--surface-container-high);
+  display: block; width: 100%; padding: 2px; border: none; border-radius: 1rem; cursor: pointer; text-align: left;
+  background: linear-gradient(var(--co-bg), var(--co-bg)) content-box, linear-gradient(var(--outline-variant), var(--outline-variant)) border-box;
+}
+.co-row-in {
+  display: flex; align-items: center; gap: .625rem;
+  padding: .75rem; border-radius: calc(1rem - 2px); overflow: hidden;
+}
+
+/* ===== バリアント（変えるのは各案1要素だけ） ===== */
+/* B: 二重構造のまま、枠だけ 2px → 3px */
+.frow.vB{padding:3px}
+.frow.vB .frow-in{border-radius:calc(1.1rem - 3px)}
+.co-row.vB{padding:3px}
+.co-row.vB .co-row-in{border-radius:calc(1rem - 3px)}
+/* C: 二重構造のまま、内側の overflow:hidden を外す */
+.frow.vC .frow-in{overflow:visible}
+.co-row.vC .co-row-in{overflow:visible}
+/* D: 二重構造のまま、外側に translateZ(0)（別レイヤーで描かせる） */
+.frow.vD{transform:translateZ(0)}
+.co-row.vD{transform:translateZ(0)}
+/* E〜H: 二重構造をやめた単一要素の形（中身の余白・並びは本番の内側と同一） */
+.frow.vE,.frow.vF,.frow.vG,.frow.vH{display:flex;align-items:center;justify-content:space-between;padding:.55rem .8rem}
+.co-row.vE,.co-row.vF,.co-row.vG,.co-row.vH{display:flex;align-items:center;gap:.625rem;padding:.75rem}
+/* E: 1要素のグラデーションで枠を描く（border は透明 2px、背景2層） */
+.frow.vE{border:2px solid transparent;background:linear-gradient(var(--surface-container-low), var(--surface-container-low)) padding-box, linear-gradient(var(--outline-variant), var(--outline-variant)) border-box}
+.co-row.vE{border:2px solid transparent;background:linear-gradient(var(--co-bg), var(--co-bg)) padding-box, linear-gradient(var(--outline-variant), var(--outline-variant)) border-box}
+/* F: 面は1要素、枠は ::after の border で上に重ねる */
+.frow.vF{position:relative;background:var(--surface-container-low)}
+.co-row.vF{position:relative;background:var(--co-bg)}
+.frow.vF::after,.co-row.vF::after{content:"";position:absolute;inset:0;border:2px solid var(--outline-variant);border-radius:inherit;pointer-events:none}
+/* G: 枠を outline（内側へ 2px）で描く */
+.frow.vG{background:var(--surface-container-low);outline:2px solid var(--outline-variant);outline-offset:-2px}
+.co-row.vG{background:var(--co-bg);outline:2px solid var(--outline-variant);outline-offset:-2px}
+/* H: 枠を box-shadow の外側リング（0 0 0 2px）で描く */
+.frow.vH{background:var(--surface-container-low);box-shadow:0 0 0 2px var(--outline-variant)}
+.co-row.vH{background:var(--co-bg);box-shadow:0 0 0 2px var(--outline-variant)}
+</style>
+</head>
+
+<body class="dark">
+  <div class="t-controls">
+    <span>グループ選択行の上角 切り分けテスト⑧</span>
+    <button class="t-toggle" id="theme-toggle" type="button">🌙 ダーク／ライト切替</button>
+  </div>
+  <div class="t-col">
+    <section>
+      <h2 class="t-h">これは何のテスト？</h2>
+      <p class="t-note">共演検索の追加（2026-12-06）のあと、グループを選ぶリストの行で「外枠の右上・左上の丸角が欠ける」と報告があり、枠の作りを二重構造（枠色の面＋内側の面）に変えた build 20261207-0623 が出ました。切り替えバーの丸のずれは実機で解消が確認できましたが、<strong>行の方は共演検索パネルの行で上辺の外枠が消え、上角が欠けたまま</strong>でした（岩崎のスクショ：anemoreel の行）。</p>
+      <p class="t-note">そこで今回は「前のやり方」に戻し、切り分けテストページで判定します。対象は2種類の行です。<strong>第1部＝「グループで絞り込み」モーダルのチェック付き行</strong>、<strong>第2部＝予定検索「グループで共演検索」パネルの追加行</strong>。どちらも本番のモーダル配置そのまま（カードの幅・余白、上の部品、スクロール領域、後ろのぼかし背景まで実物どおり）に再現し、<strong>枠の描き方だけを A〜H の8案</strong>で変えました。各案で変えた要素は1つだけです。すでに負けが確定している作り（inset の box-shadow リング、素の 1px border など）は、対照の現行案以外には入れていません。</p>
+      <p class="t-note"><strong>判定ポイント：行の上辺と、左上・右上の角</strong>です。まず A（現行）で欠けが再現するかを確認してください。次に、どの案なら「上辺の線が端から端まで出ていて、両上角が丸く続いている」かを教えてください。先頭の行だけでなく、<strong>リストを少しスクロールした位置の行</strong>も見てください（本番のスクショはスクロールした位置の行でした）。各案に左上・右上の角の拡大（3倍）も付けていますが、拡大では綺麗でも実物大で違って見えることがあるので、実物大の印象を優先してください。初期表示はスクショと同じダークモードです。</p>
+      <p class="t-note">答え方は「第1部は ○、第2部は ○」の形でお願いします（部ごとに勝ち案が違っても構いません）。</p>
+    </section>
+  </div>
+
+  <div class="t-col">
+    <section>
+      <h2 class="t-h">第1部：「グループで絞り込み」モーダルの行</h2>
+      <p class="t-note">本番の絞り込みモーダルそのままの配置です。プリセット「今メインでみてるやつ」の節＋行7件を入れ、リストは中でスクロールします。行の上辺と上角を見てください。</p>
+    </section>
+  </div>
+
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">1-A. 現行そのまま（二重構造・枠2px）</h2>
+      <p class="t-note">今の本番（build 20261207-0623）の形そのまま。外側に枠色を敷いて内側に面を乗せる二重構造、枠は2px。まずこの案で、上辺の枠の消失と上角の欠けが再現するかを確認してください。</p>
+    </div>
+    <div class="stage stage-f">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-x">
+      <div class="dlg-card-x pad-f">
+        <div class="ttl-row">
+          <h3 class="ttl"><span class="fa-solid fa-filter" style="color:var(--primary);font-size:.8rem;margin-right:.5rem"></span>グループで絞り込み</h3>
+          <button type="button" class="x-plain"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div class="topbtns">
+          <button type="button" class="topbtn topbtn-pink">すべて選択（絞り込み解除）</button>
+          <button type="button" class="topbtn topbtn-slate">すべて解除</button>
+        </div>
+        <div class="seg-bar" style="margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+        <p class="note-s">「全組出演」は、選んだグループが全組そろって出るライブだけを表示します（2組以上選んだとき用）。</p>
+        <div class="presets">
+          <button type="button" class="preset-chip">今メインでみてるやつ&nbsp; 34</button>
+          <button type="button" class="preset-chip preset-add">＋ 現在の選択を保存</button>
+        </div>
+        <div class="fld-wrap" style="margin-bottom:.75rem">
+          <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+          <input type="text" class="fld" placeholder="グループ名で検索" style="padding-left:2.3rem">
+        </div>
+        <div class="flist">
+              <p class="fld-label">今メインでみてるやつ</p>
+              <label class="frow vA"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vA"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">Aivery</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vA"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">AKANECLUB</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vA"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Axelight</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vA"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Cherie!</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <p class="fld-label">その他</p>
+              <label class="frow vA"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">anemoreel</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vA"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">feelNEO</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><label class="frow vA"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><label class="frow vA"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">1-B. 二重構造のまま、枠だけ3px</h2>
+      <p class="t-note">A と比べて変えたのは枠の太さだけ（外側の余白 2px→3px、内側の角丸も連動）。線が細すぎて消えて見えるのかを切り分けます。</p>
+    </div>
+    <div class="stage stage-f">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-x">
+      <div class="dlg-card-x pad-f">
+        <div class="ttl-row">
+          <h3 class="ttl"><span class="fa-solid fa-filter" style="color:var(--primary);font-size:.8rem;margin-right:.5rem"></span>グループで絞り込み</h3>
+          <button type="button" class="x-plain"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div class="topbtns">
+          <button type="button" class="topbtn topbtn-pink">すべて選択（絞り込み解除）</button>
+          <button type="button" class="topbtn topbtn-slate">すべて解除</button>
+        </div>
+        <div class="seg-bar" style="margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+        <p class="note-s">「全組出演」は、選んだグループが全組そろって出るライブだけを表示します（2組以上選んだとき用）。</p>
+        <div class="presets">
+          <button type="button" class="preset-chip">今メインでみてるやつ&nbsp; 34</button>
+          <button type="button" class="preset-chip preset-add">＋ 現在の選択を保存</button>
+        </div>
+        <div class="fld-wrap" style="margin-bottom:.75rem">
+          <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+          <input type="text" class="fld" placeholder="グループ名で検索" style="padding-left:2.3rem">
+        </div>
+        <div class="flist">
+              <p class="fld-label">今メインでみてるやつ</p>
+              <label class="frow vB"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vB"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">Aivery</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vB"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">AKANECLUB</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vB"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Axelight</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vB"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Cherie!</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <p class="fld-label">その他</p>
+              <label class="frow vB"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">anemoreel</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vB"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">feelNEO</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><label class="frow vB"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><label class="frow vB"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">1-C. 二重構造のまま、内側の overflow:hidden を外す</h2>
+      <p class="t-note">A と比べて変えたのは内側要素の切り取り（overflow:hidden）だけ。内側の clip が上の枠を食っているかどうかを切り分けます。</p>
+    </div>
+    <div class="stage stage-f">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-x">
+      <div class="dlg-card-x pad-f">
+        <div class="ttl-row">
+          <h3 class="ttl"><span class="fa-solid fa-filter" style="color:var(--primary);font-size:.8rem;margin-right:.5rem"></span>グループで絞り込み</h3>
+          <button type="button" class="x-plain"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div class="topbtns">
+          <button type="button" class="topbtn topbtn-pink">すべて選択（絞り込み解除）</button>
+          <button type="button" class="topbtn topbtn-slate">すべて解除</button>
+        </div>
+        <div class="seg-bar" style="margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+        <p class="note-s">「全組出演」は、選んだグループが全組そろって出るライブだけを表示します（2組以上選んだとき用）。</p>
+        <div class="presets">
+          <button type="button" class="preset-chip">今メインでみてるやつ&nbsp; 34</button>
+          <button type="button" class="preset-chip preset-add">＋ 現在の選択を保存</button>
+        </div>
+        <div class="fld-wrap" style="margin-bottom:.75rem">
+          <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+          <input type="text" class="fld" placeholder="グループ名で検索" style="padding-left:2.3rem">
+        </div>
+        <div class="flist">
+              <p class="fld-label">今メインでみてるやつ</p>
+              <label class="frow vC"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vC"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">Aivery</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vC"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">AKANECLUB</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vC"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Axelight</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vC"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Cherie!</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <p class="fld-label">その他</p>
+              <label class="frow vC"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">anemoreel</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vC"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">feelNEO</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><label class="frow vC"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><label class="frow vC"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">1-D. 二重構造＋ translateZ(0)</h2>
+      <p class="t-note">A と比べて変えたのは外側に transform: translateZ(0) を足しただけ。行を別レイヤーで描かせることで描画経路が変わるかを見ます。</p>
+    </div>
+    <div class="stage stage-f">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-x">
+      <div class="dlg-card-x pad-f">
+        <div class="ttl-row">
+          <h3 class="ttl"><span class="fa-solid fa-filter" style="color:var(--primary);font-size:.8rem;margin-right:.5rem"></span>グループで絞り込み</h3>
+          <button type="button" class="x-plain"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div class="topbtns">
+          <button type="button" class="topbtn topbtn-pink">すべて選択（絞り込み解除）</button>
+          <button type="button" class="topbtn topbtn-slate">すべて解除</button>
+        </div>
+        <div class="seg-bar" style="margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+        <p class="note-s">「全組出演」は、選んだグループが全組そろって出るライブだけを表示します（2組以上選んだとき用）。</p>
+        <div class="presets">
+          <button type="button" class="preset-chip">今メインでみてるやつ&nbsp; 34</button>
+          <button type="button" class="preset-chip preset-add">＋ 現在の選択を保存</button>
+        </div>
+        <div class="fld-wrap" style="margin-bottom:.75rem">
+          <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+          <input type="text" class="fld" placeholder="グループ名で検索" style="padding-left:2.3rem">
+        </div>
+        <div class="flist">
+              <p class="fld-label">今メインでみてるやつ</p>
+              <label class="frow vD"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vD"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">Aivery</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vD"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">AKANECLUB</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vD"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Axelight</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vD"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Cherie!</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <p class="fld-label">その他</p>
+              <label class="frow vD"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">anemoreel</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+              <label class="frow vD"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">feelNEO</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><label class="frow vD"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><label class="frow vD"><span class="frow-in"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></span></label></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">1-E. 1要素のグラデーション枠（二重構造をやめる）</h2>
+      <p class="t-note">A と比べて変えたのは構造だけ。外側＋内側の2要素をやめ、1つの要素の背景グラデーション（内側=面、外周=枠色）で枠を描きます。中身の余白と並びは A と同じです。</p>
+    </div>
+    <div class="stage stage-f">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-x">
+      <div class="dlg-card-x pad-f">
+        <div class="ttl-row">
+          <h3 class="ttl"><span class="fa-solid fa-filter" style="color:var(--primary);font-size:.8rem;margin-right:.5rem"></span>グループで絞り込み</h3>
+          <button type="button" class="x-plain"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div class="topbtns">
+          <button type="button" class="topbtn topbtn-pink">すべて選択（絞り込み解除）</button>
+          <button type="button" class="topbtn topbtn-slate">すべて解除</button>
+        </div>
+        <div class="seg-bar" style="margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+        <p class="note-s">「全組出演」は、選んだグループが全組そろって出るライブだけを表示します（2組以上選んだとき用）。</p>
+        <div class="presets">
+          <button type="button" class="preset-chip">今メインでみてるやつ&nbsp; 34</button>
+          <button type="button" class="preset-chip preset-add">＋ 現在の選択を保存</button>
+        </div>
+        <div class="fld-wrap" style="margin-bottom:.75rem">
+          <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+          <input type="text" class="fld" placeholder="グループ名で検索" style="padding-left:2.3rem">
+        </div>
+        <div class="flist">
+              <p class="fld-label">今メインでみてるやつ</p>
+              <label class="frow vE"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vE"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">Aivery</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vE"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">AKANECLUB</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vE"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Axelight</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vE"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Cherie!</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <p class="fld-label">その他</p>
+              <label class="frow vE"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">anemoreel</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vE"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">feelNEO</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><label class="frow vE"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><label class="frow vE"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">1-F. 疑似要素（::after）の枠</h2>
+      <p class="t-note">A と比べて変えたのは枠の描き手だけ。面は1要素で描き、枠は ::after の border（2px）を上に重ねて描きます。</p>
+    </div>
+    <div class="stage stage-f">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-x">
+      <div class="dlg-card-x pad-f">
+        <div class="ttl-row">
+          <h3 class="ttl"><span class="fa-solid fa-filter" style="color:var(--primary);font-size:.8rem;margin-right:.5rem"></span>グループで絞り込み</h3>
+          <button type="button" class="x-plain"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div class="topbtns">
+          <button type="button" class="topbtn topbtn-pink">すべて選択（絞り込み解除）</button>
+          <button type="button" class="topbtn topbtn-slate">すべて解除</button>
+        </div>
+        <div class="seg-bar" style="margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+        <p class="note-s">「全組出演」は、選んだグループが全組そろって出るライブだけを表示します（2組以上選んだとき用）。</p>
+        <div class="presets">
+          <button type="button" class="preset-chip">今メインでみてるやつ&nbsp; 34</button>
+          <button type="button" class="preset-chip preset-add">＋ 現在の選択を保存</button>
+        </div>
+        <div class="fld-wrap" style="margin-bottom:.75rem">
+          <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+          <input type="text" class="fld" placeholder="グループ名で検索" style="padding-left:2.3rem">
+        </div>
+        <div class="flist">
+              <p class="fld-label">今メインでみてるやつ</p>
+              <label class="frow vF"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vF"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">Aivery</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vF"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">AKANECLUB</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vF"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Axelight</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vF"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Cherie!</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <p class="fld-label">その他</p>
+              <label class="frow vF"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">anemoreel</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vF"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">feelNEO</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><label class="frow vF"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><label class="frow vF"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">1-G. outline の枠</h2>
+      <p class="t-note">A と比べて変えたのは枠の描き方だけ。枠を outline（2px、内側へ寄せる）で描きます。outline は border と別の描画経路です。</p>
+    </div>
+    <div class="stage stage-f">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-x">
+      <div class="dlg-card-x pad-f">
+        <div class="ttl-row">
+          <h3 class="ttl"><span class="fa-solid fa-filter" style="color:var(--primary);font-size:.8rem;margin-right:.5rem"></span>グループで絞り込み</h3>
+          <button type="button" class="x-plain"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div class="topbtns">
+          <button type="button" class="topbtn topbtn-pink">すべて選択（絞り込み解除）</button>
+          <button type="button" class="topbtn topbtn-slate">すべて解除</button>
+        </div>
+        <div class="seg-bar" style="margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+        <p class="note-s">「全組出演」は、選んだグループが全組そろって出るライブだけを表示します（2組以上選んだとき用）。</p>
+        <div class="presets">
+          <button type="button" class="preset-chip">今メインでみてるやつ&nbsp; 34</button>
+          <button type="button" class="preset-chip preset-add">＋ 現在の選択を保存</button>
+        </div>
+        <div class="fld-wrap" style="margin-bottom:.75rem">
+          <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+          <input type="text" class="fld" placeholder="グループ名で検索" style="padding-left:2.3rem">
+        </div>
+        <div class="flist">
+              <p class="fld-label">今メインでみてるやつ</p>
+              <label class="frow vG"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vG"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">Aivery</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vG"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">AKANECLUB</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vG"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Axelight</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vG"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Cherie!</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <p class="fld-label">その他</p>
+              <label class="frow vG"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">anemoreel</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vG"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">feelNEO</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><label class="frow vG"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><label class="frow vG"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">1-H. box-shadow の外側リング</h2>
+      <p class="t-note">A と比べて変えたのは枠の描き方だけ。枠を box-shadow（0 0 0 2px）のリングで描きます（#46 で差し戻しになった inset ではなく外側のリングです）。</p>
+    </div>
+    <div class="stage stage-f">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-x">
+      <div class="dlg-card-x pad-f">
+        <div class="ttl-row">
+          <h3 class="ttl"><span class="fa-solid fa-filter" style="color:var(--primary);font-size:.8rem;margin-right:.5rem"></span>グループで絞り込み</h3>
+          <button type="button" class="x-plain"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div class="topbtns">
+          <button type="button" class="topbtn topbtn-pink">すべて選択（絞り込み解除）</button>
+          <button type="button" class="topbtn topbtn-slate">すべて解除</button>
+        </div>
+        <div class="seg-bar" style="margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+        <p class="note-s">「全組出演」は、選んだグループが全組そろって出るライブだけを表示します（2組以上選んだとき用）。</p>
+        <div class="presets">
+          <button type="button" class="preset-chip">今メインでみてるやつ&nbsp; 34</button>
+          <button type="button" class="preset-chip preset-add">＋ 現在の選択を保存</button>
+        </div>
+        <div class="fld-wrap" style="margin-bottom:.75rem">
+          <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+          <input type="text" class="fld" placeholder="グループ名で検索" style="padding-left:2.3rem">
+        </div>
+        <div class="flist">
+              <p class="fld-label">今メインでみてるやつ</p>
+              <label class="frow vH"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vH"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">Aivery</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vH"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">AKANECLUB</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vH"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Axelight</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vH"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#f43f5e"></span><span class="text-xs font-bold text-slate-700">Cherie!</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <p class="fld-label">その他</p>
+              <label class="frow vH"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">anemoreel</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+              <label class="frow vH"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#34c77b"></span><span class="text-xs font-bold text-slate-700">feelNEO</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><label class="frow vH"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><label class="frow vH"><span class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full" style="background-color:#a78bfa"></span><span class="text-xs font-bold text-slate-700">17秒前の瞬きに光を</span></span><input type="checkbox" checked class="w-4 h-4 accent-pink-500"></label></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+  <div class="t-col">
+    <section>
+      <h2 class="t-h">第2部：共演検索パネルの行</h2>
+      <p class="t-note">本番の予定検索モーダルで共演検索パネルを開いた状態そのままの配置です。症状が報告された anemoreel の行を先頭（選択済み）に入れ、リストは中でスクロールします。行の上辺と上角を見てください。</p>
+    </section>
+  </div>
+
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">2-A. 現行そのまま（二重構造・枠2px）</h2>
+      <p class="t-note">今の本番（build 20261207-0623）の形そのまま。外側に枠色を敷いて内側に面を乗せる二重構造、枠は2px。まずこの案で、上辺の枠の消失と上角の欠けが再現するかを確認してください。</p>
+    </div>
+    <div class="stage stage-s">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-s">
+      <div class="dlg-card-x pad-s">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+          <div class="fld-wrap" style="flex:1">
+            <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+            <input type="text" class="fld" placeholder="タイトル・グループ・会場で検索" style="padding-left:2.3rem">
+          </div>
+          <button type="button" class="x-round"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div style="margin-bottom:.75rem">
+          <button type="button" class="co-toggle">
+            <span class="co-toggle-t"><span class="fa-solid fa-users" style="color:var(--primary);margin-right:.25rem"></span>グループで共演検索<span style="color:var(--primary)">（2組選択中）</span></span>
+            <span class="fa-solid fa-chevron-up" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:10px"></span>
+          </button>
+          <div style="margin-top:.5rem">
+            <div class="chips">
+              <button type="button" class="gchip on"><span class="w-2 h-2 rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#a78bfa"></span>anemoreel<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip on"><span class="rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#34c77b"></span>feelNEO<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip">すべて外す</button>
+            </div>
+            <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+            <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+            <div class="fld-wrap" style="margin-bottom:.5rem">
+              <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+              <input type="text" class="fld" placeholder="グループ名で探して追加" style="padding-left:2.3rem">
+            </div>
+            <div class="colist">
+                    <button type="button" class="co-row vA sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vA"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">feelNEO</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 54件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vA"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">MAGICAL SPEC</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 50件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vA"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">AKANECLUB</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 47件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vA"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f43f5e"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">HzMe</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 41件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vA"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f9a8d4"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">myojou</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 38件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><button type="button" class="co-row vA sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><button type="button" class="co-row vA sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">2-B. 二重構造のまま、枠だけ3px</h2>
+      <p class="t-note">A と比べて変えたのは枠の太さだけ（外側の余白 2px→3px、内側の角丸も連動）。線が細すぎて消えて見えるのかを切り分けます。</p>
+    </div>
+    <div class="stage stage-s">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-s">
+      <div class="dlg-card-x pad-s">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+          <div class="fld-wrap" style="flex:1">
+            <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+            <input type="text" class="fld" placeholder="タイトル・グループ・会場で検索" style="padding-left:2.3rem">
+          </div>
+          <button type="button" class="x-round"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div style="margin-bottom:.75rem">
+          <button type="button" class="co-toggle">
+            <span class="co-toggle-t"><span class="fa-solid fa-users" style="color:var(--primary);margin-right:.25rem"></span>グループで共演検索<span style="color:var(--primary)">（2組選択中）</span></span>
+            <span class="fa-solid fa-chevron-up" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:10px"></span>
+          </button>
+          <div style="margin-top:.5rem">
+            <div class="chips">
+              <button type="button" class="gchip on"><span class="w-2 h-2 rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#a78bfa"></span>anemoreel<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip on"><span class="rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#34c77b"></span>feelNEO<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip">すべて外す</button>
+            </div>
+            <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+            <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+            <div class="fld-wrap" style="margin-bottom:.5rem">
+              <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+              <input type="text" class="fld" placeholder="グループ名で探して追加" style="padding-left:2.3rem">
+            </div>
+            <div class="colist">
+                    <button type="button" class="co-row vB sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vB"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">feelNEO</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 54件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vB"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">MAGICAL SPEC</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 50件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vB"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">AKANECLUB</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 47件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vB"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f43f5e"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">HzMe</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 41件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vB"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f9a8d4"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">myojou</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 38件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><button type="button" class="co-row vB sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><button type="button" class="co-row vB sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">2-C. 二重構造のまま、内側の overflow:hidden を外す</h2>
+      <p class="t-note">A と比べて変えたのは内側要素の切り取り（overflow:hidden）だけ。内側の clip が上の枠を食っているかどうかを切り分けます。</p>
+    </div>
+    <div class="stage stage-s">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-s">
+      <div class="dlg-card-x pad-s">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+          <div class="fld-wrap" style="flex:1">
+            <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+            <input type="text" class="fld" placeholder="タイトル・グループ・会場で検索" style="padding-left:2.3rem">
+          </div>
+          <button type="button" class="x-round"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div style="margin-bottom:.75rem">
+          <button type="button" class="co-toggle">
+            <span class="co-toggle-t"><span class="fa-solid fa-users" style="color:var(--primary);margin-right:.25rem"></span>グループで共演検索<span style="color:var(--primary)">（2組選択中）</span></span>
+            <span class="fa-solid fa-chevron-up" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:10px"></span>
+          </button>
+          <div style="margin-top:.5rem">
+            <div class="chips">
+              <button type="button" class="gchip on"><span class="w-2 h-2 rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#a78bfa"></span>anemoreel<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip on"><span class="rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#34c77b"></span>feelNEO<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip">すべて外す</button>
+            </div>
+            <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+            <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+            <div class="fld-wrap" style="margin-bottom:.5rem">
+              <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+              <input type="text" class="fld" placeholder="グループ名で探して追加" style="padding-left:2.3rem">
+            </div>
+            <div class="colist">
+                    <button type="button" class="co-row vC sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vC"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">feelNEO</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 54件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vC"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">MAGICAL SPEC</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 50件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vC"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">AKANECLUB</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 47件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vC"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f43f5e"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">HzMe</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 41件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vC"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f9a8d4"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">myojou</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 38件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><button type="button" class="co-row vC sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><button type="button" class="co-row vC sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">2-D. 二重構造＋ translateZ(0)</h2>
+      <p class="t-note">A と比べて変えたのは外側に transform: translateZ(0) を足しただけ。行を別レイヤーで描かせることで描画経路が変わるかを見ます。</p>
+    </div>
+    <div class="stage stage-s">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-s">
+      <div class="dlg-card-x pad-s">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+          <div class="fld-wrap" style="flex:1">
+            <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+            <input type="text" class="fld" placeholder="タイトル・グループ・会場で検索" style="padding-left:2.3rem">
+          </div>
+          <button type="button" class="x-round"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div style="margin-bottom:.75rem">
+          <button type="button" class="co-toggle">
+            <span class="co-toggle-t"><span class="fa-solid fa-users" style="color:var(--primary);margin-right:.25rem"></span>グループで共演検索<span style="color:var(--primary)">（2組選択中）</span></span>
+            <span class="fa-solid fa-chevron-up" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:10px"></span>
+          </button>
+          <div style="margin-top:.5rem">
+            <div class="chips">
+              <button type="button" class="gchip on"><span class="w-2 h-2 rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#a78bfa"></span>anemoreel<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip on"><span class="rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#34c77b"></span>feelNEO<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip">すべて外す</button>
+            </div>
+            <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+            <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+            <div class="fld-wrap" style="margin-bottom:.5rem">
+              <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+              <input type="text" class="fld" placeholder="グループ名で探して追加" style="padding-left:2.3rem">
+            </div>
+            <div class="colist">
+                    <button type="button" class="co-row vD sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vD"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">feelNEO</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 54件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vD"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">MAGICAL SPEC</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 50件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vD"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">AKANECLUB</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 47件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vD"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f43f5e"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">HzMe</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 41件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+                    <button type="button" class="co-row vD"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f9a8d4"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">myojou</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 38件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><button type="button" class="co-row vD sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><button type="button" class="co-row vD sel"><span class="co-row-in"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></span></button></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">2-E. 1要素のグラデーション枠（二重構造をやめる）</h2>
+      <p class="t-note">A と比べて変えたのは構造だけ。外側＋内側の2要素をやめ、1つの要素の背景グラデーション（内側=面、外周=枠色）で枠を描きます。中身の余白と並びは A と同じです。</p>
+    </div>
+    <div class="stage stage-s">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-s">
+      <div class="dlg-card-x pad-s">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+          <div class="fld-wrap" style="flex:1">
+            <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+            <input type="text" class="fld" placeholder="タイトル・グループ・会場で検索" style="padding-left:2.3rem">
+          </div>
+          <button type="button" class="x-round"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div style="margin-bottom:.75rem">
+          <button type="button" class="co-toggle">
+            <span class="co-toggle-t"><span class="fa-solid fa-users" style="color:var(--primary);margin-right:.25rem"></span>グループで共演検索<span style="color:var(--primary)">（2組選択中）</span></span>
+            <span class="fa-solid fa-chevron-up" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:10px"></span>
+          </button>
+          <div style="margin-top:.5rem">
+            <div class="chips">
+              <button type="button" class="gchip on"><span class="w-2 h-2 rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#a78bfa"></span>anemoreel<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip on"><span class="rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#34c77b"></span>feelNEO<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip">すべて外す</button>
+            </div>
+            <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+            <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+            <div class="fld-wrap" style="margin-bottom:.5rem">
+              <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+              <input type="text" class="fld" placeholder="グループ名で探して追加" style="padding-left:2.3rem">
+            </div>
+            <div class="colist">
+                    <button type="button" class="co-row vE sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vE"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">feelNEO</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 54件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vE"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">MAGICAL SPEC</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 50件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vE"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">AKANECLUB</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 47件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vE"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f43f5e"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">HzMe</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 41件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vE"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f9a8d4"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">myojou</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 38件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><button type="button" class="co-row vE sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><button type="button" class="co-row vE sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">2-F. 疑似要素（::after）の枠</h2>
+      <p class="t-note">A と比べて変えたのは枠の描き手だけ。面は1要素で描き、枠は ::after の border（2px）を上に重ねて描きます。</p>
+    </div>
+    <div class="stage stage-s">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-s">
+      <div class="dlg-card-x pad-s">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+          <div class="fld-wrap" style="flex:1">
+            <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+            <input type="text" class="fld" placeholder="タイトル・グループ・会場で検索" style="padding-left:2.3rem">
+          </div>
+          <button type="button" class="x-round"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div style="margin-bottom:.75rem">
+          <button type="button" class="co-toggle">
+            <span class="co-toggle-t"><span class="fa-solid fa-users" style="color:var(--primary);margin-right:.25rem"></span>グループで共演検索<span style="color:var(--primary)">（2組選択中）</span></span>
+            <span class="fa-solid fa-chevron-up" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:10px"></span>
+          </button>
+          <div style="margin-top:.5rem">
+            <div class="chips">
+              <button type="button" class="gchip on"><span class="w-2 h-2 rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#a78bfa"></span>anemoreel<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip on"><span class="rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#34c77b"></span>feelNEO<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip">すべて外す</button>
+            </div>
+            <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+            <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+            <div class="fld-wrap" style="margin-bottom:.5rem">
+              <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+              <input type="text" class="fld" placeholder="グループ名で探して追加" style="padding-left:2.3rem">
+            </div>
+            <div class="colist">
+                    <button type="button" class="co-row vF sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vF"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">feelNEO</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 54件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vF"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">MAGICAL SPEC</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 50件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vF"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">AKANECLUB</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 47件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vF"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f43f5e"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">HzMe</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 41件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vF"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f9a8d4"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">myojou</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 38件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><button type="button" class="co-row vF sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><button type="button" class="co-row vF sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">2-G. outline の枠</h2>
+      <p class="t-note">A と比べて変えたのは枠の描き方だけ。枠を outline（2px、内側へ寄せる）で描きます。outline は border と別の描画経路です。</p>
+    </div>
+    <div class="stage stage-s">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-s">
+      <div class="dlg-card-x pad-s">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+          <div class="fld-wrap" style="flex:1">
+            <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+            <input type="text" class="fld" placeholder="タイトル・グループ・会場で検索" style="padding-left:2.3rem">
+          </div>
+          <button type="button" class="x-round"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div style="margin-bottom:.75rem">
+          <button type="button" class="co-toggle">
+            <span class="co-toggle-t"><span class="fa-solid fa-users" style="color:var(--primary);margin-right:.25rem"></span>グループで共演検索<span style="color:var(--primary)">（2組選択中）</span></span>
+            <span class="fa-solid fa-chevron-up" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:10px"></span>
+          </button>
+          <div style="margin-top:.5rem">
+            <div class="chips">
+              <button type="button" class="gchip on"><span class="w-2 h-2 rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#a78bfa"></span>anemoreel<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip on"><span class="rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#34c77b"></span>feelNEO<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip">すべて外す</button>
+            </div>
+            <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+            <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+            <div class="fld-wrap" style="margin-bottom:.5rem">
+              <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+              <input type="text" class="fld" placeholder="グループ名で探して追加" style="padding-left:2.3rem">
+            </div>
+            <div class="colist">
+                    <button type="button" class="co-row vG sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vG"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">feelNEO</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 54件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vG"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">MAGICAL SPEC</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 50件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vG"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">AKANECLUB</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 47件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vG"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f43f5e"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">HzMe</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 41件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vG"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f9a8d4"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">myojou</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 38件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><button type="button" class="co-row vG sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><button type="button" class="co-row vG sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+<section class="t-sec">
+    <div class="sec-label">
+      <h2 class="t-h">2-H. box-shadow の外側リング</h2>
+      <p class="t-note">A と比べて変えたのは枠の描き方だけ。枠を box-shadow（0 0 0 2px）のリングで描きます（#46 で差し戻しになった inset ではなく外側のリングです）。</p>
+    </div>
+    <div class="stage stage-s">
+    <div class="fake-app" aria-hidden="true">
+      <div class="fake-head"></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#f783ac"></span><span class="fake-line" style="width:55%"></span><span class="fake-line" style="width:35%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#74c0fc"></span><span class="fake-line" style="width:48%"></span><span class="fake-line" style="width:30%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#b2f2bb"></span><span class="fake-line" style="width:60%"></span><span class="fake-line" style="width:28%"></span></div>
+      <div class="fake-card"><span class="fake-bar" style="background:#ffd8a8"></span><span class="fake-line" style="width:42%"></span><span class="fake-line" style="width:33%"></span></div>
+    </div>
+    <div class="ovl-s">
+      <div class="dlg-card-x pad-s">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+          <div class="fld-wrap" style="flex:1">
+            <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+            <input type="text" class="fld" placeholder="タイトル・グループ・会場で検索" style="padding-left:2.3rem">
+          </div>
+          <button type="button" class="x-round"><span class="fa-solid fa-xmark"></span></button>
+        </div>
+        <div style="margin-bottom:.75rem">
+          <button type="button" class="co-toggle">
+            <span class="co-toggle-t"><span class="fa-solid fa-users" style="color:var(--primary);margin-right:.25rem"></span>グループで共演検索<span style="color:var(--primary)">（2組選択中）</span></span>
+            <span class="fa-solid fa-chevron-up" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:10px"></span>
+          </button>
+          <div style="margin-top:.5rem">
+            <div class="chips">
+              <button type="button" class="gchip on"><span class="w-2 h-2 rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#a78bfa"></span>anemoreel<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip on"><span class="rounded-full flex-shrink-0" style="width:.5rem;height:.5rem;background:#34c77b"></span>feelNEO<span class="fa-solid fa-xmark" style="font-size:9px"></span></button>
+              <button type="button" class="gchip">すべて外す</button>
+            </div>
+            <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+              <span class="seg-ind"></span>
+              <button type="button" class="seg-btn on">全組出演</button>
+              <button type="button" class="seg-btn">どれか出演</button>
+            </div>
+            <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+            <div class="fld-wrap" style="margin-bottom:.5rem">
+              <span class="fa-solid fa-magnifying-glass fld-ic"></span>
+              <input type="text" class="fld" placeholder="グループ名で探して追加" style="padding-left:2.3rem">
+            </div>
+            <div class="colist">
+                    <button type="button" class="co-row vH sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vH"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">feelNEO</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 54件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vH"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">MAGICAL SPEC</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 50件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vH"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#34c77b"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">AKANECLUB</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 47件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vH"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f43f5e"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">HzMe</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 41件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+                    <button type="button" class="co-row vH"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#f9a8d4"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">myojou</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 38件</span><span class="fa-solid fa-plus" style="color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem;flex-shrink:0"></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    <div class="zooms">
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tl"><button type="button" class="co-row vH sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button></div></div>
+        <p class="z-label">左上の角（3倍）</p>
+      </div>
+      <div class="zoom-wrap">
+        <div class="zoom"><div class="zc zc-tr"><button type="button" class="co-row vH sel"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:#a78bfa"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">anemoreel</span><span style="font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0">今後の予定 65件</span><span class="fa-solid fa-check" style="color:var(--primary);font-size:.75rem;flex-shrink:0"></span></button></div></div>
+        <p class="z-label">右上の角（3倍）</p>
+      </div>
+    </div>
+  </section>
+  <div class="t-col">
+    <section>
+      <h2 class="t-h">判定のお願い</h2>
+      <p class="t-note">第1部・第2部それぞれについて、(1) A（現行）で欠けが再現したか、(2) 上辺と両上角が完全に出ている案はどれか、を教えてください。実物大の印象を優先し、スクロールした位置の行も含めて見てください。勝ち案を本番の両行へ適用します。</p>
+    </section>
+  </div>
+<script>
+function syncInd(){
+  document.querySelectorAll('.seg-bar').forEach(function(bar){
+    var btn = bar.querySelector('.seg-btn.on');
+    var ind = bar.querySelector('.seg-ind');
+    if(!btn || !ind) return;
+    ind.style.left = btn.offsetLeft + 'px';
+    ind.style.top = btn.offsetTop + 'px';
+    ind.style.width = btn.offsetWidth + 'px';
+    ind.style.height = btn.offsetHeight + 'px';
+  });
+}
+window.addEventListener('load', function(){ syncInd(); setTimeout(syncInd, 600); });
+document.querySelectorAll('.seg-bar').forEach(function(bar){
+  bar.querySelectorAll('.seg-btn').forEach(function(b){
+    b.addEventListener('click', function(){
+      bar.querySelectorAll('.seg-btn').forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      syncInd();
+    });
+  });
+});
+(function(){
+  var t = document.getElementById('theme-toggle');
+  if(t){ t.addEventListener('click', function(){
+    var next = document.body.classList.contains('dark') ? 'light' : 'dark';
+    if(typeof ui === 'function'){ try{ ui('mode', next); }catch(e){} }
+    if(!document.body.classList.contains(next)){
+      document.body.classList.remove('light', 'dark');
+      document.body.classList.add(next);
+    }
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    setTimeout(syncInd, 350);
+  }); }
+})();
+</script>
+</body>
+</html>
