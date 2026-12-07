@@ -1938,7 +1938,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-1734</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-1743</div>
             </div>
         </div>
     </div>
@@ -11776,9 +11776,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const tokutenHtml = tokutenCardHtml(groupName) || tokutenFlagHtml(groupName);
             const buppanHtml = buppanCardHtml(groupName);
             const actionsHtml = linksModalActionsHtml_(groupName);
-            container.innerHTML = agencyHtml + tokutenHtml + buppanHtml + (rows.length > 0
+            container.innerHTML = groupIntroSlotHtml_(groupName) + agencyHtml + tokutenHtml + buppanHtml + (rows.length > 0
                 ? rows.join('')
                 : ((agencyHtml || tokutenHtml || buppanHtml) ? '' : `<p class="text-xs text-slate-400 text-center py-6">公式リンクはまだ登録されていません</p>`)) + actionsHtml;
+            hydrateGroupIntro_();
 
             container.scrollTop = 0;
             document.getElementById('group-links-modal').classList.remove('hidden');
@@ -12237,6 +12238,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 });
             });
             hydrateWxAlerts();
+            hydrateWxAdvice();
         }
 
         // ==== 天気の詳細（バッジ／アラートをタップで開く・2026-12-07） ====
@@ -12358,6 +12360,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <i class="fa-solid fa-chevron-right text-slate-300 text-xs flex-shrink-0"></i>
                     </div>
                     ${wxAlertHtml(e)}
+                    ${wxAdviceHtml(e)}
                     <div class="wave-progress " style="--wp:${wp};--wc:${c}"><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path class="wp-track" d="M0,6 Q6.25,1 12.5,6 T25,6 T37.5,6 T50,6 T62.5,6 T75,6 T87.5,6 T100,6"/><path class="wp-fill" pathLength="100" d="M0,6 Q6.25,1 12.5,6 T25,6 T37.5,6 T50,6 T62.5,6 T75,6 T87.5,6 T100,6"/></svg></div>
                 </div>
             `;
@@ -12716,6 +12719,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             document.getElementById('event-detail-body').innerHTML = liveDetailHtml(list);
             hydrateSpotifyTracks_();
             hydrateVenueMemo_();
+            hydrateMidokoro_();
             modal.classList.remove('hidden');
             const panel = modal.querySelector(':scope > div');
             document.getElementById('event-detail-body').scrollTop = keepScroll;
@@ -12811,6 +12815,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         ${!isMulti ? stageBadgeHtml(rep) : ''}
                         ${chipsHtml}
                     </div>
+                    ${midokoroSlotHtml_(list)}
                     ${spotifySectionHtml_(list)}
                     <div class="space-y-2">${detailsHtml}</div>
                 </div>
@@ -13347,6 +13352,103 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             });
         }
 
+        // ==== 見どころメモ: 静的JSON（midokoro.json）の遅延読み込み ====
+        // 公演ごとの注目点を Muse 側ジョブ（midokoro-claude）が公演情報と _ai 抽出
+        // 結果をもとに生成し、イベント行の id（stableSheetId）をキーに配信する。
+        // 詳細を開いた公演の行 id のどれかにデータがあれば、公演単位で1回だけ出す。
+        // データの無い公演では何も出ない。生成手順は ~/workspace/midokoro-claude/README.md。
+        const MIDOKORO_URL = 'midokoro.json';
+        let midokoroData_ = null;
+        let midokoroPromise_ = null;
+
+        function loadMidokoro_() {
+            if (midokoroData_) return Promise.resolve(midokoroData_);
+            if (!midokoroPromise_) {
+                midokoroPromise_ = fetch(MIDOKORO_URL, { cache: 'no-cache' })
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(j => {
+                        if (j && j.events) { midokoroData_ = j; return j; }
+                        midokoroPromise_ = null;
+                        return null;
+                    })
+                    .catch(() => { midokoroPromise_ = null; return null; });
+            }
+            return midokoroPromise_;
+        }
+
+        function midokoroSlotHtml_(list) {
+            const ids = (list || []).filter(e => e && e.isSheet && e.id).map(e => e.id);
+            if (!ids.length) return '';
+            return `<div class="midokoro-slot" data-ids="${escapeHtml(ids.join(' '))}"></div>`;
+        }
+
+        function midokoroCardHtml_(text) {
+            return `
+                <div class="mb-3 rounded-2xl px-3.5 py-3 bg-gradient-to-r from-amber-50 to-pink-50 border border-amber-100">
+                    <p class="text-[11px] font-black text-pink-600 mb-1"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>見どころ</p>
+                    <p class="text-[11px] font-semibold leading-relaxed text-slate-700">${escapeHtml(text)}</p>
+                    <p class="text-[9px] text-slate-300 font-semibold mt-1.5">公演情報をもとにAIが作成</p>
+                </div>
+            `;
+        }
+
+        function hydrateMidokoro_() {
+            const body = document.getElementById('event-detail-body');
+            if (!body) return;
+            const slot = body.querySelector('.midokoro-slot:not([data-done])');
+            if (!slot) return;
+            slot.dataset.done = '1';
+            const ids = (slot.dataset.ids || '').split(' ').filter(Boolean);
+            if (!ids.length) return;
+            loadMidokoro_().then(j => {
+                if (!j) return;
+                const hit = ids.map(id => j.events[id]).find(en => en && en.text);
+                if (hit) slot.innerHTML = midokoroCardHtml_(hit.text);
+            });
+        }
+
+        // ==== グループ紹介文: 静的JSON（group_intro.json）の遅延読み込み ====
+        // 事務所・公式リンク・掲載予定件数など確認できる事実だけから Muse 側で
+        // 生成した紹介文を、グループのリンクモーダルの先頭に出す。
+        // データの無いグループでは何も出ない。生成手順は ~/workspace/group-intro/README.md。
+        const GROUP_INTRO_URL = 'group_intro.json';
+        let groupIntroData_ = null;
+        let groupIntroPromise_ = null;
+
+        function loadGroupIntro_() {
+            if (groupIntroData_) return Promise.resolve(groupIntroData_);
+            if (!groupIntroPromise_) {
+                groupIntroPromise_ = fetch(GROUP_INTRO_URL, { cache: 'no-cache' })
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(j => {
+                        if (j && j.groups) { groupIntroData_ = j; return j; }
+                        groupIntroPromise_ = null;
+                        return null;
+                    })
+                    .catch(() => { groupIntroPromise_ = null; return null; });
+            }
+            return groupIntroPromise_;
+        }
+
+        function groupIntroSlotHtml_(groupName) {
+            return `<div class="group-intro-slot" data-gname="${escapeHtml(groupName)}"></div>`;
+        }
+
+        function hydrateGroupIntro_() {
+            const slot = document.querySelector('#group-links-list .group-intro-slot:not([data-done])');
+            if (!slot) return;
+            slot.dataset.done = '1';
+            const name = slot.dataset.gname || '';
+            if (!name) return;
+            loadGroupIntro_().then(j => {
+                if (!j) return;
+                const en = j.groups[name];
+                if (en && en.text) {
+                    slot.innerHTML = `<div class="rounded-2xl border border-pink-100/80 bg-pink-50/40 p-3.5 mb-2"><p class="text-[11px] leading-relaxed text-slate-600">${escapeHtml(en.text)}</p></div>`;
+                }
+            });
+        }
+
         function spotifySectionHtml_(list) {
             const rep = list[0];
             if (!rep || !rep.isSheet || !rep.group) return '';
@@ -13767,6 +13869,61 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     a.innerHTML = '<i class="fa-solid ' + icon + '"></i><span>' + msg + '</span>';
                     a.style.display = 'flex';
                     if (fx && wxFxEnabled()) { const card = a.closest('.cd-card'); if (card) card.classList.add(fx); }
+                });
+            });
+        }
+
+        // ==== 当日の持ち物アドバイス（カウントダウンカード・2026-12-07 岩崎の依頼） ====
+        // 対象イベントの天気（Open-Meteo）をアプリ側のルールで判定し、持ち物の一言を出す。
+        // 生成はしない。天気の演出トグルとは独立（演出オフでもアドバイスは出す）。
+        // 条件に当たらなければ何も出さない。
+        function wxAdviceHtml(e) {
+            if (!e || !effectiveLocation(e)) return '';
+            const todayStr = dayjs().format('YYYY-MM-DD');
+            const tomorrowStr = dayjs().add(1, 'day').format('YYYY-MM-DD');
+            if (e.date !== todayStr && e.date !== tomorrowStr) return '';
+            const loc = effectiveLocation(e);
+            if (!venueCoords(loc)) return '';
+            return `<div class="wx-advice" data-venue="${escapeHtml(loc)}" data-date="${e.date}" style="display:none"></div>`;
+        }
+
+        function wxAdviceFor_(w) {
+            const rain = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(w.code);
+            const heavyRain = [65, 67, 82].includes(w.code);
+            const snow = [71, 73, 75, 77, 85, 86].includes(w.code);
+            const thunder = [95, 96, 99].includes(w.code);
+            const pop = (w.pop === null || w.pop === undefined) ? null : w.pop;
+            const items = [];
+            if (snow) {
+                items.push('滑りにくい靴と防寒をしっかり（手袋・カイロも）');
+            } else if (thunder || heavyRain || (pop !== null && pop >= 70)) {
+                items.push('傘必須・足元にも注意');
+            } else if (rain) {
+                items.push('傘を忘れずに');
+            } else if (pop !== null && pop >= 40) {
+                items.push('折りたたみ傘があると安心');
+            }
+            if (w.tmax >= 35) items.push('猛暑：飲み物と塩分を');
+            else if (w.tmax >= 30) items.push('暑さ対策に飲み物を');
+            else if (w.tmin <= 5) items.push('冷え込み：防寒をしっかり');
+            else if (w.tmax <= 10) items.push('寒い日：暖かい服装で');
+            if (items.length < 2 && (w.tmax - w.tmin) >= 11) items.push('寒暖差が大きい：羽織れる上着を');
+            return items.slice(0, 2);
+        }
+
+        function hydrateWxAdvice() {
+            const els = document.querySelectorAll('.wx-advice:not([data-wx-done])');
+            els.forEach(a => a.setAttribute('data-wx-done', '1'));
+            els.forEach(a => {
+                const coords = venueCoords(a.dataset.venue);
+                if (!coords) return;
+                fetchWeather(coords.lat, coords.lon, a.dataset.date).then(w => {
+                    if (!w) return;
+                    const items = wxAdviceFor_(w);
+                    if (!items.length) return;
+                    a.className = 'wx-advice flex items-center space-x-2 text-[11px] font-bold px-3 py-2 rounded-2xl mt-2 bg-emerald-50/80 text-emerald-700';
+                    a.innerHTML = '<i class="fa-solid fa-bag-shopping"></i><span>持ち物：' + items.map(escapeHtml).join(' ／ ') + '</span>';
+                    a.style.display = 'flex';
                 });
             });
         }
