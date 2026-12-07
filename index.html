@@ -1960,7 +1960,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2103</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2119</div>
             </div>
         </div>
     </div>
@@ -15208,6 +15208,43 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
         }
 
+        // レポートのシェア（タイトル＋本文を端末の共有シートへ。公開URLはまだ無いので付けない）
+        const REPORT_SHARE_URL_ = ''; // 段階2で公開ページができたら、ここにURLを入れて share の data.url に足す
+        async function shareReportText_(title, bodyText) {
+            const text = (title ? title + '\n\n' : '') + (bodyText || '');
+            if (!text.trim()) { setReportStatus_('シェアする内容がありません'); return; }
+            if (navigator.share) {
+                const data = { title: title || '参戦レポート', text };
+                if (REPORT_SHARE_URL_) data.url = REPORT_SHARE_URL_;
+                try { await navigator.share(data); } catch (e) { /* キャンセル時は何もしない */ }
+                return;
+            }
+            if (navigator.clipboard) {
+                try { await navigator.clipboard.writeText(text); alert('コピーしました。SNSに貼り付けてね。'); return; } catch (e) {}
+            }
+            alert(text);
+        }
+
+        // 編集中の下書きをシェアする。本文が手編集されていない場合は、金額・チェキのトグルと
+        // 公演の除外を反映した本文に作り直してから共有する（手編集済みの本文はそのまま使う）
+        async function shareReportDraft_() {
+            if (!reportDraft_) return;
+            reportReadEditor_();
+            if (!reportDraft_.bodyEdited) {
+                reportDraft_.bodyText = buildReportBody_(reportDraft_);
+                const ta = document.getElementById('report-body-text');
+                if (ta) ta.value = reportDraft_.bodyText;
+            }
+            await shareReportText_(reportDraft_.title, reportDraft_.bodyText);
+        }
+
+        // 保存済みレポートをシェアする（保存時点のタイトル＋本文をそのまま使う）
+        async function shareSavedReport_(id) {
+            const item = reportList_.find(r => r.id === id);
+            if (!item) return;
+            await shareReportText_(item.title || '', item.bodyText || '');
+        }
+
         function renderReportModal_() {
             const container = document.getElementById('report-body');
             if (!container) return;
@@ -15272,6 +15309,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         </div>
                         <div class="flex space-x-2">
                             <button onclick="regenerateReportBody_()" class="flex-1 py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl text-[11px] border border-slate-100">本文を作り直す</button>
+                            <button onclick="shareReportDraft_()" class="py-2.5 px-3 bg-sky-600 text-white font-bold rounded-2xl text-[11px]"><i class="fa-solid fa-share-nodes mr-1"></i>シェア</button>
                             <button onclick="saveReportDraft_()" class="flex-1 py-2.5 bg-pink-500 text-white font-bold rounded-2xl text-[11px]">保存する</button>
                         </div>
                         ${d.reportId ? `<button onclick="deleteReport_('${d.reportId}')" class="w-full py-1.5 text-red-400 font-bold hover:text-red-500 transition text-[10px]">このレポートを削除する</button>` : ''}
@@ -15289,6 +15327,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(r.title || '（無題）')}</p>
                         <p class="text-[10px] text-slate-400">${mm ? mm.format('YYYY年M月') : ''} ・ 参戦${(r.stats && r.stats.liveCount) || 0}本</p>
                     </button>
+                    <button onclick="shareSavedReport_('${r.id}')" title="シェア" class="w-8 h-8 rounded-full text-slate-300 hover:text-slate-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-share-nodes text-xs"></i></button>
                     <button onclick="deleteReport_('${r.id}')" class="w-8 h-8 rounded-full text-slate-300 hover:text-red-400 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-trash-can text-xs"></i></button>
                 </div>`;
             }).join('');
