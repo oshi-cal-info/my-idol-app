@@ -1963,7 +1963,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2233</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2245</div>
             </div>
         </div>
     </div>
@@ -14883,6 +14883,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let publicLoading_ = false;
         let publicShowCount_ = 10;    // みんなのレポートの表示件数（もっと見るで +10）
         let reportViewId_ = null;     // みんなのレポート詳細を開いているときのレポート id
+        let reportDeepLinkDoc_ = null; // ?report= で直接開いた公開レポート（一覧の取得結果に無くても保持する）
         const REPORT_ADMIN_UID_ = 'hoskqp4CW3N3dZ1ghsG8wDlrQYD3'; // 管理者（岩崎）の uid。Firestore ルール側の isAdmin と対で使う
         const REPORT_PUB_NOTICE_KEY_ = 'oshi_report_pub_noticed'; // 公開時の注意文を出したか（端末ごと）
         const REPORT_PUB_NOTICE_ = '公開すると、他のユーザーもこのレポートを見られます。メンバーの写真や、他の人が写っている写真は、所属事務所やイベントのルールを確認してから載せてください。写真の公開は、載せた本人の責任になります。個人が特定できる情報（住所・学校・勤務先など）は載せないでください。';
@@ -14974,6 +14975,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             try {
                 const snap = await db.collection('reports').where('visibility', '==', 'public').limit(100).get();
                 publicReports_ = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+                // ?report= で直接開いたレポートが取得範囲（新しい順100件）に入っていない場合は、詳細表示が消えないよう残す
+                if (reportDeepLinkDoc_ && !publicReports_.some(r => r.id === reportDeepLinkDoc_.id)) publicReports_.push(reportDeepLinkDoc_);
                 publicReports_.sort((a, b) => reportTimeMs_(b) - reportTimeMs_(a));
             } catch (e) {
                 console.log('公開レポートの読み込みに失敗:', e);
@@ -15002,6 +15005,35 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             renderReportModal_();
         }
 
+        // 共有URL（?report=<id>）で開かれたときの受け側。公開中のレポートなら
+        // 「みんなのレポート」の詳細を直接開く。非公開・存在しない・読み込み失敗の
+        // ときは通常表示を邪魔せず、軽い案内だけ出す。未ログインでも公開分は見られる。
+        async function handleReportDeepLink_(id) {
+            if (!id) return;
+            let item = null;
+            try {
+                if (!db) throw new Error('db not ready');
+                const doc = await db.collection('reports').doc(id).get();
+                if (doc.exists && doc.data().visibility === 'public') {
+                    item = Object.assign({ id: doc.id }, doc.data());
+                }
+            } catch (e) {
+                console.log('共有レポートの読み込みに失敗:', e);
+            }
+            if (!item) {
+                alert('レポートが見つかりませんでした');
+                return;
+            }
+            reportDeepLinkDoc_ = item;
+            if (!publicReports_.some(r => r.id === item.id)) publicReports_.push(item);
+            publicLoaded_ = true;
+            reportTab_ = 'all';
+            reportViewId_ = item.id;
+            openReportModal();
+            // 裏で一覧も読み込んでおく（詳細の表示は loadPublicReports_ 側の保持で消えない）
+            if (!publicLoading_) loadPublicReports_();
+        }
+
         // 報告は既存の「不具合報告・要望」導線にレポートIDを添えて開く（新しい仕組みは作らない）
         function reportReportContent_(id) {
             const item = publicReports_.find(r => r.id === id);
@@ -15017,6 +15049,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             try {
                 await db.collection('reports').doc(id).delete();
                 publicReports_ = publicReports_.filter(r => r.id !== id);
+                if (reportDeepLinkDoc_ && reportDeepLinkDoc_.id === id) reportDeepLinkDoc_ = null;
                 reportList_ = reportList_.filter(r => r.id !== id);
                 if (reportDraft_ && reportDraft_.reportId === id) reportDraft_ = null;
                 reportViewId_ = null;
@@ -15038,6 +15071,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 await db.collection('reports').doc(id).update({ visibility: 'private', updatedAt: reportTs_() });
                 item.visibility = 'private';
                 publicReports_ = publicReports_.filter(r => r.id !== id);
+                if (reportDeepLinkDoc_ && reportDeepLinkDoc_.id === id) reportDeepLinkDoc_ = null;
                 const mine = reportList_.find(r => r.id === id);
                 if (mine) mine.visibility = 'private';
                 if (reportDraft_ && reportDraft_.reportId === id) reportDraft_.visibility = 'private';
@@ -15379,17 +15413,23 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
         }
 
-        // レポートのシェア（タイトル＋本文を端末の共有シートへ。公開URLはまだ無いので付けない）
-        const REPORT_SHARE_URL_ = ''; // 段階2で公開ページができたら、ここにURLを入れて share の data.url に足す
-        async function shareReportText_(title, bodyText) {
-            const text = (title ? title + '\n\n' : '') + (bodyText || '');
-            if (!text.trim()) { setReportStatus_('シェアする内容がありません'); return; }
+        // レポートの共有URL（アプリへのディープリンク ?report=<id>。?event= / ?group= と同じ流儀）
+        function reportShareUrl_(id) {
+            return 'https://oshi-cal-info.github.io/my-idol-app/?report=' + encodeURIComponent(id || '');
+        }
+
+        // レポートのシェア（タイトル＋本文を端末の共有シートへ）。
+        // url は公開中のレポートのときだけ呼び出し側が渡す（開けないリンクを送らないため）。
+        async function shareReportText_(title, bodyText, url) {
+            let text = (title ? title + '\n\n' : '') + (bodyText || '');
+            if (!text.trim() && !url) { setReportStatus_('シェアする内容がありません'); return; }
             if (navigator.share) {
                 const data = { title: title || '参戦レポート', text };
-                if (REPORT_SHARE_URL_) data.url = REPORT_SHARE_URL_;
+                if (url) data.url = url;
                 try { await navigator.share(data); } catch (e) { /* キャンセル時は何もしない */ }
                 return;
             }
+            if (url) text += '\n\n' + url;
             if (navigator.clipboard) {
                 try { await navigator.clipboard.writeText(text); alert('コピーしました。SNSに貼り付けてね。'); return; } catch (e) {}
             }
@@ -15406,14 +15446,24 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const ta = document.getElementById('report-body-text');
                 if (ta) ta.value = reportDraft_.bodyText;
             }
-            await shareReportText_(reportDraft_.title, reportDraft_.bodyText);
+            // 公開中（保存済み）のレポートだけ、開ける URL を付ける
+            const url = (reportDraft_.reportId && reportDraft_.visibility === 'public') ? reportShareUrl_(reportDraft_.reportId) : '';
+            await shareReportText_(reportDraft_.title, reportDraft_.bodyText, url);
         }
 
         // 保存済みレポートをシェアする（保存時点のタイトル＋本文をそのまま使う）
         async function shareSavedReport_(id) {
             const item = reportList_.find(r => r.id === id);
             if (!item) return;
-            await shareReportText_(item.title || '', item.bodyText || '');
+            const url = item.visibility === 'public' ? reportShareUrl_(item.id) : '';
+            await shareReportText_(item.title || '', item.bodyText || '', url);
+        }
+
+        // みんなのレポート詳細からのシェア（公開分なので常に URL を付ける）
+        async function sharePublicReport_(id) {
+            const item = publicReports_.find(r => r.id === id);
+            if (!item) return;
+            await shareReportText_(item.title || '', item.bodyText || '', reportShareUrl_(item.id));
         }
 
         // みんなのレポート（公開分）の一覧カード＋詳細。本文は取得済みのドキュメントから描き、
@@ -15468,6 +15518,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 ${hlRows ? `<p class="fld-label mt-3">行ったライブ</p><div class="space-y-1.5">${hlRows}</div>` : ''}
                 <div class="flex items-center justify-between mt-4">
                     <button onclick="reportReportContent_('${item.id}')" class="text-[10px] font-bold text-slate-300 hover:text-slate-500">このレポートを報告する</button>
+                    <button onclick="sharePublicReport_('${item.id}')" class="text-[10px] font-bold text-sky-500 hover:text-sky-600"><i class="fa-solid fa-share-nodes mr-1"></i>シェア</button>
                     ${isMine ? `<button onclick="unpublishReport_('${item.id}')" class="text-[10px] font-bold text-slate-400 hover:text-slate-600">自分だけに戻す</button>` : ''}
                 </div>
                 ${reportIsAdmin_() ? `<button onclick="adminDeleteReport_('${item.id}')" class="w-full mt-2 py-1.5 text-red-400 font-bold hover:text-red-500 transition text-[10px]">管理者として削除する</button>` : ''}
@@ -17651,6 +17702,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const eventIdParam = params.get('event');
             if (eventIdParam) {
                 jumpToEvent(eventIdParam);
+            }
+
+            // ?report=<id> 付きで開かれた場合は、その公開レポートの詳細を開く（参戦レポートの共有URL用）
+            const reportIdParam = params.get('report');
+            if (reportIdParam) {
+                handleReportDeepLink_(reportIdParam);
             }
 
             // ?group=<グループ名>&notify=1 付きで開かれた場合は、そのグループを表示ONにして
