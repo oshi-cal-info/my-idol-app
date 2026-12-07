@@ -1963,7 +1963,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2245</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2250</div>
             </div>
         </div>
     </div>
@@ -15525,6 +15525,104 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             `;
         }
 
+        // ==== みんなのレポート新着（表側タイムライン） ====
+        // リスト表示の表側（おすすめライブ等のカード列の末尾）に、公開レポートの新着を
+        // 数件だけ出す面。公開が0件のときは面自体を出さない。
+        // 取得は公開分を最大30件までに絞り、端末側で新しい順に並べて先頭5件を表示する
+        // （visibility+orderBy の複合インデックスをコンソールで作らなくて済むよう、
+        // モーダル側の loadPublicReports_ と同じ方式。重い一括取得はしない）。
+        // 読み取りは公開分のみなので未ログインでも動く。表示ガード（金額はカードに出さない、
+        // チェキは本人の showCheki 設定どおり）はモーダルの一覧とそろえる。私的メモは元々
+        // 公開ドキュメントに含まれないので、ここにも出ない。
+        let timelineReports_ = [];   // 新着の公開レポート（新しい順）
+        let timelineLoaded_ = false;
+        let timelineLoading_ = false;
+        const TIMELINE_FETCH_LIMIT_ = 30;
+        const TIMELINE_SHOW_COUNT_ = 5;
+        const TIMELINE_CACHE_KEY_ = 'oshi_cal_timeline_cache';
+
+        async function loadPublicTimeline_() {
+            if (!db || timelineLoading_) return;
+            // キャッシュがあれば先に画面へ反映する（他のローダーと同じ作法）
+            if (!timelineLoaded_) {
+                try {
+                    const cached = localStorage.getItem(TIMELINE_CACHE_KEY_);
+                    if (cached) {
+                        const arr = JSON.parse(cached);
+                        if (Array.isArray(arr)) timelineReports_ = arr.filter(r => r && r.id && r.visibility === 'public');
+                    }
+                } catch (e) { /* キャッシュが壊れていても本体は続行 */ }
+                if (timelineReports_.length && events.length) render();
+            }
+            timelineLoading_ = true;
+            try {
+                const snap = await db.collection('reports').where('visibility', '==', 'public').limit(TIMELINE_FETCH_LIMIT_).get();
+                const items = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+                items.sort((a, b) => reportTimeMs_(b) - reportTimeMs_(a));
+                timelineReports_ = items;
+                timelineLoaded_ = true;
+                // 先に画面へ反映してからキャッシュする。localStorage が満杯で setItem が
+                // 例外になっても、取得できた新着は捨てない（BUGS #74 と同じ作法）
+                if (events.length) render();
+                try { localStorage.setItem(TIMELINE_CACHE_KEY_, JSON.stringify(items.slice(0, TIMELINE_SHOW_COUNT_))); } catch (e) { /* 容量超過時はキャッシュなしで続行 */ }
+            } catch (e) {
+                console.log('公開レポート新着の読み込みに失敗:', e);
+            }
+            timelineLoading_ = false;
+        }
+
+        function publicTimelineCardHtml() {
+            if (!timelineReports_.length) return '';
+            const rows = timelineReports_.slice(0, TIMELINE_SHOW_COUNT_).map((r, i) => {
+                const ym = (r.period && r.period.ym) || '';
+                const mm = ym ? dayjs(ym + '-01') : null;
+                const st = r.stats || {};
+                const meta = [];
+                if (r.authorName) meta.push(escapeHtml(r.authorName));
+                if (mm) meta.push(mm.format('YYYY年M月'));
+                meta.push(`参戦${st.liveCount || 0}本`);
+                meta.push(`${st.groupCount || 0}組`);
+                if (r.showCheki !== false && st.totalCheki > 0) meta.push(`チェキ${st.totalCheki}枚`);
+                return `
+                    <div onclick="openTimelineReport_('${r.id}')" class="cursor-pointer py-2.5" ${i ? 'style="border-top:1px solid rgba(249,168,212,.35);"' : ''}>
+                        <p class="text-[10px] font-black text-pink-500">${meta.join(' ・ ')}</p>
+                        <p class="font-bold text-slate-800 text-sm leading-snug mt-0.5">${escapeHtml(r.title || '（無題）')}</p>
+                    </div>
+                `;
+            }).join('');
+            return `
+                <div class="xl-span bg-white border-2 border-pink-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-6 h-6 rounded-full bg-pink-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-file-lines badge-ic"></i></span>
+                        <p class="text-xs font-black text-slate-800">みんなの参戦レポート</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">公開された参戦レポートの新着</p>
+                    ${rows}
+                    <button onclick="openPublicTimelineAll_()" class="w-full mt-1 py-1.5 text-[11px] font-bold text-slate-400 hover:text-slate-600">もっと見る</button>
+                </div>
+            `;
+        }
+
+        // 表側タイムラインの行タップ：モーダルの「みんなのレポート」詳細と同じ表示を開く。
+        // 一覧の取得範囲（新しい順100件）に無い場合でも詳細が消えないよう、
+        // ディープリンクと同じ保持（reportDeepLinkDoc_）に乗せる。
+        function openTimelineReport_(id) {
+            const item = timelineReports_.find(r => r.id === id);
+            if (!item) return;
+            reportDeepLinkDoc_ = item;
+            if (!publicReports_.some(r => r.id === item.id)) publicReports_.push(item);
+            reportTab_ = 'all';
+            reportViewId_ = item.id;
+            openReportModal();
+        }
+
+        // 表側タイムラインの「もっと見る」：参戦レポートモーダルの「みんなのレポート」タブを開く
+        function openPublicTimelineAll_() {
+            reportTab_ = 'all';
+            reportViewId_ = null;
+            openReportModal();
+        }
+
         function renderReportModal_() {
             const container = document.getElementById('report-body');
             if (!container) return;
@@ -16508,7 +16606,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <p class="text-xs text-slate-400 font-medium">予定がありません</p>
                     </div>
                 ` : skeletonCardsHtml_(3);
-                container.innerHTML = countdownCardHtml() + recoCardHtml() + hashigoCardHtml() + rouletteCardHtml() + highlightCardHtml() + todayLiveCardHtml() + emptyBox;
+                container.innerHTML = countdownCardHtml() + recoCardHtml() + hashigoCardHtml() + rouletteCardHtml() + highlightCardHtml() + todayLiveCardHtml() + publicTimelineCardHtml() + emptyBox;
                 pairSpecialCards_(container);
                 fixTodayBannerOffset();
                 hydrateWeather();
@@ -16520,7 +16618,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             listSegIdx = 0;
             const firstHtml = takeListSegments_(LIST_CHUNK_CARDS);
             const hasMore = listSegIdx < listSegments.length;
-            container.innerHTML = countdownCardHtml() + recoCardHtml() + hashigoCardHtml() + rouletteCardHtml() + highlightCardHtml() + todayLiveCardHtml() + firstHtml
+            container.innerHTML = countdownCardHtml() + recoCardHtml() + hashigoCardHtml() + rouletteCardHtml() + highlightCardHtml() + todayLiveCardHtml() + publicTimelineCardHtml() + firstHtml
                 + (hasMore ? '<div id="list-sentinel" class="py-5 text-center text-[11px] text-slate-300"><i class="fa-solid fa-ellipsis"></i></div>' : '');
             pairSpecialCards_(container);
             if (hasMore) {
@@ -17660,6 +17758,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             loadAiData(); // AI構造化データも並行して読み始める
             loadSalesData(); // チケット販売日程（_sales）も並行して読み始める
             loadHighlightData(); // 週間ハイライトも並行して読み始める
+            loadPublicTimeline_(); // みんなのレポート新着（表側タイムライン）も並行して読み始める
             updateCalLinkUI();
             if (maybeRefreshCalBusy_()) { const cap = document.querySelector('#boot-splash .bs-cap'); if (cap) cap.textContent = 'データ確認中…'; } // カレンダー連携の自動更新は起動時の読み込み中に含める（2026-11-28 岩崎の案）
             updateTiltUI();
