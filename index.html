@@ -1945,6 +1945,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <button onclick="toggleMenu(); openReportModal();" class="py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-[11px] border border-slate-100 flex items-center justify-center">
                     <i class="fa-solid fa-file-lines mr-1"></i> 参戦レポート
                 </button>
+                <button onclick="toggleMenu(); openTripModal();" class="py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-[11px] border border-slate-100 flex items-center justify-center">
+                    <i class="fa-solid fa-route mr-1"></i> 遠征プラン
+                </button>
                 <button onclick="shareSite()" class="py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-[11px] border border-slate-100 flex items-center justify-center">
                     <i class="fa-solid fa-share-nodes mr-1"></i> サイトをシェア
                 </button>
@@ -1960,7 +1963,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2119</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2133</div>
             </div>
         </div>
     </div>
@@ -2362,6 +2365,17 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <button onclick="toggleReportModal()" class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
             </div>
             <div id="report-body"></div>
+        </div>
+    </div>
+
+    <!-- 遠征プラン（端末内だけで作る計画シート。公開機能なし） -->
+    <div id="trip-modal" class="ovl fixed inset-0 bg-black/50 backdrop-blur-sm z-[70] hidden flex items-center justify-center p-4" onclick="toggleTripModal()">
+        <div class="dlg-card w-full max-w-sm p-5 max-h-[85vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="font-black text-lg text-slate-800"><i class="fa-solid fa-route text-indigo-500 mr-2"></i>遠征プラン</h3>
+                <button onclick="toggleTripModal()" class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+            </div>
+            <div id="trip-body"></div>
         </div>
     </div>
 
@@ -12943,6 +12957,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         ${!isMulti ? stageBadgeHtml(rep) : ''}
                         ${chipsHtml}
                     </div>
+                    ${tripDetailBtnHtml_(list)}
                     ${midokoroSlotHtml_(list)}
                     ${spotifySectionHtml_(list)}
                     <div class="space-y-2">${detailsHtml}</div>
@@ -13467,12 +13482,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 詳細モーダル内の .venue-memo-slot に会場メモを流し込む。
         // 読み込みに失敗しても詳細自体は壊れない。
         function hydrateVenueMemo_() {
-            const body = document.getElementById('event-detail-body');
-            if (!body) return;
-            if (!body.querySelector('.venue-memo-slot:not([data-done])')) return;
+            if (!document.querySelector('.venue-memo-slot:not([data-done])')) return;
             loadVenueMemo_().then(j => {
                 if (!j) return;
-                document.querySelectorAll('#event-detail-body .venue-memo-slot:not([data-done])').forEach(slot => {
+                document.querySelectorAll('.venue-memo-slot:not([data-done])').forEach(slot => {
                     slot.dataset.done = '1';
                     const m = j.venues[slot.dataset.vkey];
                     if (m) slot.innerHTML = venueMemoCardHtml_(m);
@@ -15340,6 +15353,298 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <p id="report-status" class="text-center text-[11px] font-bold text-pink-500 mt-3"></p>
             `;
             container.innerHTML = html;
+        }
+
+        // ==== 遠征プラン（アプリ機能版 v1・2026-12-07 岩崎のGO） ====
+        // 行く予定のうち遠方の公演について、端末内だけで「計画シート」を組み立てる。
+        // 公開機能は付けない：保存するのは最寄り駅の設定（localStorage）だけで、
+        // プラン自体は開くたびに手元のデータから生成する（Firestore へは書かない）。
+        // 乗換の実時刻・運賃は計算しない（乗換APIが無いため）。到着目標の考え方と
+        // 外部ルート検索へのリンクで代替する。駅・エリアの座標引きには、天気と
+        // 同じ Open-Meteo の無料ジオコーディング（キー不要）を使う。
+        const TRIP_FAR_KM_ = 50; // 自宅最寄りからの直線距離がこれ以上を「遠征」とする
+        const TRIP_HOME_KEY_ = 'oshi_cal_home_station';
+        let tripHomeCache_ = undefined; // undefined=未読込 / null=未設定 / {name,sub,lat,lon}
+        let tripCandidates_ = [];       // 駅・エリア検索の候補
+
+        function tripHome_() {
+            if (tripHomeCache_ !== undefined) return tripHomeCache_;
+            tripHomeCache_ = null;
+            try {
+                const raw = localStorage.getItem(TRIP_HOME_KEY_);
+                if (raw) {
+                    const h = JSON.parse(raw);
+                    if (h && h.name && isFinite(h.lat) && isFinite(h.lon)) tripHomeCache_ = h;
+                }
+            } catch (e) {}
+            return tripHomeCache_;
+        }
+
+        function tripSetHome_(name, sub, lat, lon) {
+            tripHomeCache_ = { name, sub: sub || '', lat, lon };
+            try { localStorage.setItem(TRIP_HOME_KEY_, JSON.stringify(tripHomeCache_)); } catch (e) {}
+            tripRenderList_();
+        }
+
+        // 2点間の直線距離（km）
+        function tripDistanceKm_(a, b) {
+            const R = 6371;
+            const dLat = (b.lat - a.lat) * Math.PI / 180;
+            const dLon = (b.lon - a.lon) * Math.PI / 180;
+            const s = Math.sin(dLat / 2) ** 2
+                + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+            return 2 * R * Math.asin(Math.sqrt(s));
+        }
+
+        // 公演の会場まで、自宅最寄りからの直線距離（km）。判定できなければ null。
+        function tripEventKm_(e) {
+            const home = tripHome_();
+            if (!home || !e) return null;
+            const loc = effectiveLocation(e);
+            if (!loc) return null;
+            const c = venueCoords(loc);
+            if (!c) return null;
+            return tripDistanceKm_(home, c);
+        }
+
+        // 今後の行く予定を、遠征／近場／判定不可に分けて返す
+        function tripUpcoming_() {
+            const todayStr = dayjs().format('YYYY-MM-DD');
+            const far = [], near = [];
+            let unknown = 0;
+            getFavoriteLives().forEach(list => {
+                const rep = list[0];
+                if (!rep || rep.date < todayStr) return;
+                const km = tripEventKm_(rep);
+                if (km === null) unknown++;
+                else if (km >= TRIP_FAR_KM_) far.push({ list, rep, km });
+                else near.push({ list, rep, km });
+            });
+            return { far, near, unknown };
+        }
+
+        function toggleTripModal() {
+            const modal = document.getElementById('trip-modal');
+            if (modal.classList.contains('hidden')) openTripModal();
+            else modal.classList.add('hidden');
+        }
+
+        function openTripModal() {
+            document.getElementById('trip-modal').classList.remove('hidden');
+            tripRenderList_();
+        }
+
+        // 最寄り駅の設定画面（初回・変更時）
+        function tripSetupHtml_(msg, canBack) {
+            const home = tripHome_();
+            return `
+            <div class="space-y-3">
+                ${canBack ? '<button onclick="tripRenderList_()" class="text-[11px] font-bold text-slate-400 hover:text-slate-600"><i class="fa-solid fa-chevron-left mr-1"></i>戻る</button>' : ''}
+                <p class="text-[11px] text-slate-500 leading-relaxed">遠征プランは、行く予定のうち遠くの会場の公演について、到着目標・会場メモ・天気・ルート検索を1枚にまとめる機能です。プランは端末の中だけで作られ、誰にも公開されません。</p>
+                <p class="text-[11px] text-slate-500 leading-relaxed">自宅の最寄り駅（またはエリア名）を教えてください。会場までの直線距離が ${TRIP_FAR_KM_}km 以上を「遠征」とします。設定はこの端末の中にだけ保存されます。</p>
+                <div>
+                    <p class="fld-label">最寄り駅・エリア名</p>
+                    <div class="flex space-x-2">
+                        <input id="trip-station-input" type="text" class="fld flex-1" placeholder="例：新宿、柏" value="${home ? escapeHtml(home.name) : ''}">
+                        <button onclick="tripSearchStation_()" class="py-2.5 px-4 bg-pink-500 text-white font-bold rounded-2xl text-[11px] flex-shrink-0">検索</button>
+                    </div>
+                    <p class="text-[10px] text-slate-300 mt-1 px-1">駅名で見つからないときは、市区町村・エリア名でも試してみてください。</p>
+                </div>
+                <div id="trip-station-results" class="space-y-1.5">${msg ? `<p class="text-[11px] font-bold text-red-400 px-1">${escapeHtml(msg)}</p>` : ''}</div>
+            </div>`;
+        }
+
+        function tripEditHome_() {
+            const body = document.getElementById('trip-body');
+            if (body) body.innerHTML = tripSetupHtml_('', true);
+        }
+
+        async function tripSearchStation_() {
+            const input = document.getElementById('trip-station-input');
+            const box = document.getElementById('trip-station-results');
+            if (!input || !box) return;
+            const q = input.value.trim();
+            if (!q) { box.innerHTML = '<p class="text-[11px] font-bold text-red-400 px-1">駅名・エリア名を入力してください</p>'; return; }
+            box.innerHTML = '<p class="text-[11px] text-slate-400 px-1">検索中…</p>';
+            try {
+                const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=ja&countryCode=JP&format=json`;
+                const r = await fetch(url);
+                const j = r.ok ? await r.json() : null;
+                const list = (j && j.results) || [];
+                tripCandidates_ = list.map(x => ({
+                    name: x.name,
+                    sub: [x.admin1, x.admin2].filter(Boolean).join(' '),
+                    lat: x.latitude, lon: x.longitude
+                }));
+                if (!tripCandidates_.length) {
+                    box.innerHTML = '<p class="text-[11px] font-bold text-red-400 px-1">見つかりませんでした。市区町村・エリア名でも試してみてください</p>';
+                    return;
+                }
+                box.innerHTML = tripCandidates_.map((c, i) => `
+                    <button onclick="tripPickStation_(${i})" class="w-full text-left bg-slate-50 hover:bg-slate-100 transition rounded-2xl px-3 py-2.5">
+                        <span class="block text-xs font-bold text-slate-700">${escapeHtml(c.name)}</span>
+                        <span class="block text-[10px] text-slate-400">${escapeHtml(c.sub)}</span>
+                    </button>`).join('');
+            } catch (e) {
+                box.innerHTML = '<p class="text-[11px] font-bold text-red-400 px-1">検索できませんでした。通信状態を確認してもう一度試してください</p>';
+            }
+        }
+
+        function tripPickStation_(i) {
+            const c = tripCandidates_[i];
+            if (!c) return;
+            const input = document.getElementById('trip-station-input');
+            const typed = input ? input.value.trim() : '';
+            // 出発地の表示名は、本人が入力した駅名を優先する（座標は選んだ候補のもの）
+            tripSetHome_(typed || c.name, c.sub, c.lat, c.lon);
+        }
+
+        function tripRenderList_() {
+            const body = document.getElementById('trip-body');
+            if (!body) return;
+            const home = tripHome_();
+            if (!home) { body.innerHTML = tripSetupHtml_('', false); return; }
+            const { far, near, unknown } = tripUpcoming_();
+            const row = (it, isFar) => {
+                const d = dayjs(it.rep.date);
+                const loc = effectiveLocation(it.rep) || '';
+                return `
+                <button onclick="openTripPlan('${it.rep.id}')" class="w-full text-left bg-slate-50 hover:bg-slate-100 transition rounded-2xl px-3 py-2.5 flex items-center space-x-2.5">
+                    <span class="text-center flex-shrink-0 w-11">
+                        <span class="block text-sm font-black text-slate-700">${d.format('M/D')}</span>
+                        <span class="block text-[9px] font-bold text-slate-400">(${REPORT_WD_[d.day()]})</span>
+                    </span>
+                    <span class="flex-1 min-w-0">
+                        <span class="block text-xs font-bold text-slate-700 truncate">${escapeHtml(displayTitleFor(it.list))}</span>
+                        <span class="block text-[10px] text-slate-400 truncate">${it.rep.time && it.rep.time !== '00:00' ? escapeHtml(it.rep.time) + ' ' : ''}${escapeHtml(loc)}</span>
+                    </span>
+                    ${isFar ? '<span class="flex-shrink-0 text-[9px] font-black px-2 py-0.5 rounded-full bg-indigo-500 text-white">遠征</span>' : ''}
+                    <span class="flex-shrink-0 text-[10px] font-bold text-slate-400">約${Math.round(it.km)}km</span>
+                </button>`;
+            };
+            let html = `
+            <div class="flex items-center justify-between bg-indigo-50/70 rounded-2xl px-3 py-2.5 mb-3">
+                <p class="text-[11px] font-bold text-indigo-600 min-w-0 truncate"><i class="fa-solid fa-house mr-1"></i>最寄り：${escapeHtml(home.name)}${home.sub ? `<span class="text-indigo-400 font-semibold"> （${escapeHtml(home.sub)}）</span>` : ''}</p>
+                <button onclick="tripEditHome_()" class="text-[10px] font-bold text-indigo-400 hover:text-indigo-600 flex-shrink-0 ml-2">変更</button>
+            </div>`;
+            if (far.length) {
+                html += `<p class="fld-label">遠征の予定（${TRIP_FAR_KM_}km以上）</p><div class="space-y-1.5 mb-4">${far.map(it => row(it, true)).join('')}</div>`;
+            } else {
+                html += `<p class="text-[11px] text-slate-400 leading-relaxed px-1 mb-4">いまの行く予定に、${TRIP_FAR_KM_}km以上の遠征はありません。</p>`;
+            }
+            if (near.length) {
+                html += `<p class="fld-label">近場の予定（プランは作れます）</p><div class="space-y-1.5">${near.map(it => row(it, false)).join('')}</div>`;
+            }
+            if (unknown) html += `<p class="text-[10px] text-slate-300 mt-3 px-1">会場の位置が未登録で、距離を判定できない予定が${unknown}件あります</p>`;
+            if (!far.length && !near.length && !unknown) html += '<p class="text-[11px] text-slate-400 px-1">今後の行く予定がありません</p>';
+            body.innerHTML = html;
+        }
+
+        // 詳細モーダル用：遠征（>=50km）の今後の公演だけボタンを出す
+        function tripDetailBtnHtml_(list) {
+            const rep = list && list[0];
+            if (!rep) return '';
+            if (rep.date < dayjs().format('YYYY-MM-DD')) return '';
+            const km = tripEventKm_(rep);
+            if (km === null || km < TRIP_FAR_KM_) return '';
+            return `<button onclick="event.stopPropagation(); openTripPlan('${rep.id}')" class="w-full mb-4 flex items-center justify-center space-x-1.5 bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-[11px] font-bold px-3 py-2.5 rounded-2xl shadow-sm shadow-indigo-500/30 hover:opacity-95 transition"><i class="fa-solid fa-route"></i><span>遠征プラン（最寄りから約${Math.round(km)}km）</span></button>`;
+        }
+
+        function openTripPlan(eventId) {
+            const e0 = events.find(e => e.id === eventId);
+            if (!e0) return;
+            const list = (e0.group ? events.filter(e => favGroupKey(e) === favGroupKey(e0)) : [e0])
+                .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+            document.getElementById('trip-modal').classList.remove('hidden');
+            tripRenderPlan_(list);
+        }
+
+        function tripRenderPlan_(list) {
+            const body = document.getElementById('trip-body');
+            if (!body) return;
+            const rep = list[0];
+            const home = tripHome_();
+            const loc = effectiveLocation(rep) || '';
+            const km = tripEventKm_(rep);
+            const d = dayjs(rep.date);
+            const dateText = d.isValid() ? d.format('M月D日') + `（${REPORT_WD_[d.day()]}）` : rep.date;
+            const times = [...new Set(list.map(e => e.time))].sort();
+            const timeText = times.filter(t => t && t !== '00:00').join(' / ');
+            const t0 = times.find(t => t && t !== '00:00');
+            let targetHtml;
+            if (t0) {
+                const target = dayjs(rep.date + ' ' + t0).subtract(60, 'minute');
+                targetHtml = `
+                <div class="bg-pink-50/80 rounded-2xl px-3 py-3">
+                    <p class="text-[10px] font-black text-pink-400"><i class="fa-solid fa-flag-checkered mr-1"></i>到着目標</p>
+                    <p class="text-lg font-black text-slate-800 mt-0.5">${target.format('HH:mm')} <span class="text-[11px] font-bold text-slate-400">（開始 ${escapeHtml(t0)} の1時間前が目安）</span></p>
+                    <p class="text-[10px] text-slate-500 leading-relaxed mt-1">出発時刻は、下のルート検索で「到着＝この時刻」に合わせて調べると確実です。所要時間に、乗り換え・駅から会場までの徒歩・混雑の余裕を足して決めてください。</p>
+                </div>`;
+            } else {
+                targetHtml = '<div class="bg-slate-50 rounded-2xl px-3 py-3"><p class="text-[11px] font-bold text-slate-500 leading-relaxed">開始時刻がまだ分からないため、到着目標は出していません。時刻が決まったら公式で確認してください。</p></div>';
+            }
+            const venuePart = (splitVenues(loc)[0] || loc).trim();
+            const origin = home ? home.name : '';
+            const gmapsDir = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(venuePart)}&travelmode=transit`;
+            const yahooDir = `https://transit.yahoo.co.jp/search/result?from=${encodeURIComponent(origin)}&to=${encodeURIComponent(venuePart)}`;
+            const memoText = list.map(e => stripRegulationHtml(e.regulation || '')).join(' ');
+            const eticket = /電子チケット|eチケット|スマホチケット|アプリチケット/.test(memoText);
+            const groupsText = [...new Set(list.map(e => e.group).filter(Boolean))].join('、');
+            body.innerHTML = `
+            <button onclick="tripRenderList_()" class="text-[11px] font-bold text-slate-400 hover:text-slate-600 mb-2"><i class="fa-solid fa-chevron-left mr-1"></i>一覧に戻る</button>
+            <div class="space-y-3">
+                <div>
+                    <p class="text-[11px] font-bold text-slate-400">${dateText}${timeText ? ' ・ ' + escapeHtml(timeText) : ''}</p>
+                    <h4 class="font-bold text-slate-800 text-base leading-snug mt-0.5">${escapeHtml(displayTitleFor(list))}</h4>
+                    ${groupsText ? `<p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(groupsText)}</p>` : ''}
+                    <p class="text-[11px] font-bold text-slate-500 mt-1"><i class="fa-solid fa-location-dot text-pink-400 mr-1"></i>${escapeHtml(loc)}${km !== null ? `<span class="text-slate-400 font-semibold"> ・ 最寄りから直線で約${Math.round(km)}km</span>` : ''}</p>
+                </div>
+                ${targetHtml}
+                <div>
+                    <p class="fld-label">ルート検索（${escapeHtml(origin)} から）</p>
+                    <div class="flex space-x-2">
+                        <a href="${gmapsDir}" target="_blank" class="flex-1 flex items-center justify-center space-x-1.5 bg-pink-50/70 text-pink-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-pink-100 transition"><i class="fa-solid fa-map-location-dot"></i><span>Googleマップで経路</span></a>
+                        <a href="${yahooDir}" target="_blank" class="flex-1 flex items-center justify-center space-x-1.5 bg-purple-50/70 text-purple-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-purple-100 transition"><i class="fa-solid fa-train-subway"></i><span>乗換案内で検索</span></a>
+                    </div>
+                </div>
+                <div id="trip-wx-slot"></div>
+                ${venueMemoSlotHtml(rep, new Set())}
+                <div class="rounded-2xl border border-slate-100 p-3 space-y-1.5">
+                    <p class="text-[10px] font-black text-slate-400"><i class="fa-solid fa-circle-exclamation mr-1"></i>出発前の確認</p>
+                    ${eticket ? '<p class="text-[11px] font-semibold text-slate-500"><i class="fa-solid fa-mobile-screen mr-1.5 text-slate-300"></i>電子チケットはスマホ表示：充電と通信に注意</p>' : ''}
+                    <p class="text-[11px] font-semibold text-slate-500"><i class="fa-solid fa-train-subway mr-1.5 text-slate-300"></i>帰りの最終便も、行きと同じルート検索で先に確認しておくと安心</p>
+                    <p class="text-[11px] font-semibold text-slate-500"><i class="fa-solid fa-ticket mr-1.5 text-slate-300"></i>チケット（購入画面・メール等）をすぐ出せるようにしておく</p>
+                </div>
+                <p class="text-[10px] text-slate-300 leading-relaxed px-1">このプランは端末の中だけで作られています。時刻・運賃はルート検索先で確認してください。</p>
+            </div>`;
+            hydrateVenueMemo_();
+            tripHydrateWx_(rep);
+        }
+
+        // プラン内の天気（予報が届く約2週間先まで）と持ち物アドバイス
+        function tripHydrateWx_(rep) {
+            const slot = document.getElementById('trip-wx-slot');
+            if (!slot) return;
+            const loc = effectiveLocation(rep);
+            const coords = loc ? venueCoords(loc) : null;
+            if (!coords) return;
+            const diff = dayjs(rep.date).startOf('day').diff(dayjs().startOf('day'), 'day');
+            if (diff < 0 || diff > 15) {
+                slot.innerHTML = '<p class="text-[10px] text-slate-300 px-1"><i class="fa-solid fa-cloud-sun mr-1"></i>天気は公演の約2週間前からここに出ます</p>';
+                return;
+            }
+            fetchWeather(coords.lat, coords.lon, rep.date).then(w => {
+                const s2 = document.getElementById('trip-wx-slot');
+                if (!s2 || !w) return;
+                const info = wxInfo(w.code);
+                const advice = wxAdviceFor_(w);
+                s2.innerHTML = `
+                <div class="bg-sky-50/70 rounded-2xl px-3 py-3">
+                    <p class="text-[10px] font-black text-sky-400"><i class="fa-solid fa-cloud-sun mr-1"></i>当日の天気（会場周辺）</p>
+                    <p class="text-[12px] font-bold text-slate-700 mt-1"><i class="${info.icon} mr-1"></i>${info.label} ${w.tmax}℃/${w.tmin}℃${w.pop !== null && w.pop !== undefined ? ` ・ 降水${w.pop}%` : ''}</p>
+                    ${advice.length ? `<p class="text-[11px] font-bold text-emerald-600 mt-1"><i class="fa-solid fa-bag-shopping mr-1"></i>持ち物：${advice.map(escapeHtml).join(' ／ ')}</p>` : ''}
+                </div>`;
+            });
         }
 
         // ==== サイトをSNSでシェア ====
