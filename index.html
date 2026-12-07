@@ -1942,6 +1942,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <button onclick="toggleMenu(); toggleSummary();" class="py-2.5 bg-gradient-to-r from-pink-50 to-purple-50 text-pink-600 font-bold rounded-2xl hover:from-pink-100 hover:to-purple-100 transition text-[11px] border border-pink-100 flex items-center justify-center">
                     <i class="fa-solid fa-chart-simple mr-1"></i> 推し活まとめ
                 </button>
+                <button onclick="toggleMenu(); openReportModal();" class="py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-[11px] border border-slate-100 flex items-center justify-center">
+                    <i class="fa-solid fa-file-lines mr-1"></i> 参戦レポート
+                </button>
                 <button onclick="shareSite()" class="py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-[11px] border border-slate-100 flex items-center justify-center">
                     <i class="fa-solid fa-share-nodes mr-1"></i> サイトをシェア
                 </button>
@@ -1957,7 +1960,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2047</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2057</div>
             </div>
         </div>
     </div>
@@ -2344,6 +2347,21 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </button>
                 <button onclick="shareSummary()" title="テキストでシェア" class="w-11 h-11 rounded-2xl bg-white/20 text-white flex items-center justify-center hover:bg-white/30 transition flex-shrink-0"><i class="fa-solid fa-share-nodes text-xs"></i></button>
             </div>
+            <button onclick="toggleSummary(); openReportModal();" class="w-full mt-2 py-2.5 bg-white/20 text-white font-bold rounded-2xl text-[11px] hover:bg-white/30 transition flex items-center justify-center space-x-1.5">
+                <i class="fa-solid fa-file-lines"></i><span>この期間でレポートを作る</span>
+            </button>
+            <p class="text-[10px] text-white/60 mt-1.5 text-center">レポートは今月の分を作れます（月次レポート）</p>
+        </div>
+    </div>
+
+    <!-- 参戦レポート（段階1：自分だけのレポート） -->
+    <div id="report-modal" class="ovl fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="toggleReportModal()">
+        <div class="dlg-card w-full max-w-sm p-5 max-h-[85vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="font-black text-lg text-slate-800"><i class="fa-solid fa-file-lines text-pink-500 mr-2"></i>参戦レポート</h3>
+                <button onclick="toggleReportModal()" class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+            </div>
+            <div id="report-body"></div>
         </div>
     </div>
 
@@ -14361,8 +14379,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 12月は年間サマリーを既定で開く（年末のふりかえり用）
         let summaryPeriod = (dayjs().month() === 11) ? 'year' : 'month';
 
-        function computeSummary(period, sourceEvents) {
-            const now = dayjs();
+        function computeSummary(period, sourceEvents, ym) {
+            // ym（'YYYY-MM'）指定時はその月を対象にする（参戦レポート用。未指定なら従来どおり今）
+            const now = ym ? dayjs(ym + '-01') : dayjs();
             const start = period === 'year' ? now.startOf('year') : now.startOf('month');
             const end = period === 'year' ? now.endOf('year') : now.endOf('month');
 
@@ -14802,6 +14821,464 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 URL.revokeObjectURL(url);
                 alert('画像を保存したよ。SNSアプリから画像を選んで投稿してね。');
             }, 'image/png');
+        }
+
+        // ==== ③ 参戦レポート（段階1：自分だけのレポート） ====
+        // 設計：~/workspace/oshi-cal-specs/sansen-report-app.md
+        // ・文章は端末側テンプレ生成（computeSummary と同じ母集団・集計なので数字が一致する）
+        // ・保存先は Firestore の reports コレクション（自分だけ＝visibility:'private' 固定。公開は段階2）
+        // ・作成・保存には Google ログイン必須（匿名は端末変更で所有権を失うため）
+        // ・Firestore ルール未適用の間は読み書きが失敗するが、アプリ本体は壊れないよう全て try/catch で隔離
+        let reportYm_ = dayjs().format('YYYY-MM');
+        let reportDraft_ = null;      // 編集中の下書き（未保存でも保持）
+        let reportList_ = [];         // 自分の保存済みレポート
+        let reportListLoaded_ = false;
+        let reportAuthorName_ = '';   // 表示名（users/{uid}.reportName → 無ければ Google の表示名）
+        const REPORT_WD_ = ['日', '月', '火', '水', '木', '金', '土'];
+
+        function reportLoggedIn_() {
+            return !!(currentUser && !currentUser.isAnonymous && db);
+        }
+
+        function reportTs_() {
+            try { return firebase.firestore.FieldValue.serverTimestamp(); }
+            catch (e) { return new Date(); }
+        }
+
+        function toggleReportModal() {
+            const modal = document.getElementById('report-modal');
+            if (!modal) return;
+            if (modal.classList.contains('hidden')) openReportModal();
+            else modal.classList.add('hidden');
+        }
+
+        async function openReportModal() {
+            const modal = document.getElementById('report-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            renderReportModal_();
+            if (reportLoggedIn_()) {
+                if (!reportListLoaded_) { loadReportList_(); loadReportAuthorName_(); }
+            }
+        }
+
+        async function loadReportAuthorName_() {
+            try {
+                const doc = await db.collection('users').doc(currentUser.uid).get();
+                reportAuthorName_ = (doc.exists && doc.data().reportName) || currentUser.displayName || '';
+            } catch (e) {
+                reportAuthorName_ = currentUser.displayName || '';
+            }
+            if (reportDraft_ && !reportDraft_.authorName) { reportDraft_.authorName = reportAuthorName_; renderReportModal_(); }
+        }
+
+        async function loadReportList_() {
+            if (!reportLoggedIn_()) return;
+            try {
+                const snap = await db.collection('reports').where('ownerUid', '==', currentUser.uid).get();
+                reportList_ = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+                reportList_.sort((a, b) => String((b.period && b.period.ym) || '').localeCompare(String((a.period && a.period.ym) || '')));
+                reportListLoaded_ = true;
+            } catch (e) {
+                console.log('レポート一覧の読み込みに失敗:', e);
+                reportList_ = [];
+                reportListLoaded_ = true;
+                setReportStatus_('保存済みレポートを読み込めませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。');
+            }
+            renderReportModal_();
+        }
+
+        function setReportStatus_(text) {
+            const el = document.getElementById('report-status');
+            if (el) el.textContent = text || '';
+        }
+
+        function reportShiftMonth_(dir) {
+            if (reportDraft_ && !confirm('編集中の下書きは破棄されます。月を切り替えますか？')) return;
+            const next = dayjs(reportYm_ + '-01').add(dir, 'month');
+            if (next.isAfter(dayjs().startOf('month'))) return;
+            reportYm_ = next.format('YYYY-MM');
+            reportDraft_ = null;
+            renderReportModal_();
+        }
+
+        // 対象月のデータ（過去月のお気に入り）を、まとめ専用ローダーと同じ流儀でそろえる
+        async function reportEnsureMonth_(ym) {
+            if (fullDataLoaded || pastMonthsLoaded_.has(ym) || summaryMonthsDone_.has(ym)) return;
+            setReportStatus_('その月の予定を確認中…');
+            try {
+                const monthEvents = await fetchPastMonthEvents_(ym);
+                monthEvents.forEach(e => {
+                    if (favorites.has(e.id) && !summaryFavSeen_.has(e.id)) {
+                        summaryFavSeen_.add(e.id);
+                        summaryFavEvents_.push(e);
+                    }
+                });
+                summaryMonthsDone_.add(ym);
+            } catch (e) { console.log('Report month load failed:', e); }
+            setReportStatus_('');
+        }
+
+        // 公演ごとの行（highlights）。本数の数え方（favGroupKey で1本にまとめる）は computeSummary と同じ
+        function buildReportHighlights_(ym) {
+            const start = dayjs(ym + '-01').startOf('month');
+            const end = dayjs(ym + '-01').endOf('month');
+            const targets = summarySourceEvents_().filter(e => {
+                if (!favorites.has(e.id)) return false;
+                const d = dayjs(e.date);
+                return d.isValid() && !d.isBefore(start) && !d.isAfter(end);
+            }).slice().sort((a, b) => String(a.date + ' ' + (a.time || '')).localeCompare(String(b.date + ' ' + (b.time || ''))));
+            const byKey = new Map();
+            targets.forEach(e => {
+                const key = e.group ? favGroupKey(e) : 'solo__' + e.id;
+                if (!byKey.has(key)) byKey.set(key, []);
+                byKey.get(key).push(e);
+            });
+            const highlights = [];
+            byKey.forEach(list => {
+                const rep = list[0];
+                const cheki = list.reduce((sum, e) => sum + (Number((attendLogs[e.id] || {}).cheki) || 0), 0);
+                const groupNames = [...new Set(list.map(e => e.group).filter(Boolean))];
+                highlights.push({
+                    eventId: rep.id,
+                    date: rep.date,
+                    title: rep.title,
+                    group: groupNames.join('、'),
+                    venue: effectiveLocation(rep) || '',
+                    cheki: cheki > 0 ? cheki : null,
+                    include: true
+                });
+            });
+            return highlights;
+        }
+
+        // 節目（本人の過去データとの比較で機械的に出せるものだけ。最大3つ、決定的な順序）
+        function buildReportMilestones_(draft) {
+            const start = dayjs(draft.ym + '-01').startOf('month');
+            const beforeVenues = new Set(), beforeGroups = new Set();
+            summarySourceEvents_().forEach(e => {
+                if (!favorites.has(e.id)) return;
+                const d = dayjs(e.date);
+                if (!d.isValid() || !d.isBefore(start)) return;
+                const v = effectiveLocation(e);
+                if (v) beforeVenues.add(v);
+                if (e.group) beforeGroups.add(e.group);
+            });
+            const out = [];
+            const seenV = new Set(), seenG = new Set();
+            draft.highlights.filter(h => h.include).forEach(h => {
+                if (h.venue && !beforeVenues.has(h.venue) && !seenV.has(h.venue)) {
+                    seenV.add(h.venue);
+                    out.push(`${h.venue} は初めて行った会場`);
+                }
+                String(h.group || '').split('、').filter(Boolean).forEach(g => {
+                    if (!beforeGroups.has(g) && !seenG.has(g)) {
+                        seenG.add(g);
+                        out.push(`${g} は初めて観たグループ`);
+                    }
+                });
+            });
+            const withCheki = draft.highlights.filter(h => h.include && h.cheki);
+            if (withCheki.length) {
+                const top = withCheki.reduce((a, b) => (b.cheki > a.cheki ? b : a));
+                out.push(`一番チェキが多かったのは ${dayjs(top.date).format('D')}日の${top.title}（${top.cheki}枚）`);
+            }
+            const s = draft.stats;
+            if (s.topGroups && s.topGroups.length && s.topGroups[0][1] >= 2) {
+                out.push(`一番通ったのは ${s.topGroups[0][0]}（${s.topGroups[0][1]}本）`);
+            }
+            return out.slice(0, 3);
+        }
+
+        // テンプレ本文の組み立て（同じ材料からは必ず同じ文になる）
+        function buildReportBody_(draft) {
+            const m = dayjs(draft.ym + '-01');
+            const s = draft.stats;
+            const inc = draft.highlights.filter(h => h.include);
+            const lines = [];
+            let intro = `${m.format('M')}月は${s.liveCount}本のライブに行った。観たグループは${s.groupCount}組`;
+            if (s.topGroups && s.topGroups.length && s.topGroups[0][1] >= 2) intro += `で、一番多かったのは${s.topGroups[0][0]}の${s.topGroups[0][1]}本`;
+            intro += '。';
+            if (draft.showCheki && s.totalCheki > 0) intro += `チェキは合計${s.totalCheki}枚。`;
+            if (draft.showSpend && s.totalSpend > 0) intro += `使った金額は合計${Number(s.totalSpend).toLocaleString()}円。`;
+            lines.push(intro);
+            if (inc.length) {
+                lines.push('', '■ 行ったライブ');
+                inc.forEach(h => {
+                    const d = dayjs(h.date);
+                    let row = `${d.format('D')}日（${REPORT_WD_[d.day()]}） ${h.title}`;
+                    if (h.venue) row += ` @ ${h.venue}`;
+                    if (draft.showCheki && h.cheki) row += `（チェキ${h.cheki}枚）`;
+                    lines.push(row);
+                });
+            }
+            const milestones = buildReportMilestones_(draft);
+            if (milestones.length) {
+                lines.push('', '■ 節目');
+                milestones.forEach(t => lines.push('・' + t));
+            }
+            // 締めは、予定データから言える場合だけ出す
+            if (s.topGroups && s.topGroups.length) {
+                const topGroup = s.topGroups[0][0];
+                const nextStart = m.clone().add(1, 'month').startOf('month');
+                const nextEnd = m.clone().add(1, 'month').endOf('month');
+                const nextKeys = new Set();
+                events.forEach(e => {
+                    if (e.group !== topGroup || !favorites.has(e.id)) return;
+                    const d = dayjs(e.date);
+                    if (d.isValid() && !d.isBefore(nextStart) && !d.isAfter(nextEnd)) nextKeys.add(favGroupKey(e));
+                });
+                if (nextKeys.size) lines.push('', `来月も${topGroup}のライブが${nextKeys.size}本入っている。`);
+            }
+            return lines.join('\n');
+        }
+
+        async function createReportDraft_() {
+            await reportEnsureMonth_(reportYm_);
+            const s = computeSummary('month', summarySourceEvents_(), reportYm_);
+            if (!s.liveCount) {
+                setReportStatus_('この月のお気に入り（参戦記録）がまだありません');
+                return;
+            }
+            reportDraft_ = {
+                reportId: null,
+                ym: reportYm_,
+                title: dayjs(reportYm_ + '-01').format('YYYY年M月') + 'の参戦レポート',
+                authorName: reportAuthorName_ || (currentUser ? (currentUser.displayName || '') : ''),
+                showSpend: false,
+                showCheki: true,
+                stats: s,
+                highlights: buildReportHighlights_(reportYm_),
+                bodyText: '',
+                bodyEdited: false
+            };
+            reportDraft_.bodyText = buildReportBody_(reportDraft_);
+            renderReportModal_();
+        }
+
+        function openSavedReport_(id) {
+            const item = reportList_.find(r => r.id === id);
+            if (!item) return;
+            const ym = (item.period && item.period.ym) || reportYm_;
+            reportYm_ = ym;
+            reportDraft_ = {
+                reportId: item.id,
+                ym,
+                title: item.title || '',
+                authorName: item.authorName || reportAuthorName_ || '',
+                showSpend: !!item.showSpend,
+                showCheki: item.showCheki !== false,
+                stats: {
+                    liveCount: (item.stats && item.stats.liveCount) || 0,
+                    groupCount: (item.stats && item.stats.groupCount) || 0,
+                    totalCheki: (item.stats && item.stats.totalCheki) || 0,
+                    totalSpend: (item.stats && item.stats.spend) || 0,
+                    topGroups: ((item.stats && item.stats.topGroups) || []).map(g => [g.name, g.count]),
+                    topVenues: ((item.stats && item.stats.topVenues) || []).map(v => [v.name, v.count])
+                },
+                highlights: (item.highlights || []).map(h => Object.assign({}, h, { include: true })),
+                bodyText: item.bodyText || '',
+                bodyEdited: true
+            };
+            renderReportModal_();
+        }
+
+        function reportToggleHighlight_(idx, checked) {
+            if (reportDraft_) reportDraft_.highlights[idx].include = !!checked;
+        }
+
+        function reportReadEditor_() {
+            if (!reportDraft_) return;
+            const t = document.getElementById('report-title');
+            const b = document.getElementById('report-body-text');
+            const a = document.getElementById('report-author-name');
+            const sp = document.getElementById('report-show-spend');
+            const ch = document.getElementById('report-show-cheki');
+            if (t) reportDraft_.title = t.value;
+            if (b) reportDraft_.bodyText = b.value;
+            if (a) reportDraft_.authorName = a.value.trim();
+            if (sp) reportDraft_.showSpend = sp.checked;
+            if (ch) reportDraft_.showCheki = ch.checked;
+        }
+
+        function regenerateReportBody_() {
+            if (!reportDraft_) return;
+            reportReadEditor_();
+            if (reportDraft_.bodyEdited && !confirm('本文を材料から作り直します。手で編集した内容は消えますが、よいですか？')) return;
+            reportDraft_.bodyText = buildReportBody_(reportDraft_);
+            reportDraft_.bodyEdited = false;
+            renderReportModal_();
+            setReportStatus_('本文を作り直しました');
+        }
+
+        async function saveReportDraft_() {
+            if (!reportDraft_) return;
+            if (!reportLoggedIn_()) { setReportStatus_('保存にはGoogleログインが必要です'); return; }
+            reportReadEditor_();
+            const d = reportDraft_;
+            const s = d.stats;
+            const data = {
+                ownerUid: currentUser.uid,
+                authorName: d.authorName || '',
+                period: { type: 'month', ym: d.ym },
+                title: d.title || (dayjs(d.ym + '-01').format('YYYY年M月') + 'の参戦レポート'),
+                bodyText: d.bodyText || '',
+                stats: {
+                    liveCount: s.liveCount,
+                    groupCount: s.groupCount,
+                    totalCheki: s.totalCheki,
+                    spend: d.showSpend ? (s.totalSpend || 0) : null,
+                    topGroups: (s.topGroups || []).map(([name, count]) => ({ name, count })),
+                    topVenues: (s.topVenues || []).map(([name, count]) => ({ name, count }))
+                },
+                highlights: d.highlights.filter(h => h.include).map(h => ({
+                    eventId: h.eventId, date: h.date, title: h.title, group: h.group, venue: h.venue,
+                    cheki: d.showCheki ? (h.cheki || null) : null
+                })),
+                photos: [],
+                visibility: 'private',
+                showSpend: !!d.showSpend,
+                showCheki: !!d.showCheki,
+                updatedAt: reportTs_()
+            };
+            // 同じ月の保存済みがあれば、それを更新する（重複を作らない）
+            let targetId = d.reportId;
+            if (!targetId) {
+                const same = reportList_.find(r => r.period && r.period.ym === d.ym);
+                if (same) targetId = same.id;
+            }
+            setReportStatus_('保存中…');
+            try {
+                if (targetId) {
+                    await db.collection('reports').doc(targetId).update(data);
+                } else {
+                    data.createdAt = reportTs_();
+                    const ref = await db.collection('reports').add(data);
+                    targetId = ref.id;
+                }
+                d.reportId = targetId;
+                if (d.authorName) {
+                    reportAuthorName_ = d.authorName;
+                    db.collection('users').doc(currentUser.uid).set({ reportName: d.authorName }, { merge: true }).catch(e => console.log('表示名の保存に失敗:', e));
+                }
+                setReportStatus_('保存しました');
+                reportListLoaded_ = false;
+                await loadReportList_();
+                setReportStatus_('保存しました');
+            } catch (e) {
+                console.log('レポートの保存に失敗:', e);
+                setReportStatus_('保存できませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。');
+            }
+        }
+
+        async function deleteReport_(id) {
+            if (!id || !reportLoggedIn_()) return;
+            if (!confirm('このレポートを削除しますか？')) return;
+            try {
+                await db.collection('reports').doc(id).delete();
+                if (reportDraft_ && reportDraft_.reportId === id) reportDraft_ = null;
+                reportList_ = reportList_.filter(r => r.id !== id);
+                renderReportModal_();
+                setReportStatus_('削除しました');
+            } catch (e) {
+                console.log('レポートの削除に失敗:', e);
+                setReportStatus_('削除できませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。');
+            }
+        }
+
+        function renderReportModal_() {
+            const container = document.getElementById('report-body');
+            if (!container) return;
+            if (!reportLoggedIn_()) {
+                container.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fa-solid fa-file-lines text-4xl text-slate-200 mb-3 block"></i>
+                        <p class="text-xs font-bold text-slate-600">レポートの作成・保存には<br>Googleログインが必要です</p>
+                        <p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">端末を変えても自分のレポートを残せるようにするためです</p>
+                        <button onclick="signInWithGoogle()" class="mt-4 px-5 py-2.5 bg-pink-500 text-white font-bold rounded-2xl text-xs">Googleでログイン</button>
+                    </div>
+                    <p id="report-status" class="text-center text-[11px] font-bold text-pink-500 mt-2"></p>
+                `;
+                return;
+            }
+            const m = dayjs(reportYm_ + '-01');
+            const isCurrentMonth = reportYm_ >= dayjs().format('YYYY-MM');
+            const d = reportDraft_;
+            let html = `
+                <div class="flex items-center justify-between mb-3">
+                    <button onclick="reportShiftMonth_(-1)" class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 flex items-center justify-center"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                    <p class="text-sm font-black text-slate-800">${m.format('YYYY年M月')}</p>
+                    <button onclick="reportShiftMonth_(1)" ${isCurrentMonth ? 'disabled' : ''} class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 flex items-center justify-center ${isCurrentMonth ? 'opacity-30' : ''}"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+                </div>
+            `;
+            if (!d) {
+                html += `
+                    <button onclick="createReportDraft_()" class="w-full py-3 bg-pink-500 text-white font-bold rounded-2xl text-xs">この月の下書きを作る</button>
+                    <p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed px-1">お気に入り（参戦記録）から、その月のレポートの下書きを自動で作ります。数字は推し活まとめと同じ集計です。</p>
+                `;
+            } else {
+                const hlRows = d.highlights.map((h, i) => {
+                    const dt = dayjs(h.date);
+                    return `
+                    <label class="flex items-start space-x-2 bg-slate-50 rounded-xl px-2.5 py-2 cursor-pointer">
+                        <input type="checkbox" ${h.include ? 'checked' : ''} onchange="reportToggleHighlight_(${i}, this.checked)" class="mt-0.5 accent-pink-500">
+                        <span class="text-[11px] leading-snug text-slate-600"><span class="font-bold text-slate-700">${dt.format('D')}日（${REPORT_WD_[dt.day()]}）</span> ${escapeHtml(h.title)}${h.venue ? `<span class="text-slate-400"> @ ${escapeHtml(h.venue)}</span>` : ''}${h.cheki ? `<span class="text-sky-500 font-bold"> チェキ${h.cheki}枚</span>` : ''}</span>
+                    </label>`;
+                }).join('');
+                html += `
+                    <div class="space-y-2.5">
+                        <div>
+                            <p class="fld-label">タイトル</p>
+                            <input id="report-title" type="text" class="fld" value="${escapeHtml(d.title)}">
+                        </div>
+                        <div>
+                            <p class="fld-label">表示名（公開時に出る名前）</p>
+                            <input id="report-author-name" type="text" class="fld" value="${escapeHtml(d.authorName || '')}" placeholder="名前">
+                        </div>
+                        <div class="flex space-x-4 px-1">
+                            <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-cheki" type="checkbox" ${d.showCheki ? 'checked' : ''} class="accent-pink-500"><span>チェキ枚数を出す</span></label>
+                            <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-spend" type="checkbox" ${d.showSpend ? 'checked' : ''} class="accent-pink-500"><span>金額を出す</span></label>
+                        </div>
+                        <div>
+                            <p class="fld-label">行ったライブ（載せない公演はチェックを外す）</p>
+                            <div class="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">${hlRows}</div>
+                        </div>
+                        <div>
+                            <p class="fld-label">本文</p>
+                            <textarea id="report-body-text" rows="11" class="fld" oninput="if (reportDraft_) reportDraft_.bodyEdited = true;">${escapeHtml(d.bodyText)}</textarea>
+                            <p class="text-[10px] text-slate-400 mt-1 leading-relaxed">行の選択とトグルは「本文を作り直す」で本文に反映されます。本文はそのまま手で編集もできます。</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="regenerateReportBody_()" class="flex-1 py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl text-[11px] border border-slate-100">本文を作り直す</button>
+                            <button onclick="saveReportDraft_()" class="flex-1 py-2.5 bg-pink-500 text-white font-bold rounded-2xl text-[11px]">保存する</button>
+                        </div>
+                        ${d.reportId ? `<button onclick="deleteReport_('${d.reportId}')" class="w-full py-1.5 text-red-400 font-bold hover:text-red-500 transition text-[10px]">このレポートを削除する</button>` : ''}
+                        <p class="text-[10px] text-slate-400 leading-relaxed px-1">いまは「自分だけ」のレポートです（公開機能は次の段階で追加されます）。</p>
+                    </div>
+                `;
+            }
+            // 保存済み一覧
+            const items = reportList_.map(r => {
+                const ym = (r.period && r.period.ym) || '';
+                const mm = ym ? dayjs(ym + '-01') : null;
+                return `
+                <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-3 py-2.5">
+                    <button onclick="openSavedReport_('${r.id}')" class="flex-1 text-left min-w-0">
+                        <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(r.title || '（無題）')}</p>
+                        <p class="text-[10px] text-slate-400">${mm ? mm.format('YYYY年M月') : ''} ・ 参戦${(r.stats && r.stats.liveCount) || 0}本</p>
+                    </button>
+                    <button onclick="deleteReport_('${r.id}')" class="w-8 h-8 rounded-full text-slate-300 hover:text-red-400 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                </div>`;
+            }).join('');
+            html += `
+                <div class="mt-5">
+                    <p class="fld-label">保存済みのレポート</p>
+                    ${reportListLoaded_ ? (items ? '' : '<p class="text-[11px] text-slate-400 px-1">まだ保存したレポートはありません</p>') : '<p class="text-[11px] text-slate-400 px-1">読み込み中…</p>'}
+                    <div class="space-y-1.5 mt-1">${items}</div>
+                </div>
+                <p id="report-status" class="text-center text-[11px] font-bold text-pink-500 mt-3"></p>
+            `;
+            container.innerHTML = html;
         }
 
         // ==== サイトをSNSでシェア ====
