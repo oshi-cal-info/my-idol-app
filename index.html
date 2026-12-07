@@ -1963,7 +1963,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2203</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2233</div>
             </div>
         </div>
     </div>
@@ -2357,7 +2357,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         </div>
     </div>
 
-    <!-- 参戦レポート（段階1：自分だけのレポート） -->
+    <!-- 参戦レポート（段階1：自分のレポート／段階2：公開機能） -->
     <div id="report-modal" class="ovl fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="toggleReportModal()">
         <div class="dlg-card w-full max-w-sm p-5 max-h-[85vh] overflow-y-auto" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center mb-3">
@@ -14862,10 +14862,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }, 'image/png');
         }
 
-        // ==== ③ 参戦レポート（段階1：自分だけのレポート） ====
+        // ==== ③ 参戦レポート（段階1：自分のレポート／段階2：公開機能） ====
         // 設計：~/workspace/oshi-cal-specs/sansen-report-app.md
         // ・文章は端末側テンプレ生成（computeSummary と同じ母集団・集計なので数字が一致する）
-        // ・保存先は Firestore の reports コレクション（自分だけ＝visibility:'private' 固定。公開は段階2）
+        // ・保存先は Firestore の reports コレクション。初期値は自分だけ（visibility:'private'）
+        // ・公開は本人が切り替える（Google ログイン必須。初回だけ注意文を出す）
+        // ・公開ドキュメントには私的メモ（personalMemos）を一切入れない。金額は本人がオンにしたときだけ stats.spend に入る
         // ・作成・保存には Google ログイン必須（匿名は端末変更で所有権を失うため）
         // ・Firestore ルール未適用の間は読み書きが失敗するが、アプリ本体は壊れないよう全て try/catch で隔離
         let reportYm_ = dayjs().format('YYYY-MM');
@@ -14874,6 +14876,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let reportListLoaded_ = false;
         let reportAuthorName_ = '';   // 表示名（users/{uid}.reportName → 無ければ Google の表示名）
         const REPORT_WD_ = ['日', '月', '火', '水', '木', '金', '土'];
+        // 段階2：公開機能の状態
+        let reportTab_ = 'mine';      // 'mine'（自分のレポート）| 'all'（みんなのレポート）
+        let publicReports_ = [];      // 公開レポート（新しい順）
+        let publicLoaded_ = false;
+        let publicLoading_ = false;
+        let publicShowCount_ = 10;    // みんなのレポートの表示件数（もっと見るで +10）
+        let reportViewId_ = null;     // みんなのレポート詳細を開いているときのレポート id
+        const REPORT_ADMIN_UID_ = 'hoskqp4CW3N3dZ1ghsG8wDlrQYD3'; // 管理者（岩崎）の uid。Firestore ルール側の isAdmin と対で使う
+        const REPORT_PUB_NOTICE_KEY_ = 'oshi_report_pub_noticed'; // 公開時の注意文を出したか（端末ごと）
+        const REPORT_PUB_NOTICE_ = '公開すると、他のユーザーもこのレポートを見られます。メンバーの写真や、他の人が写っている写真は、所属事務所やイベントのルールを確認してから載せてください。写真の公開は、載せた本人の責任になります。個人が特定できる情報（住所・学校・勤務先など）は載せないでください。';
+
+        function reportIsAdmin_() {
+            return !!(currentUser && currentUser.uid === REPORT_ADMIN_UID_);
+        }
 
         function reportLoggedIn_() {
             return !!(currentUser && !currentUser.isAnonymous && db);
@@ -14896,9 +14912,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!modal) return;
             modal.classList.remove('hidden');
             renderReportModal_();
-            if (reportLoggedIn_()) {
+            if (reportTab_ === 'all') {
+                if (!publicLoaded_ && !publicLoading_) loadPublicReports_();
+            } else if (reportLoggedIn_()) {
                 if (!reportListLoaded_) { loadReportList_(); loadReportAuthorName_(); }
             }
+        }
+
+        function setReportTab_(tab) {
+            if (reportTab_ === tab) return;
+            reportTab_ = tab;
+            reportViewId_ = null;
+            renderReportModal_();
+            if (tab === 'all' && !publicLoaded_ && !publicLoading_) loadPublicReports_();
         }
 
         async function loadReportAuthorName_() {
@@ -14925,6 +14951,103 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 setReportStatus_('保存済みレポートを読み込めませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。');
             }
             renderReportModal_();
+        }
+
+        // レポートの並び替え用に、Firestore の Timestamp / Date / 文字列を ms にそろえる
+        function reportTimeMs_(r) {
+            const t = (r && (r.updatedAt || r.createdAt)) || null;
+            if (!t) return 0;
+            if (typeof t.toMillis === 'function') return t.toMillis();
+            if (t instanceof Date) return t.getTime();
+            if (typeof t.seconds === 'number') return t.seconds * 1000;
+            const n = new Date(t).getTime();
+            return isFinite(n) ? n : 0;
+        }
+
+        // みんなのレポート（公開分）を読む。visibility+orderBy の複合インデックスを
+        // コンソールで作らなくて済むよう、公開分だけを取得して端末側で新しい順に並べる。
+        // 一覧では写真（サブコレクション）を読まない。詳細も取得済みの本文で描く。
+        async function loadPublicReports_() {
+            if (!db || publicLoading_) return;
+            publicLoading_ = true;
+            let failed = false;
+            try {
+                const snap = await db.collection('reports').where('visibility', '==', 'public').limit(100).get();
+                publicReports_ = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+                publicReports_.sort((a, b) => reportTimeMs_(b) - reportTimeMs_(a));
+            } catch (e) {
+                console.log('公開レポートの読み込みに失敗:', e);
+                failed = true;
+            }
+            publicLoaded_ = true;
+            publicLoading_ = false;
+            if (reportTab_ === 'all') {
+                renderReportModal_();
+                if (failed) setReportStatus_('公開レポートを読み込めませんでした。通信状態を確認してください。');
+            }
+        }
+
+        function publicShowMore_() {
+            publicShowCount_ += 10;
+            renderReportModal_();
+        }
+
+        function openPublicReport_(id) {
+            reportViewId_ = id;
+            renderReportModal_();
+        }
+
+        function reportBackToPublic_() {
+            reportViewId_ = null;
+            renderReportModal_();
+        }
+
+        // 報告は既存の「不具合報告・要望」導線にレポートIDを添えて開く（新しい仕組みは作らない）
+        function reportReportContent_(id) {
+            const item = publicReports_.find(r => r.id === id);
+            const ta = document.getElementById('feedback-text');
+            if (ta) ta.value = '参戦レポートの報告です。\nレポートID: ' + id + '\nタイトル: ' + ((item && item.title) || '') + '\n内容: ';
+            openFeedback();
+        }
+
+        // 管理者削除（ルール側 isAdmin のときだけ実際に消える。ボタンは管理者のときだけ出す）
+        async function adminDeleteReport_(id) {
+            if (!reportIsAdmin_() || !db) return;
+            if (!confirm('管理者として、この公開レポートを削除しますか？')) return;
+            try {
+                await db.collection('reports').doc(id).delete();
+                publicReports_ = publicReports_.filter(r => r.id !== id);
+                reportList_ = reportList_.filter(r => r.id !== id);
+                if (reportDraft_ && reportDraft_.reportId === id) reportDraft_ = null;
+                reportViewId_ = null;
+                renderReportModal_();
+                setReportStatus_('削除しました');
+            } catch (e) {
+                console.log('管理者削除に失敗:', e);
+                setReportStatus_('削除できませんでした');
+            }
+        }
+
+        // 詳細から自分の公開レポートを取り下げる（visibility を private に戻して即時反映）
+        async function unpublishReport_(id) {
+            if (!db || !currentUser) return;
+            const item = publicReports_.find(r => r.id === id);
+            if (!item || item.ownerUid !== currentUser.uid) return;
+            if (!confirm('このレポートを自分だけに戻しますか？')) return;
+            try {
+                await db.collection('reports').doc(id).update({ visibility: 'private', updatedAt: reportTs_() });
+                item.visibility = 'private';
+                publicReports_ = publicReports_.filter(r => r.id !== id);
+                const mine = reportList_.find(r => r.id === id);
+                if (mine) mine.visibility = 'private';
+                if (reportDraft_ && reportDraft_.reportId === id) reportDraft_.visibility = 'private';
+                reportViewId_ = null;
+                renderReportModal_();
+                setReportStatus_('自分だけに戻しました');
+            } catch (e) {
+                console.log('取り下げに失敗:', e);
+                setReportStatus_('取り下げできませんでした');
+            }
         }
 
         function setReportStatus_(text) {
@@ -15089,7 +15212,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 stats: s,
                 highlights: buildReportHighlights_(reportYm_),
                 bodyText: '',
-                bodyEdited: false
+                bodyEdited: false,
+                visibility: 'private',
+                photos: []
             };
             reportDraft_.bodyText = buildReportBody_(reportDraft_);
             renderReportModal_();
@@ -15117,7 +15242,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 },
                 highlights: (item.highlights || []).map(h => Object.assign({}, h, { include: true })),
                 bodyText: item.bodyText || '',
-                bodyEdited: true
+                bodyEdited: true,
+                visibility: item.visibility === 'public' ? 'public' : 'private',
+                photos: item.photos || []
             };
             renderReportModal_();
         }
@@ -15174,8 +15301,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     eventId: h.eventId, date: h.date, title: h.title, group: h.group, venue: h.venue,
                     cheki: d.showCheki ? (h.cheki || null) : null
                 })),
-                photos: [],
-                visibility: 'private',
+                photos: d.photos || [],
+                visibility: d.visibility === 'public' ? 'public' : 'private',
                 showSpend: !!d.showSpend,
                 showCheki: !!d.showCheki,
                 updatedAt: reportTs_()
@@ -15196,6 +15323,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     targetId = ref.id;
                 }
                 d.reportId = targetId;
+                if (data.visibility === 'public') publicLoaded_ = false; // 次にみんなのレポートを開いたら最新を取り直す
                 if (d.authorName) {
                     reportAuthorName_ = d.authorName;
                     db.collection('users').doc(currentUser.uid).set({ reportName: d.authorName }, { merge: true }).catch(e => console.log('表示名の保存に失敗:', e));
@@ -15208,6 +15336,32 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 console.log('レポートの保存に失敗:', e);
                 setReportStatus_('保存できませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。');
             }
+        }
+
+        // 公開／取り下げの切り替え。公開には Google ログイン必須（reportLoggedIn_ が匿名を除く）。
+        // 初めて公開するときだけ注意文を出す（2回目以降は端末のフラグで出さない）。
+        // 切り替えはその場で保存まで行い、即時反映する。
+        async function toggleReportPublish_() {
+            if (!reportDraft_) return;
+            if (!reportLoggedIn_()) { setReportStatus_('公開にはGoogleログインが必要です'); return; }
+            reportReadEditor_();
+            const d = reportDraft_;
+            if (d.visibility === 'public') {
+                d.visibility = 'private';
+                await saveReportDraft_();
+                setReportStatus_('自分だけに戻しました');
+                return;
+            }
+            if (!d.authorName) { setReportStatus_('公開する前に「表示名」を入れてください'); return; }
+            let noticed = false;
+            try { noticed = localStorage.getItem(REPORT_PUB_NOTICE_KEY_) === '1'; } catch (e) {}
+            if (!noticed) {
+                if (!confirm(REPORT_PUB_NOTICE_ + '\n\nこの内容で公開しますか？')) return;
+                try { localStorage.setItem(REPORT_PUB_NOTICE_KEY_, '1'); } catch (e) {}
+            }
+            d.visibility = 'public';
+            await saveReportDraft_();
+            setReportStatus_('公開しました。「みんなのレポート」で見られます');
         }
 
         async function deleteReport_(id) {
@@ -15262,11 +15416,80 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             await shareReportText_(item.title || '', item.bodyText || '');
         }
 
+        // みんなのレポート（公開分）の一覧カード＋詳細。本文は取得済みのドキュメントから描き、
+        // 写真（サブコレクション）は段階3までは存在しないので読まない。
+        function renderPublicReportsHtml_() {
+            if (reportViewId_) {
+                const item = publicReports_.find(r => r.id === reportViewId_);
+                if (item) return renderPublicDetailHtml_(item);
+                reportViewId_ = null;
+            }
+            if (!publicLoaded_) return '<p class="text-[11px] text-slate-400 px-1 py-4 text-center">読み込み中…</p>';
+            if (!publicReports_.length) return '<p class="text-[11px] text-slate-400 px-1 py-4 text-center">まだ公開されたレポートはありません</p>';
+            const cards = publicReports_.slice(0, publicShowCount_).map(r => {
+                const ym = (r.period && r.period.ym) || '';
+                const mm = ym ? dayjs(ym + '-01') : null;
+                const st = r.stats || {};
+                const meta = [];
+                if (mm) meta.push(mm.format('YYYY年M月'));
+                meta.push(`参戦${st.liveCount || 0}本`);
+                meta.push(`${st.groupCount || 0}組`);
+                if (r.showCheki !== false && st.totalCheki > 0) meta.push(`チェキ${st.totalCheki}枚`);
+                return `
+                <button onclick="openPublicReport_('${r.id}')" class="w-full text-left bg-slate-50 rounded-2xl px-3 py-2.5">
+                    <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(r.title || '（無題）')}</p>
+                    <p class="text-[10px] text-slate-400 truncate">${r.authorName ? escapeHtml(r.authorName) + ' ・ ' : ''}${meta.join(' ・ ')}</p>
+                </button>`;
+            }).join('');
+            return `
+                <div class="space-y-1.5">${cards}</div>
+                ${publicReports_.length > publicShowCount_ ? `<button onclick="publicShowMore_()" class="w-full mt-2 py-2 text-[11px] font-bold text-slate-400 hover:text-slate-600">もっと見る（あと${publicReports_.length - publicShowCount_}件）</button>` : ''}
+            `;
+        }
+
+        function renderPublicDetailHtml_(item) {
+            const ym = (item.period && item.period.ym) || '';
+            const mm = ym ? dayjs(ym + '-01') : null;
+            const st = item.stats || {};
+            const nums = [`参戦${st.liveCount || 0}本`, `${st.groupCount || 0}組`];
+            if (item.showCheki !== false && st.totalCheki > 0) nums.push(`チェキ${st.totalCheki}枚`);
+            if (st.spend !== null && st.spend !== undefined) nums.push(`金額 ${Number(st.spend).toLocaleString()}円`);
+            const hlRows = (item.highlights || []).map(h => {
+                const dt = dayjs(h.date);
+                return `<div class="bg-slate-50 rounded-xl px-2.5 py-2"><span class="text-[11px] leading-snug text-slate-600"><span class="font-bold text-slate-700">${dt.isValid() ? dt.format('D') + '日（' + REPORT_WD_[dt.day()] + '）' : ''}</span> ${escapeHtml(h.title || '')}${h.venue ? `<span class="text-slate-400"> @ ${escapeHtml(h.venue)}</span>` : ''}${item.showCheki !== false && h.cheki ? `<span class="text-sky-500 font-bold"> チェキ${h.cheki}枚</span>` : ''}</span></div>`;
+            }).join('');
+            const isMine = !!(currentUser && item.ownerUid === currentUser.uid);
+            return `
+                <button onclick="reportBackToPublic_()" class="text-[11px] font-bold text-slate-400 hover:text-slate-600 mb-2"><i class="fa-solid fa-chevron-left mr-1"></i>一覧に戻る</button>
+                <p class="text-sm font-black text-slate-800 leading-snug">${escapeHtml(item.title || '（無題）')}</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">${item.authorName ? escapeHtml(item.authorName) + ' ・ ' : ''}${mm ? mm.format('YYYY年M月') : ''}</p>
+                <p class="text-[11px] font-bold text-slate-500 mt-2">${nums.join(' ・ ')}</p>
+                <div class="text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap bg-white border border-slate-100 rounded-2xl px-3 py-2.5 mt-2">${escapeHtml(item.bodyText || '')}</div>
+                ${hlRows ? `<p class="fld-label mt-3">行ったライブ</p><div class="space-y-1.5">${hlRows}</div>` : ''}
+                <div class="flex items-center justify-between mt-4">
+                    <button onclick="reportReportContent_('${item.id}')" class="text-[10px] font-bold text-slate-300 hover:text-slate-500">このレポートを報告する</button>
+                    ${isMine ? `<button onclick="unpublishReport_('${item.id}')" class="text-[10px] font-bold text-slate-400 hover:text-slate-600">自分だけに戻す</button>` : ''}
+                </div>
+                ${reportIsAdmin_() ? `<button onclick="adminDeleteReport_('${item.id}')" class="w-full mt-2 py-1.5 text-red-400 font-bold hover:text-red-500 transition text-[10px]">管理者として削除する</button>` : ''}
+            `;
+        }
+
         function renderReportModal_() {
             const container = document.getElementById('report-body');
             if (!container) return;
+            const tabsHtml = `
+                <div class="flex bg-slate-100 rounded-2xl p-1 mb-4">
+                    <button onclick="setReportTab_('mine')" class="flex-1 py-2 rounded-xl text-[11px] font-bold ${reportTab_ === 'mine' ? 'bg-white text-slate-700 shadow-sm' : 'text-slate-400'}">自分のレポート</button>
+                    <button onclick="setReportTab_('all')" class="flex-1 py-2 rounded-xl text-[11px] font-bold ${reportTab_ === 'all' ? 'bg-white text-slate-700 shadow-sm' : 'text-slate-400'}">みんなのレポート</button>
+                </div>`;
+            if (reportTab_ === 'all') {
+                container.innerHTML = tabsHtml + renderPublicReportsHtml_() + `
+                    <p id="report-status" class="text-center text-[11px] font-bold text-pink-500 mt-3"></p>
+                `;
+                return;
+            }
             if (!reportLoggedIn_()) {
-                container.innerHTML = `
+                container.innerHTML = tabsHtml + `
                     <div class="text-center py-8">
                         <i class="fa-solid fa-file-lines text-4xl text-slate-200 mb-3 block"></i>
                         <p class="text-xs font-bold text-slate-600">レポートの作成・保存には<br>Googleログインが必要です</p>
@@ -15280,7 +15503,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const m = dayjs(reportYm_ + '-01');
             const isCurrentMonth = reportYm_ >= dayjs().format('YYYY-MM');
             const d = reportDraft_;
-            let html = `
+            let html = tabsHtml + `
                 <div class="flex items-center justify-between mb-3">
                     <button onclick="reportShiftMonth_(-1)" class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 flex items-center justify-center"><i class="fa-solid fa-chevron-left text-xs"></i></button>
                     <p class="text-sm font-black text-slate-800">${m.format('YYYY年M月')}</p>
@@ -15329,8 +15552,17 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             <button onclick="shareReportDraft_()" class="py-2.5 px-3 bg-sky-600 text-white font-bold rounded-2xl text-[11px]"><i class="fa-solid fa-share-nodes mr-1"></i>シェア</button>
                             <button onclick="saveReportDraft_()" class="flex-1 py-2.5 bg-pink-500 text-white font-bold rounded-2xl text-[11px]">保存する</button>
                         </div>
+                        <div class="bg-slate-50 rounded-2xl px-3 py-2.5">
+                            ${d.visibility === 'public' ? `
+                                <p class="text-[11px] font-bold text-sky-600"><i class="fa-solid fa-globe mr-1"></i>公開中です（みんなのレポートに表示されています）</p>
+                                <button onclick="toggleReportPublish_()" class="mt-2 w-full py-2 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px]">自分だけに戻す</button>
+                            ` : `
+                                <p class="text-[11px] font-bold text-slate-500"><i class="fa-solid fa-lock mr-1"></i>いまは「自分だけ」のレポートです</p>
+                                <button onclick="toggleReportPublish_()" class="mt-2 w-full py-2 bg-sky-600 text-white font-bold rounded-xl text-[11px]">公開する</button>
+                                <p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">公開すると、他のユーザーが「みんなのレポート」で見られます。金額は「金額を出す」をオンにしたときだけ表示され、メモなどの個人的な内容は含まれません。</p>
+                            `}
+                        </div>
                         ${d.reportId ? `<button onclick="deleteReport_('${d.reportId}')" class="w-full py-1.5 text-red-400 font-bold hover:text-red-500 transition text-[10px]">このレポートを削除する</button>` : ''}
-                        <p class="text-[10px] text-slate-400 leading-relaxed px-1">いまは「自分だけ」のレポートです（公開機能は次の段階で追加されます）。</p>
                     </div>
                 `;
             }
@@ -15341,7 +15573,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 return `
                 <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-3 py-2.5">
                     <button onclick="openSavedReport_('${r.id}')" class="flex-1 text-left min-w-0">
-                        <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(r.title || '（無題）')}</p>
+                        <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(r.title || '（無題）')}${r.visibility === 'public' ? ' <span class="text-[9px] font-bold text-sky-500 align-middle">●公開中</span>' : ''}</p>
                         <p class="text-[10px] text-slate-400">${mm ? mm.format('YYYY年M月') : ''} ・ 参戦${(r.stats && r.stats.liveCount) || 0}本</p>
                     </button>
                     <button onclick="shareSavedReport_('${r.id}')" title="シェア" class="w-8 h-8 rounded-full text-slate-300 hover:text-slate-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-share-nodes text-xs"></i></button>
