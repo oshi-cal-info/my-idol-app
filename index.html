@@ -1957,7 +1957,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2004</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2028</div>
             </div>
         </div>
     </div>
@@ -13382,7 +13382,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         function venueMemoCardHtml_(m) {
             let rows = '';
-            if (m.drink) rows += `<div class="flex items-start space-x-2 bg-amber-50/70 text-amber-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-martini-glass mt-0.5"></i><span>ドリンク代 ${escapeHtml(m.drink)}${m.drinkNote ? `<span class="block text-[10px] font-medium text-amber-500 mt-0.5">${escapeHtml(m.drinkNote)}</span>` : ''}</span></div>`;
+            if (m.drink) rows += `<div class="flex items-start space-x-2 bg-amber-50/70 text-amber-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-martini-glass mt-0.5"></i><span>ドリンク代 ${escapeHtml(m.drink)}${m.drinkPay ? `<span class="block text-[10px] font-medium text-amber-500 mt-0.5">支払い：${m.drinkPay === 'cash' ? '現金のみ' : 'キャッシュレス可'}${m.drinkPayNote ? `（${escapeHtml(m.drinkPayNote)}）` : ''}</span>` : ''}${m.drinkNote ? `<span class="block text-[10px] font-medium text-amber-500 mt-0.5">${escapeHtml(m.drinkNote)}</span>` : ''}</span></div>`;
             (m.lockers || []).forEach(L => {
                 rows += `<div class="flex items-start space-x-2 bg-sky-50/70 text-sky-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-suitcase mt-0.5"></i><span>${escapeHtml(L.where)}：${escapeHtml(L.detail)}</span></div>`;
             });

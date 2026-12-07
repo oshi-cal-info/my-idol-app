@@ -5,7 +5,8 @@
   "duomusicexchange": {
    "name": "duo MUSIC EXCHANGE",
    "drink": "¥600",
-   "drinkNote": "公式FAQ：基本的には¥600（税込）、現金のみ",
+   "drinkNote": "公式FAQ：基本的には¥600（税込）",
+   "drinkPay": "cash",
    "lockers": [
     {
      "where": "会場外クローク（開場30分前〜・入場前に預ける）",
@@ -27,6 +28,8 @@
    "name": "Spotify O-EAST",
    "drink": "¥600",
    "drinkNote": "「ドリンク代別途」の公演が対象（公式FAQ）",
+   "drinkPay": "cashless",
+   "drinkPayNote": "カード・電子マネー・交通系IC可（D代徴収で使用可）",
    "lockers": [
     {
      "where": "会場内 ロッカールーム",
@@ -216,7 +219,9 @@
   "lovez": {
    "name": "Shibuya LOVEZ",
    "drink": "¥600",
-   "drinkNote": "「ドリンク代別途」の公演が対象。現金・交通系IC可（公式FAQ）",
+   "drinkNote": "「ドリンク代別途」の公演が対象（公式FAQ）",
+   "drinkPay": "cashless",
+   "drinkPayNote": "現金・交通系IC可",
    "lockers": [
     {
      "where": "会場内 2Fホワイエ・ガーデンスペース",
@@ -328,7 +333,9 @@
   "zeppshinjuku": {
    "name": "Zepp Shinjuku",
    "drink": "¥600",
-   "drinkNote": "「ドリンク代別途」の公演が対象。ドリンクコインと交換、支払いは交通系IC中心（公式FAQ）",
+   "drinkNote": "「ドリンク代別途」の公演が対象。ドリンクコインと交換（公式FAQ）",
+   "drinkPay": "cashless",
+   "drinkPayNote": "交通系IC中心",
    "lockers": [
     {
      "where": "会場内 B1F",
@@ -450,6 +457,8 @@
    "name": "BLAZE GOTANDA",
    "drink": "¥700",
    "drinkNote": "公式会場資料：入場時に1ドリンク代¥700を別途申し受ける（チケットに含まれる公演を除く）",
+   "drinkPay": "cashless",
+   "drinkPayNote": "現金またはQR決済（PayPay等）",
    "lockers": [
     {
      "where": "会場内",
@@ -514,6 +523,7 @@
    "name": "Shibuya Milkyway",
    "drink": "¥700",
    "drinkNote": "公式スケジュールの公演案内に「D代別 ¥700」の記載あり",
+   "drinkPay": "cash",
    "lockers": [
     {
      "detail": "コインロッカーあり（公式フロア案内図に記載）。個数・料金は公式に記載なし",
@@ -528,7 +538,8 @@
     "http://www.shibuyamilkyway.com/wp-milky/schedule/schedule/?nM=10&nY=2026",
     "http://www.shibuyamilkyway.com/file/shibuya_milkyway_floor.pdf",
     "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
-    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price",
+    "https://www.shibuyamilkyway.com/wp-milky/schedule/schedule/on/2026/11/"
    ],
    "checked": "2026-12"
   },
@@ -536,6 +547,8 @@
    "name": "SHIBUYA REX",
    "drink": "¥700",
    "drinkNote": "公式Xプロフィールにドリンク代¥700と記載（公式サイトの公演案内は+D表記のみ）",
+   "drinkPay": "cashless",
+   "drinkPayNote": "カード・IC・iD・各種QR決済可",
    "lockers": [
     {
      "detail": "コインロッカー ¥300（公式Xプロフィール）",
@@ -819,6 +832,7 @@
    "name": "四谷LOTUS",
    "drink": "¥700",
    "drinkNote": "公式サイトの公演・利用案内に「D別¥700」「ドリンクチャージ別途¥700/人」と明記",
+   "drinkPay": "cash",
    "lockers": [],
    "station": null,
    "sources": [
@@ -899,7 +913,8 @@
   "kanadeviahall": {
    "name": "Kanadevia Hall",
    "drink": "¥500",
-   "drinkNote": "公式FAQ：「ドリンク代別途」の公演は入場時に¥500を現金で支払い、ドリンクコインとホール内売店で交換",
+   "drinkNote": "公式FAQ：「ドリンク代別途」の公演は入場時に¥500を支払い、ドリンクコインとホール内売店で交換",
+   "drinkPay": "cash",
    "lockers": [
     {
      "detail": "コインロッカー400個",
@@ -1033,6 +1048,7 @@
    "name": "浅草花劇場",
    "drink": "¥600",
    "drinkNote": "公式使用規定：公演当日の入場者より1ドリンク代¥600（税込）",
+   "drinkPay": "cash",
    "lockers": [
     {
      "detail": "コインロッカーあり。料金返却タイプではない（公式FAQ）。個数・料金は公式に記載なし",
@@ -1047,7 +1063,8 @@
     "https://www.hanayashiki-kagekijo.com/faq/",
     "https://www.hanayashiki-kagekijo.com/floor-map/",
     "https://www.hanayashiki-kagekijo.com/uploads/2026/05/4d9ccf5ebf2f875bb7196e9bebe69863.pdf",
-    "https://www.metocan.co.jp/locker/"
+    "https://www.metocan.co.jp/locker/",
+    "https://www.hanayashiki-kagekijo.com/events/20221209/"
    ],
    "checked": "2026-12"
   },
@@ -1408,6 +1425,7 @@
    "name": "KT Zepp Yokohama",
    "drink": "¥600",
    "drinkNote": "Zepp公式の公演案内で入場時ドリンク代600円と明記（ドリンク代込み表記の公演を除く）",
+   "drinkPay": "cash",
    "lockers": [
     {
      "detail": "小¥500×885個／大¥700×60個／特大¥800×8個",
@@ -1421,7 +1439,8 @@
    "sources": [
     "https://www.zepp.co.jp/hall/yokohama/",
     "https://www.zepp.co.jp/hall/yokohama/schedule/single/?rid=121057",
-    "https://www.mm21railway.co.jp/info/faq02.html"
+    "https://www.mm21railway.co.jp/info/faq02.html",
+    "https://www.zepp.co.jp/faq/147/"
    ],
    "checked": "2026-12"
   },
@@ -1523,6 +1542,7 @@
    "name": "WOMB LIVE",
    "drink": "¥700",
    "drinkNote": "WOMB LIVE公式のお知らせで、2023年7月1日から入場時ドリンク代を1ドリンク¥700に改定（WOMB LIVE・WOMB LOUNGEの公演が対象）と明記",
+   "drinkPay": "cash",
    "lockers": [
     {
      "where": "館内（WOMBと同一建物・共用）",
@@ -1546,6 +1566,7 @@
    "name": "Zepp DiverCity (TOKYO)",
    "drink": "¥600",
    "drinkNote": "Zepp公式の公演案内で入場時別途ドリンク代¥600と明記",
+   "drinkPay": "cash",
    "lockers": [
     {
      "detail": "¥500×645個／¥800×168個。開場前使用は催事により開放しない場合あり",
@@ -1563,7 +1584,8 @@
    "sources": [
     "https://www.zepp.co.jp/hall/divercity/",
     "https://www.zepp.co.jp/hall/divercity/schedule/single/?rid=149822",
-    "https://www.yurikamome.co.jp/station-timetable/u-07.html"
+    "https://www.yurikamome.co.jp/station-timetable/u-07.html",
+    "https://www.zepp.co.jp/faq/147/"
    ],
    "checked": "2026-12"
   },
@@ -1650,7 +1672,9 @@
   "gorillahallosaka": {
    "name": "GORILLA HALL OSAKA",
    "drink": "¥600",
-   "drinkNote": "公式FAQに「ワンドリンク代600円」と明記。支払いは現金またはPayPay",
+   "drinkNote": "公式FAQに「ワンドリンク代600円」と明記",
+   "drinkPay": "cashless",
+   "drinkPayNote": "現金またはPayPay",
    "lockers": [
     {
      "detail": "コインロッカー合計665個（小495個・中150個・大20個）。料金は小・中型¥300、大型¥500。大型は会場外のみ。2階は公演により利用できない場合あり",
@@ -1691,6 +1715,7 @@
    "name": "Music Club JANUS",
    "drink": "¥700",
    "drinkNote": "2026年12月1日より入場時ドリンク代を¥600から¥700へ改定（会場公式発表）。公式SNSの公演案内でも「+1D¥700」と明記",
+   "drinkPay": "cash",
    "lockers": [
     {
      "detail": "コインロッカー 小さいサイズ¥200×36個、大きいサイズ¥300×80個（公式ABOUT）",
@@ -1716,7 +1741,9 @@
   "なんばhatch": {
    "name": "なんばHatch",
    "drink": "¥600",
-   "drinkNote": "公式サイトのスケジュール・お知らせに「ドリンク代は￥600」「Drink別は入場時に1ドリンク代として￥600必要」と明記。現金で用意する案内あり",
+   "drinkNote": "公式サイトのスケジュール・お知らせに「ドリンク代は￥600」「Drink別は入場時に1ドリンク代として￥600必要」と明記",
+   "drinkPay": "cash",
+   "drinkPayNote": "公式案内では現金での用意を呼びかけ",
    "lockers": [
     {
      "detail": "コインロッカー812台（¥200×648台、¥300×82台、¥500×66台、¥700×16台）。湊町リバープレイス公式の施設案内による",
@@ -1747,6 +1774,7 @@
    "name": "心斎橋SUNHALL",
    "drink": "¥700",
    "drinkNote": "公式サイトの公演案内に「入場時にドリンク代￥700必要」と明記",
+   "drinkPay": "cash",
    "lockers": [
     {
      "detail": "コインロッカー150口（縦30cm×横24cm×高さ44cm）。料金は公式ACCESSに明記なし。全て埋まる場合あり",
@@ -1761,7 +1789,8 @@
     "https://sunhall.jp/access/",
     "https://sunhall.jp/events/event/",
     "https://www.jre-sl.co.jp/news/20260318_ho01/",
-    "https://subway.osakametro.co.jp/news/news/other/20261118_30station_locker.php"
+    "https://subway.osakametro.co.jp/news/news/other/20261118_30station_locker.php",
+    "https://sunhall.jp/events/event/ribia-visionxsunhall-presents-%e3%80%8eribia-id-vol-6%e3%80%8f/"
    ],
    "checked": "2026-12"
   },
@@ -1852,7 +1881,9 @@
   "comtecportbase": {
    "name": "COMTEC PORTBASE",
    "drink": "¥600",
-   "drinkNote": "公式FAQに「ドリンク代(600円)」と明記（支払いは現金か交通系IC、ポストペイ型は不可）。公式利用案内でもコンサート使用は1ドリンク¥600必須と明記",
+   "drinkNote": "公式FAQに「ドリンク代(600円)」と明記。公式利用案内でもコンサート使用は1ドリンク¥600必須と明記",
+   "drinkPay": "cashless",
+   "drinkPayNote": "現金か交通系IC（ポストペイ型は不可）",
    "lockers": [
     {
      "detail": "中¥300 285個、大¥500 24個、特大¥600 4個。通常は先行物販の1時間前（物販がない場合は開場1時間前）に開放予定。催事により開放しない場合あり（公式FAQ）",
@@ -2312,6 +2343,7 @@
    "name": "Flowers Loft",
    "drink": "¥600",
    "drinkNote": "公式スケジュール／予約ページの公演例で「1DRINK¥600込み」「別途1drink代¥600」等の明記を確認",
+   "drinkPay": "cash",
    "lockers": [],
    "station": {
     "detail": "京王井の頭線 中央口改札外（自動券売機横）・西口改札外にPASMO対応ロッカー。標準¥600／中¥700／大¥1,000、初電〜終電（京王の公式ロッカー案内）",
@@ -2319,7 +2351,8 @@
    },
    "sources": [
     "https://www.loft-prj.co.jp/schedule/flowersloft",
-    "https://www.keiochika.co.jp/locker/"
+    "https://www.keiochika.co.jp/locker/",
+    "https://www.loft-prj.co.jp/schedule/flowersloft/288648"
    ],
    "checked": "2026-12"
   },
@@ -2327,6 +2360,8 @@
    "name": "GRIT at SHIBUYA",
    "drink": "¥700",
    "drinkNote": "公式告知で2026年4月1日開催分より入場時ドリンク代を¥600から¥700に改定と明記。公式スケジュールでも「+1drinkcharge¥700」の公演例が多数",
+   "drinkPay": "cashless",
+   "drinkPayNote": "入場時キャッシュレス対応（クレジット・交通系IC・PayPay・iD等）",
    "lockers": [
     {
      "detail": "コインロッカー30個（公式サイトSPECIFICATION）。料金は公式記載なし",
@@ -2341,7 +2376,8 @@
     "https://grit-live.jp/space_infos/344",
     "https://grit-live.jp/contents/about",
     "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
-    "https://www.tokyu.co.jp/railway/coin-locker/"
+    "https://www.tokyu.co.jp/railway/coin-locker/",
+    "https://grit-live.jp/space_infos"
    ],
    "checked": "2026-12"
   },
@@ -2382,6 +2418,8 @@
    "name": "S.U.B TOKYO",
    "drink": "¥700",
    "drinkNote": "公式告知で2025年4月25日より1ドリンク代を¥700に改定と明記",
+   "drinkPay": "cashless",
+   "drinkPayNote": "キャッシュレス決済対応",
    "lockers": [
     {
      "detail": "コインロッカーなし。BARにて¥500で90Lの袋に入る分を預かり可、キャリーバッグも預かり可（公式FAQ）",
@@ -2396,7 +2434,8 @@
     "https://subtokyo.jp/topicks/%E3%83%89%E3%83%AA%E3%83%B3%E3%82%AF%E4%BB%A3%E6%94%B9%E5%AE%9A%E3%81%AE%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B/",
     "https://subtokyo.jp/faq/faq006/",
     "https://subtokyo.jp/access/",
-    "https://www.tokyometro.jp/station/nakano-sakaue/shop/coinlocker.html"
+    "https://www.tokyometro.jp/station/nakano-sakaue/shop/coinlocker.html",
+    "https://subtokyo.jp/topicks/"
    ],
    "checked": "2026-12"
   },
@@ -2532,6 +2571,7 @@
    "name": "シアターマーキュリー新宿",
    "drink": "¥700",
    "drinkNote": "公式お知らせ：2026年1月よりドリンク価格改定。ソフトドリンク¥700（税込）、アルコール¥800（税込）",
+   "drinkPay": "cash",
    "lockers": [],
    "station": {
     "detail": "改札外・東口の東口1F入口付近に多機能ロッカー「マルチエキューブ」（運営会社公式）。利用料金はSS¥300・S¥500・M¥700・L¥900・LW¥1,400（事前予約は別途¥500）。営業時間は初電〜終電",
@@ -2539,7 +2579,8 @@
    },
    "sources": [
     "https://theatre-mercury.com/41875/",
-    "https://multiecube.com/location/802/"
+    "https://multiecube.com/location/802/",
+    "https://theatre-mercury.com/event/59367/"
    ],
    "checked": "2026-12"
   },
@@ -2628,7 +2669,8 @@
   "zeppfukuoka": {
    "name": "Zepp Fukuoka",
    "drink": "¥600",
-   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に現金¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "drinkPay": "cash",
    "lockers": [
     {
      "where": "建物内",
@@ -2649,7 +2691,8 @@
   "zeppnamba": {
    "name": "Zepp Namba",
    "drink": "¥600",
-   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に現金¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "drinkPay": "cash",
    "lockers": [
     {
      "where": "建物内",
@@ -2674,7 +2717,8 @@
   "zepposakabayside": {
    "name": "Zepp Osaka Bayside",
    "drink": "¥600",
-   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に現金¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "drinkPay": "cash",
    "lockers": [
     {
      "where": "建物外",
@@ -2695,7 +2739,8 @@
   "zepphanedatokyo": {
    "name": "Zepp Haneda TOKYO",
    "drink": "¥600",
-   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に現金¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "drinkPay": "cash",
    "lockers": [
     {
      "where": "建物外・建物内",
@@ -2716,7 +2761,9 @@
   "extheaterroppongi": {
    "name": "EX THEATER ROPPONGI",
    "drink": "¥600",
-   "drinkNote": "公式サイトの公演詳細に「ご入場時1ドリンク代別途￥600必要です。現金・電子マネーでお支払いいただけます」と明記",
+   "drinkNote": "公式サイトの公演詳細に「ご入場時1ドリンク代別途￥600必要です」と明記",
+   "drinkPay": "cashless",
+   "drinkPayNote": "現金・電子マネー可",
    "lockers": [
     {
      "where": "館内4カ所（2階庭園・1階外ロッカー・B1階ホワイエ・B3階ホワイエ）",
@@ -2737,7 +2784,9 @@
   "exシアター六本木": {
    "name": "EXシアター六本木",
    "drink": "¥600",
-   "drinkNote": "公式サイトの公演詳細に「ご入場時1ドリンク代別途￥600必要です。現金・電子マネーでお支払いいただけます」と明記",
+   "drinkNote": "公式サイトの公演詳細に「ご入場時1ドリンク代別途￥600必要です」と明記",
+   "drinkPay": "cashless",
+   "drinkPayNote": "現金・電子マネー可",
    "lockers": [
     {
      "where": "館内4カ所（2階庭園・1階外ロッカー・B1階ホワイエ・B3階ホワイエ）",
@@ -2825,7 +2874,8 @@
   "yokohamabayhall": {
    "name": "YOKOHAMA Bay Hall",
    "drink": "¥600",
-   "drinkNote": "公式FAQに「ドリンク代は600円、現金のみ」と明記",
+   "drinkNote": "公式FAQに「ドリンク代は600円」と明記",
+   "drinkPay": "cash",
    "lockers": [
     {
      "where": "会場内コインロッカー",
