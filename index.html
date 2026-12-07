@@ -96,6 +96,7 @@
 .z-50{z-index:50}
 .z-\[60\]{z-index:60}
 .z-\[65\]{z-index:65}
+.z-\[70\]{z-index:70}
 .z-\[80\]{z-index:80}
 .h-\[18px\]{height:18px}
 .h-\[60\%\]{height:60%}
@@ -976,6 +977,8 @@ img { max-width: 100%; }
 }
 .seg-bar.mini { width: fit-content; margin: 0 auto; padding: .25rem; }
 .seg-bar.mini .seg-btn { flex: none; padding: .45rem 1rem; font-size: .68rem; }
+/* 設定のテーマ切替バーは4項目で幅が足りず「端末に合わせる」が切れたため、このバーだけ2×2の2段組みにする（ピル同期は offset 系で縦位置も追うため対応可） (BUG #68 続報) */
+#theme-mode-seg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: row; }
 
 /* --- seg-bar sliding pill (same motion as the bottom nav) --- */
 .seg-bar { position: relative; }
@@ -1206,7 +1209,6 @@ button {
   background: none;
 }
 
-#theme-mode-seg .seg-btn { font-size: .64rem; padding: .55rem .1rem; }
 .drawer-panel { overflow-x: hidden; }
 #filter-group-list { padding: .2rem .15rem; }
 .frow {
@@ -1355,9 +1357,7 @@ body.dark .morph-blob { background: linear-gradient(135deg, color-mix(in srgb, v
 /* --- expressive round 5: button group on the other seg bars --- */
 /* month view mini toggle (fit-content bar): active button grows via padding */
 /* mini seg: selected button no longer stretches (sliding pill instead) */
-/* theme seg in the drawer: flex button group, gentle grow (long labels) */
-#theme-mode-seg { display: flex; }
-#theme-mode-seg .seg-btn { flex: 1 1 0; }
+/* theme seg in the drawer: 以前は flex 等分だったが「端末に合わせる」が収まらず、2×2 グリッドに変更（定義は seg-bar 節の #theme-mode-seg） */
 /* 選択中ボタンを太らせる flex-grow は廃止（幅がアニメーションしてピルの実測がズレるため） */
 
 /* --- animation polish: view fade, card stagger, sheet spring (2026-11-22) --- */
@@ -1406,6 +1406,8 @@ body.dark .skel-blk { background: linear-gradient(100deg, rgba(255,255,255,.06) 
 /* --- container transform / sheet drag / pull-to-refresh / snackbar / search (2026-11-25) --- */
 .dlg-card.flip-in { animation: none !important; }
 #event-detail-modal .dlg-card { display: flex; flex-direction: column; overflow: hidden; max-height: 88svh; }
+#wx-detail-modal .dlg-card { display: flex; flex-direction: column; overflow: hidden; max-height: 85svh; }
+#wx-detail-body { overflow-y: auto; min-height: 0; }
 #event-detail-body { overflow-y: auto; min-height: 0; }
 #group-action-modal .sheet-card { display: flex; flex-direction: column; overflow: hidden; }
 #group-action-body { overflow-y: auto; min-height: 0; }
@@ -1936,7 +1938,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-1635</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-1701</div>
             </div>
         </div>
     </div>
@@ -2223,13 +2225,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
     <!-- 天気詳細モーダル（天気バッジ／アラートのタップで開く） -->
     <div id="wx-detail-modal" class="ovl fixed inset-0 bg-black/50 backdrop-blur-sm z-[70] hidden flex items-end sm:items-center justify-center p-4" onclick="closeModal('wx-detail-modal')">
-        <div class="dlg-card w-full max-w-sm p-5 max-h-[85vh] overflow-y-auto" onclick="event.stopPropagation()">
-            <div class="flex justify-between items-center mb-3">
+        <div class="detail-pop dlg-card relative w-full max-w-sm max-h-[85vh]" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center px-5 pt-5 pb-3 flex-shrink-0">
                 <h3 class="font-bold text-base text-slate-800 flex items-center min-w-0"><i class="fa-solid fa-cloud-sun text-sky-500 mr-2 flex-shrink-0"></i><span id="wx-detail-title" class="truncate">天気の詳細</span></h3>
                 <button onclick="closeModal('wx-detail-modal')" class="text-slate-400 hover:text-slate-600 flex-shrink-0"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div id="wx-detail-body"></div>
-            <p class="text-[9px] text-slate-300 mt-3">出典: Open-Meteo（会場の最寄りエリアの予報）</p>
+            <div id="wx-detail-body" class="px-5"></div>
+            <p class="text-[9px] text-slate-300 px-5 py-3 flex-shrink-0">出典: Open-Meteo（会場の最寄りエリアの予報）</p>
         </div>
     </div>
 
@@ -13756,11 +13758,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const w = window.innerWidth, h = window.innerHeight;
             const parts = [];
             if (wxFxKind_ === 'rain') {
-                for (let i = 0; i < 42; i++) parts.push({ x: Math.random() * (w + 80) - 40, y: Math.random() * h, len: 10 + Math.random() * 9, v: 300 + Math.random() * 160 });
+                for (let i = 0; i < 54; i++) parts.push({ x: Math.random() * (w + 80) - 40, y: Math.random() * h, len: 14 + Math.random() * 11, v: 300 + Math.random() * 160 });
             } else if (wxFxKind_ === 'snow') {
-                for (let i = 0; i < 34; i++) parts.push({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 1.8, v: 20 + Math.random() * 26, ph: Math.random() * Math.PI * 2 });
+                for (let i = 0; i < 40; i++) parts.push({ x: Math.random() * w, y: Math.random() * h, r: 1.2 + Math.random() * 2, v: 20 + Math.random() * 26, ph: Math.random() * Math.PI * 2 });
             } else if (wxFxKind_ === 'sun') {
-                for (let i = 0; i < 18; i++) parts.push({ x: Math.random() * w, y: Math.random() * h, r: 1.2 + Math.random() * 2.2, ph: Math.random() * Math.PI * 2, sp: 0.25 + Math.random() * 0.4 });
+                for (let i = 0; i < 22; i++) parts.push({ x: Math.random() * w, y: Math.random() * h, r: 1.4 + Math.random() * 2.4, ph: Math.random() * Math.PI * 2, sp: 0.25 + Math.random() * 0.4 });
             }
             return parts;
         }
@@ -13799,8 +13801,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             ctx.save();
             ctx.scale(dpr, dpr);
             if (wxFxKind_ === 'rain') {
-                ctx.strokeStyle = 'rgba(56,189,248,0.32)';
-                ctx.lineWidth = 1;
+                ctx.strokeStyle = 'rgba(56,189,248,0.5)';
+                ctx.lineWidth = 1.5;
                 ctx.beginPath();
                 wxFxParts_.forEach(p => {
                     p.y += p.v * dt; p.x -= p.v * 0.12 * dt;
@@ -13810,7 +13812,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 });
                 ctx.stroke();
             } else if (wxFxKind_ === 'snow') {
-                ctx.fillStyle = 'rgba(147,197,253,0.5)';
+                ctx.fillStyle = 'rgba(147,197,253,0.7)';
                 wxFxParts_.forEach(p => {
                     p.y += p.v * dt;
                     const x = p.x + Math.sin(now * 0.6 + p.ph) * 14;
@@ -13819,7 +13821,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 });
             } else if (wxFxKind_ === 'sun') {
                 wxFxParts_.forEach(p => {
-                    const a = 0.10 + 0.16 * (0.5 + 0.5 * Math.sin(now * p.sp * Math.PI * 2 + p.ph));
+                    const a = 0.16 + 0.20 * (0.5 + 0.5 * Math.sin(now * p.sp * Math.PI * 2 + p.ph));
                     ctx.fillStyle = 'rgba(251,191,36,' + a.toFixed(3) + ')';
                     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
                     ctx.fillStyle = 'rgba(251,191,36,' + (a * 0.35).toFixed(3) + ')';
