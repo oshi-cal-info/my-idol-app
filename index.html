@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script>(function(){try{var m=localStorage.getItem('oshiThemeMode')||'auto';if(m==='dark'||(m==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}var h=new Date().getHours();document.documentElement.classList.add(h>=5&&h<10?'tod-asa':h>=10&&h<16?'tod-hiru':h>=16&&h<19?'tod-yu':'tod-yoru');}catch(e){}})();</script>
+    <script>(function(){try{var m=localStorage.getItem('oshiThemeMode')||'auto';var h=new Date().getHours();if(m==='dark'||(m==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches)||(m==='time'&&(h<7||h>=19))){document.documentElement.classList.add('dark');}document.documentElement.classList.add(h>=5&&h<10?'tod-asa':h>=10&&h<16?'tod-hiru':h>=16&&h<19?'tod-yu':'tod-yoru');}catch(e){}})();</script>
     <style>html{background:#fff8fb}html.dark{background:#171017}</style>
     <title>Oshi-Cal - 推し活スケジュール管理</title>
     <meta name="description" content="推しグループのライブ・イベント予定をひとつのカレンダーにまとめて見られる無料Webアプリ。100グループ以上対応、新着ライブやチケット締切はプッシュ通知でお知らせ。">
@@ -1670,6 +1670,8 @@ html.dark.tod-yoru .app-header {
 @media (prefers-reduced-motion: reduce) {
   .cd-card.wx-fx-rain::before, .cd-card.wx-fx-snow::before { animation: none; }
 }
+/* --- 画面全体の天気の演出（背景キャンバス・2026-12-07）: 次のライブ（今日・明日）の天気で雨・雪・晴れを薄く出す --- */
+#wx-fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 25; }
 /* --- 傾き演出（Expressive Weather 参考・2026-11-24）: html.tilt-on のときだけ効く --- */
 html.tilt-on .cd-card.wx-fx-rain::before { inset: -12% -25%; transform: skewX(calc(var(--tilt-x, 0) * -10deg)); }
 html.tilt-on .cd-card.wx-fx-snow::before { transform: translateX(calc(var(--tilt-x, 0) * 14px)); }
@@ -1696,7 +1698,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
     </script>
 </head>
 <body>
-    <script>(function(){try{var m=localStorage.getItem('oshiThemeMode')||'auto';if(m==='dark'||(m==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.body.classList.add('dark');}}catch(e){}})();</script>
+    <script>(function(){try{var m=localStorage.getItem('oshiThemeMode')||'auto';var h=new Date().getHours();if(m==='dark'||(m==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches)||(m==='time'&&(h<7||h>=19))){document.body.classList.add('dark');}}catch(e){}})();</script>
     <div id="boot-splash" aria-hidden="true">
         <img class="bs-icon" src="icon-192.png" alt="">
         <div class="bs-name">Oshi-Cal</div>
@@ -1705,6 +1707,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
     </div>
     <div id="ptr-ind" aria-hidden="true"><div class="load-ind"></div></div>
     <div id="full-load-pill" class="hidden" aria-hidden="true"><div class="load-ind" aria-hidden="true"></div><span id="full-load-msg"></span></div>
+    <canvas id="wx-fx-canvas" aria-hidden="true"></canvas>
     <button id="today-chip" type="button" onclick="todayChipGo_()" aria-label="今日へ戻る">↑ 今日へ戻る</button>
     <div id="snackbar" role="status"></div>
     <script>setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.classList.add('done');setTimeout(function(){s.remove();},450);}},4000);</script>
@@ -1900,11 +1903,17 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <button type="button" data-tmode="light" onclick="setThemeMode('light')" class="seg-btn">ライト</button>
                     <button type="button" data-tmode="dark" onclick="setThemeMode('dark')" class="seg-btn">ダーク</button>
                     <button type="button" data-tmode="auto" onclick="setThemeMode('auto')" class="seg-btn">端末に合わせる</button>
+                    <button type="button" data-tmode="time" onclick="setThemeMode('time')" class="seg-btn">時間で自動</button>
                 </div>
+                <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">「時間で自動」は、7時〜19時がライト、それ以外はダークになります。</p>
             <button id="tilt-toggle-btn" onclick="toggleTilt()" class="mt-3 w-full py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">
                 <i class="fa-solid fa-mobile-screen mr-1.5"></i> <span id="tilt-toggle-label">傾き演出：オン</span>
             </button>
             <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">スマホを傾けると、次のライブまでのカードの雨・雪の流れや、ヘッダーの光の向きが少し動きます。</p>
+            <button id="wxfx-toggle-btn" onclick="toggleWxFx()" class="mt-3 w-full py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">
+                <i class="fa-solid fa-cloud-sun-rain mr-1.5"></i> <span id="wxfx-toggle-label">天気の演出：オン</span>
+            </button>
+            <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">次のライブ（今日・明日）の天気に合わせて、雨・雪・晴れの演出を画面全体に薄く出します。オフにすると、カード内の演出も含めて止まります。</p>
             </div>
             <div class="drawer-sec">
                 <p class="fld-label">ツール</p>
@@ -1927,7 +1936,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-1442</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-1635</div>
             </div>
         </div>
     </div>
@@ -2209,6 +2218,18 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         <div class="detail-pop dlg-card relative w-full max-w-md max-h-[88vh]" onclick="event.stopPropagation()">
             <button onclick="closeEventDetail()" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-slate-100/90 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition shadow-sm"><i class="fa-solid fa-xmark"></i></button>
             <div id="event-detail-body"></div>
+        </div>
+    </div>
+
+    <!-- 天気詳細モーダル（天気バッジ／アラートのタップで開く） -->
+    <div id="wx-detail-modal" class="ovl fixed inset-0 bg-black/50 backdrop-blur-sm z-[70] hidden flex items-end sm:items-center justify-center p-4" onclick="closeModal('wx-detail-modal')">
+        <div class="dlg-card w-full max-w-sm p-5 max-h-[85vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="font-bold text-base text-slate-800 flex items-center min-w-0"><i class="fa-solid fa-cloud-sun text-sky-500 mr-2 flex-shrink-0"></i><span id="wx-detail-title" class="truncate">天気の詳細</span></h3>
+                <button onclick="closeModal('wx-detail-modal')" class="text-slate-400 hover:text-slate-600 flex-shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="wx-detail-body"></div>
+            <p class="text-[9px] text-slate-300 mt-3">出典: Open-Meteo（会場の最寄りエリアの予報）</p>
         </div>
     </div>
 
@@ -9789,6 +9810,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 renderMonthView();
             }
             hydrateWeather();
+            updateWxBgFx_();
             updateTodayChip_();
         }
 
@@ -12135,7 +12157,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function fetchWeather(lat, lon, dateStr) {
             const key = lat + ',' + lon + ',' + dateStr;
             if (wxCache.has(key)) return wxCache.get(key);
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=temperature_2m&timezone=Asia%2FTokyo&start_date=${dateStr}&end_date=${dateStr}`;
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,precipitation_probability,weather_code&timezone=Asia%2FTokyo&start_date=${dateStr}&end_date=${dateStr}`;
             const p = fetch(url)
                 .then(r => r.ok ? r.json() : null)
                 .then(d => {
@@ -12148,7 +12170,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         tmin: Math.round(d.daily.temperature_2m_min[0]),
                         pop: d.daily.precipitation_probability_max ? d.daily.precipitation_probability_max[0] : null,
                         hourly: d.hourly ? d.hourly.temperature_2m : null,
-                        times: d.hourly ? d.hourly.time : null
+                        times: d.hourly ? d.hourly.time : null,
+                        hPop: d.hourly ? (d.hourly.precipitation_probability || null) : null,
+                        hCode: d.hourly ? (d.hourly.weather_code || d.hourly.weathercode || null) : null
                     };
                 })
                 .catch(() => null);
@@ -12164,7 +12188,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (e.date !== todayStr && e.date !== tomorrowStr) return '';
             const loc = effectiveLocation(e);
             if (!venueCoords(loc)) return '';
-            return `<span class="wx-badge items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-600" data-venue="${escapeHtml(loc)}" data-date="${e.date}" data-time="${e.time || ''}" style="display:none"></span>`;
+            return `<span class="wx-badge items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-600 cursor-pointer" title="タップで天気の詳細" onclick="openWxDetail(event,this)" data-venue="${escapeHtml(loc)}" data-date="${e.date}" data-time="${e.time || ''}" style="display:none"></span>`;
         }
 
         function hydrateWeather() {
@@ -12197,6 +12221,65 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 });
             });
             hydrateWxAlerts();
+        }
+
+        // ==== 天気の詳細（バッジ／アラートをタップで開く・2026-12-07） ====
+        // 表示項目は Open-Meteo が返す範囲だけ（日次の天気・最高/最低気温・降水確率と、
+        // 時間ごとの気温・降水確率・天気）。データ源に無い項目は作らない。
+        function openWxDetail(ev, el) {
+            if (ev) ev.stopPropagation();
+            if (!el) return;
+            const venue = el.dataset.venue || '';
+            const date = el.dataset.date || '';
+            const coords = venueCoords(venue);
+            if (!coords || !date) return;
+            const modal = document.getElementById('wx-detail-modal');
+            const body = document.getElementById('wx-detail-body');
+            const title = document.getElementById('wx-detail-title');
+            if (!modal || !body) return;
+            const dLabel = dayjs(date).isValid() ? dayjs(date).format('M月D日(dd)') : date;
+            if (title) title.textContent = dLabel + 'の天気';
+            body.innerHTML = '<p class="text-[11px] text-slate-400 py-4 text-center"><i class="fa-solid fa-spinner fa-spin mr-1"></i>天気を読み込み中…</p>';
+            modal.classList.remove('hidden');
+            fetchWeather(coords.lat, coords.lon, date).then(w => {
+                if (modal.classList.contains('hidden')) return;
+                if (!w) {
+                    body.innerHTML = '<p class="text-[11px] text-slate-400 py-4 text-center">天気を取得できませんでした。通信環境を確認して、もう一度開いてみてね</p>';
+                    return;
+                }
+                body.innerHTML = wxDetailHtml_(venue, date, w, el.dataset.time || '');
+            });
+        }
+
+        function wxDetailHtml_(venue, date, w, evTime) {
+            const info = wxInfo(w.code);
+            const evHour = (evTime && evTime !== '00:00') ? evTime.slice(0, 2) + ':00' : '';
+            let rows = '';
+            if (w.hourly && w.times) {
+                w.times.forEach((t, i) => {
+                    const hh = t.slice(11, 16);
+                    const temp = (w.hourly[i] === null || w.hourly[i] === undefined) ? '—' : Math.round(w.hourly[i]) + '℃';
+                    const pop = (w.hPop && w.hPop[i] !== null && w.hPop[i] !== undefined) ? w.hPop[i] + '%' : '—';
+                    const hi = (w.hCode && w.hCode[i] !== null && w.hCode[i] !== undefined) ? wxInfo(w.hCode[i]) : null;
+                    const isEv = evHour && hh === evHour;
+                    rows += `<div class="flex items-center justify-between py-1 ${isEv ? 'bg-pink-50 rounded-lg px-2 -mx-2 font-bold' : ''}">
+                        <span class="text-slate-500 w-12">${hh}${isEv ? '<span class="text-pink-500 text-[9px] ml-1">開演</span>' : ''}</span>
+                        <span class="flex-1">${hi ? `<i class="${hi.icon} text-[11px]"></i>` : ''}</span>
+                        <span class="text-slate-700 w-12 text-right">${temp}</span>
+                        <span class="text-sky-600 w-14 text-right"><i class="fa-solid fa-droplet text-[8px] mr-0.5"></i>${pop}</span>
+                    </div>`;
+                });
+            }
+            return `
+                <p class="text-[10px] font-bold text-slate-400 mb-2"><i class="fa-solid fa-location-dot mr-1 text-pink-400"></i>${escapeHtml(venue)}</p>
+                <div class="flex items-center space-x-3 bg-sky-50/70 rounded-2xl px-3.5 py-3 mb-3">
+                    <i class="${info.icon} text-2xl"></i>
+                    <div class="min-w-0">
+                        <p class="text-sm font-black text-slate-800">${info.label || '天気'}</p>
+                        <p class="text-[11px] font-semibold text-slate-500">最高 ${w.tmax}℃ ／ 最低 ${w.tmin}℃${w.pop !== null && w.pop !== undefined ? ` ／ 降水確率 ${w.pop}%` : ''}</p>
+                    </div>
+                </div>
+                ${rows ? `<p class="text-[10px] font-bold text-slate-400 mb-1">時間ごとの予報</p><div class="text-[11px] font-semibold divide-y divide-slate-50">${rows}</div>` : ''}`;
         }
 
         // ==== カウントダウン（次の推しライブまで あと○日） ====
@@ -12297,6 +12380,28 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const st = stageTime(e);
             if (!st) return '';
             return `<span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-600"><i class="fa-solid fa-microphone-lines mr-1 text-[9px]"></i>出演 ${st}</span>`;
+        }
+
+        // ==== 詳細モーダルのグループ順（出演時間順・2026-12-07 岩崎の依頼） ====
+        // _ai の stageStart が早い順に並べる。時刻が分からないグループは後ろに置き、
+        // その中では元の順序を保つ（安定ソート）。日付が違う行は日付順を優先する。
+        // チップ列・予習曲リスト・グループ別カードはすべてこの並びに統一する。
+        function stageStartMin_(e) {
+            const ai = aiById[e.id];
+            if (!ai || !ai.stageStart) return null;
+            const m = String(ai.stageStart).match(/(\d{1,2}):(\d{2})/);
+            if (!m) return null;
+            return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+        }
+        function sortByStageStart_(arr) {
+            return arr.slice().sort((a, b) => {
+                if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+                const sa = stageStartMin_(a), sb = stageStartMin_(b);
+                if (sa === null && sb === null) return 0;
+                if (sa === null) return 1;
+                if (sb === null) return -1;
+                return sa - sb;
+            });
         }
 
         const TICKET_DOMAINS = ['tiget.net', 'ticketdive.com', 't-dv.com', 'livepocket.jp', 'eplus.jp', 'ticket.pia.jp', 'w.pia.jp', 't.pia.jp', 'pia.jp', 'l-tike.com', 'passmarket', 'zaiko.io', 'peatix.com', 'confetti-web.com', 'ticket.rakuten.co.jp', 'livefans.jp', 'ticketvillage.jp', 'buzz-ticket.com', 'user.my-th.jp'];
@@ -12590,8 +12695,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const keepScroll = detailEventId === eventId && !modal.classList.contains('hidden')
                 ? document.getElementById('event-detail-body').scrollTop : 0;
             detailEventId = eventId;
-            const list = (e0.group ? events.filter(e => favGroupKey(e) === favGroupKey(e0)) : [e0])
-                .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+            const list = sortByStageStart_((e0.group ? events.filter(e => favGroupKey(e) === favGroupKey(e0)) : [e0])
+                .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time)));
             document.getElementById('event-detail-body').innerHTML = liveDetailHtml(list);
             hydrateSpotifyTracks_();
             modal.classList.remove('hidden');
@@ -12620,7 +12725,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const dateFormatted = dayjs(rep.date).isValid() ? dayjs(rep.date).format('M月D日(dd)') : rep.date;
             const isToday = dayjs(rep.date).isToday();
             const anyFav = list.some(e => favorites.has(e.id));
-            const times = [...new Set(list.map(e => e.time))];
+            const times = [...new Set(list.map(e => e.time))].sort();
             const timeHtml = times.length === 1 ? times[0] : times[0] + '<span class="text-sm font-bold text-slate-400 ml-1">ほか</span>';
             const chipOf_ = e => {
                 const go = groups.find(g => g.name === e.group);
@@ -13018,7 +13123,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     if (spotifyTicketUrls_(e.regulation).some(u => urlSet.has(u))) rows.push(e);
                 });
             }
-            return rows;
+            // 予習曲リストの組順も、詳細モーダルの出演時間順にそろえる
+            return sortByStageStart_(rows);
         }
 
         function spotifyEventGroups_(rep) {
@@ -13556,7 +13662,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (e.date !== todayStr && e.date !== tomorrowStr) return '';
             const loc = effectiveLocation(e);
             if (!venueCoords(loc)) return '';
-            return `<div class="wx-alert" data-venue="${escapeHtml(loc)}" data-date="${e.date}" style="display:none"></div>`;
+            return `<div class="wx-alert" data-venue="${escapeHtml(loc)}" data-date="${e.date}" data-time="${e.time || ''}" onclick="openWxDetail(event,this)" style="display:none"></div>`;
         }
 
         function hydrateWxAlerts() {
@@ -13577,13 +13683,173 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         msg = '雨予報' + (w.pop !== null && w.pop !== undefined ? '（降水確率' + w.pop + '%）' : '') + ' — 傘を忘れずに';
                         cls = 'bg-sky-50 text-sky-600'; fx = 'wx-fx-rain';
                     } else return;
-                    a.className = 'wx-alert flex items-center space-x-2 text-[11px] font-bold px-3 py-2 rounded-2xl mt-2.5 ' + cls;
+                    a.className = 'wx-alert flex items-center space-x-2 text-[11px] font-bold px-3 py-2 rounded-2xl mt-2.5 cursor-pointer ' + cls;
                     a.innerHTML = '<i class="fa-solid ' + icon + '"></i><span>' + msg + '</span>';
                     a.style.display = 'flex';
-                    if (fx) { const card = a.closest('.cd-card'); if (card) card.classList.add(fx); }
+                    if (fx && wxFxEnabled()) { const card = a.closest('.cd-card'); if (card) card.classList.add(fx); }
                 });
             });
         }
+
+        // ==== 画面全体の天気の演出（背景キャンバス・2026-12-07 岩崎の依頼） ====
+        // 次のライブ（今日・明日）の天気に合わせて、雨・雪・晴れの光を画面全体に薄く出す。
+        // 動きは穏やかに、粒子数は絞り、画面を離れたら止める。設定でオフにでき、
+        // オフのときはカウントダウンカード内の演出も含めて一切出さない。
+        const WXFX_KEY = 'oshi_cal_wxfx';
+        function wxFxEnabled() {
+            try { const p = localStorage.getItem(WXFX_KEY); return p === null || p === '1'; } catch (e) { return true; }
+        }
+        function wxFxReducedMotion_() {
+            try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+        }
+        let wxFxKind_ = '';       // '' | 'rain' | 'snow' | 'sun'
+        let wxFxTargetKey_ = '';  // 取得済みの対象（lat,lon,date）。render のたびの再取得を防ぐ
+        let wxFxRaf_ = null;
+        let wxFxParts_ = [];
+        let wxFxLastTs_ = 0;
+
+        function wxFxKindFor_(code) {
+            if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(code)) return 'rain';
+            if ([71, 73, 75, 77, 85, 86].includes(code)) return 'snow';
+            if (code === 0 || code === 1 || code === 2) return 'sun';
+            return ''; // 曇り・霧は演出なし
+        }
+
+        // 対象（次のライブ）と天気を取りに行き、演出の種類を決める。render() から呼ばれる。
+        function updateWxBgFx_() {
+            if (!wxFxEnabled() || wxFxReducedMotion_()) { setWxFx_(''); return; }
+            const t = nextCountdownTarget();
+            if (!t) { setWxFx_(''); return; }
+            const e = t.event;
+            const todayStr = dayjs().format('YYYY-MM-DD');
+            const tomorrowStr = dayjs().add(1, 'day').format('YYYY-MM-DD');
+            if (e.date !== todayStr && e.date !== tomorrowStr) { setWxFx_(''); return; }
+            const loc = effectiveLocation(e);
+            const coords = loc ? venueCoords(loc) : null;
+            if (!coords) { setWxFx_(''); return; }
+            const key = coords.lat + ',' + coords.lon + ',' + e.date;
+            if (key === wxFxTargetKey_) return;
+            wxFxTargetKey_ = key;
+            fetchWeather(coords.lat, coords.lon, e.date).then(w => {
+                if (wxFxTargetKey_ !== key) return;
+                setWxFx_(w ? wxFxKindFor_(w.code) : '');
+            });
+        }
+
+        function setWxFx_(kind) {
+            if (kind === wxFxKind_) { if (kind && !wxFxRaf_) startWxFx_(); return; }
+            wxFxKind_ = kind;
+            wxFxParts_ = [];
+            if (!kind) { stopWxFx_(); return; }
+            startWxFx_();
+        }
+
+        function wxFxResize_() {
+            const cv = document.getElementById('wx-fx-canvas');
+            if (!cv) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            cv.width = Math.round(window.innerWidth * dpr);
+            cv.height = Math.round(window.innerHeight * dpr);
+        }
+
+        function wxFxMakeParts_() {
+            const w = window.innerWidth, h = window.innerHeight;
+            const parts = [];
+            if (wxFxKind_ === 'rain') {
+                for (let i = 0; i < 42; i++) parts.push({ x: Math.random() * (w + 80) - 40, y: Math.random() * h, len: 10 + Math.random() * 9, v: 300 + Math.random() * 160 });
+            } else if (wxFxKind_ === 'snow') {
+                for (let i = 0; i < 34; i++) parts.push({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 1.8, v: 20 + Math.random() * 26, ph: Math.random() * Math.PI * 2 });
+            } else if (wxFxKind_ === 'sun') {
+                for (let i = 0; i < 18; i++) parts.push({ x: Math.random() * w, y: Math.random() * h, r: 1.2 + Math.random() * 2.2, ph: Math.random() * Math.PI * 2, sp: 0.25 + Math.random() * 0.4 });
+            }
+            return parts;
+        }
+
+        function startWxFx_() {
+            const cv = document.getElementById('wx-fx-canvas');
+            if (!cv || !wxFxKind_ || document.hidden) return;
+            const ctx = cv.getContext ? cv.getContext('2d') : null;
+            if (!ctx) return;
+            wxFxResize_();
+            if (!wxFxParts_.length) wxFxParts_ = wxFxMakeParts_();
+            if (wxFxRaf_) return;
+            wxFxLastTs_ = 0;
+            const step = (ts) => {
+                if (!wxFxKind_) { wxFxRaf_ = null; return; }
+                wxFxRaf_ = requestAnimationFrame(step);
+                const dt = wxFxLastTs_ ? Math.min((ts - wxFxLastTs_) / 1000, 0.05) : 0.016;
+                wxFxLastTs_ = ts;
+                drawWxFx_(ctx, cv, dt, ts / 1000);
+            };
+            wxFxRaf_ = requestAnimationFrame(step);
+        }
+
+        function stopWxFx_() {
+            if (wxFxRaf_) cancelAnimationFrame(wxFxRaf_);
+            wxFxRaf_ = null;
+            wxFxParts_ = [];
+            const cv = document.getElementById('wx-fx-canvas');
+            if (cv && cv.getContext) { const ctx = cv.getContext('2d'); if (ctx) ctx.clearRect(0, 0, cv.width, cv.height); }
+        }
+
+        function drawWxFx_(ctx, cv, dt, now) {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = window.innerWidth, h = window.innerHeight;
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            ctx.save();
+            ctx.scale(dpr, dpr);
+            if (wxFxKind_ === 'rain') {
+                ctx.strokeStyle = 'rgba(56,189,248,0.32)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                wxFxParts_.forEach(p => {
+                    p.y += p.v * dt; p.x -= p.v * 0.12 * dt;
+                    if (p.y > h + 20) { p.y = -20; p.x = Math.random() * (w + 80) - 40; }
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p.x - p.len * 0.12, p.y + p.len);
+                });
+                ctx.stroke();
+            } else if (wxFxKind_ === 'snow') {
+                ctx.fillStyle = 'rgba(147,197,253,0.5)';
+                wxFxParts_.forEach(p => {
+                    p.y += p.v * dt;
+                    const x = p.x + Math.sin(now * 0.6 + p.ph) * 14;
+                    if (p.y > h + 6) { p.y = -6; p.x = Math.random() * w; }
+                    ctx.beginPath(); ctx.arc(x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+                });
+            } else if (wxFxKind_ === 'sun') {
+                wxFxParts_.forEach(p => {
+                    const a = 0.10 + 0.16 * (0.5 + 0.5 * Math.sin(now * p.sp * Math.PI * 2 + p.ph));
+                    ctx.fillStyle = 'rgba(251,191,36,' + a.toFixed(3) + ')';
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = 'rgba(251,191,36,' + (a * 0.35).toFixed(3) + ')';
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.6, 0, Math.PI * 2); ctx.fill();
+                });
+            }
+            ctx.restore();
+        }
+
+        function toggleWxFx() {
+            const on = !wxFxEnabled();
+            try { localStorage.setItem(WXFX_KEY, on ? '1' : '0'); } catch (e) {}
+            updateWxFxUI();
+            wxFxTargetKey_ = '';
+            if (!on) {
+                setWxFx_('');
+                document.querySelectorAll('.cd-card.wx-fx-rain, .cd-card.wx-fx-snow').forEach(c => c.classList.remove('wx-fx-rain', 'wx-fx-snow'));
+            } else {
+                updateWxBgFx_();
+            }
+        }
+        function updateWxFxUI() {
+            const label = document.getElementById('wxfx-toggle-label');
+            if (label) label.textContent = wxFxEnabled() ? '天気の演出：オン' : '天気の演出：オフ';
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { if (wxFxRaf_) { cancelAnimationFrame(wxFxRaf_); wxFxRaf_ = null; } }
+            else if (wxFxKind_) startWxFx_();
+        });
+        window.addEventListener('resize', () => { if (wxFxKind_) wxFxResize_(); });
 
         // ==== はじめてガイド（初回オンボーディング） ====
         let obSelected = new Set();
@@ -15908,9 +16174,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function getThemeMode() {
             try { return localStorage.getItem('oshiThemeMode') || 'auto'; } catch (e) { return 'auto'; }
         }
+        // 「時間で自動」: 7:00〜19:00 はライト、それ以外はダーク
+        function themeTimeDark_() {
+            const h = new Date().getHours();
+            return h < 7 || h >= 19;
+        }
         function applyThemeMode() {
             const mode = getThemeMode();
-            const dark = mode === 'dark' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            const dark = mode === 'dark' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches) || (mode === 'time' && themeTimeDark_());
             document.body.classList.toggle('dark', dark);
             // ui('theme')で生成した変数はモード固定で入るため、切替時はBeer側のモード適用も呼んで即時反映させる
             try { if (typeof ui === 'function') ui('mode', dark ? 'dark' : 'light'); } catch (e) {}
@@ -15940,6 +16211,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     if (getThemeMode() === 'auto') applyThemeMode();
                 });
             } catch (e) {}
+            // 「時間で自動」: 開いたまま 7時／19時を跨いでも切り替わるよう、定期チェックと画面復帰で再判定する
+            setInterval(() => { if (getThemeMode() === 'time') applyThemeMode(); }, 60 * 1000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && getThemeMode() === 'time') applyThemeMode();
+            });
         }
 
         window.onload = async () => {
@@ -15956,6 +16232,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             updateCalLinkUI();
             if (maybeRefreshCalBusy_()) { const cap = document.querySelector('#boot-splash .bs-cap'); if (cap) cap.textContent = 'データ確認中…'; } // カレンダー連携の自動更新は起動時の読み込み中に含める（2026-11-28 岩崎の案）
             updateTiltUI();
+            updateWxFxUI();
             startTilt_(); // 傾き演出（許可が要る端末ではトグルを押すまで始まらない）
             await fetchSheetData();
 
