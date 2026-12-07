@@ -1957,7 +1957,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-1927</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2004</div>
             </div>
         </div>
     </div>
@@ -11583,6 +11583,35 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             } catch (e) { /* オフライン時はキャッシュ表示 */ }
         }
 
+        // ==== チケット販売日程（「_sales」タブを読み、イベント詳細に販売開始を表示） ====
+        // 公式Xの告知から Muse 側（X告知ウォッチ）が抽出して _sales に保存した販売・受付日程。
+        const SALES_CSV_URL = "https://docs.google.com/spreadsheets/d/1Pl3WUmqOdgE6IHMxNsOiemRu_A-EDk6xmIino4CKaEQ/export?format=csv&gid=1732138768";
+        let salesById = {};
+
+        function applySalesCsv_(csvText) {
+            const rows = parseCSVRows(csvText);
+            const map = {};
+            rows.slice(1).forEach(r => {
+                if (r[0] && r[3]) {
+                    (map[r[0]] = map[r[0]] || []).push({ kind: r[2] || '販売', start: r[3], end: r[4] || '' });
+                }
+            });
+            Object.values(map).forEach(list => list.sort((a, b) => a.start.localeCompare(b.start)));
+            if (Object.keys(map).length > 0) salesById = map;
+        }
+
+        async function loadSalesData() {
+            const cached = localStorage.getItem('oshi_cal_sales_cache');
+            if (cached) { try { applySalesCsv_(cached); } catch (e) {} }
+            try {
+                const res = await fetch(SALES_CSV_URL);
+                if (!res.ok) return;
+                const text = await res.text();
+                localStorage.setItem('oshi_cal_sales_cache', text);
+                applySalesCsv_(text);
+            } catch (e) { /* オフライン時はキャッシュ表示 */ }
+        }
+
         // ==== 週間ハイライト（GASがGeminiで生成し _highlight タブに保存） ====
         const HL_CSV_URL = "https://docs.google.com/spreadsheets/d/1Pl3WUmqOdgE6IHMxNsOiemRu_A-EDk6xmIino4CKaEQ/export?format=csv&gid=864423644";
         let hlData = null; // { from, to, title, bullets[] }
@@ -11638,6 +11667,21 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (ai.tokutenStart) rows += `<div class="flex items-center space-x-2 bg-sky-50/70 text-sky-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-camera"></i><span>特典会 ${ai.tokutenStart}${ai.tokutenEnd ? '–' + ai.tokutenEnd : ''}</span></div>`;
             if (ai.price) rows += `<div class="flex items-center space-x-2 bg-amber-50/70 text-amber-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-ticket"></i><span>料金 ${escapeHtml(ai.price)}</span></div>`;
             return rows;
+        }
+
+        // 詳細モーダル用：公式Xの告知から抽出したチケット販売・受付の日程行（あれば）
+        function salesInfoHtml(e) {
+            const list = salesById[e.id];
+            if (!list || !list.length) return '';
+            const label = { '抽選': '抽選受付', '先行': '先行受付', '先着': '先着販売', '一般': '一般発売', '販売': '販売開始' };
+            const rows = list.map(s => {
+                const st = dayjs(s.start);
+                const startTxt = st.isValid() ? st.format('M/D(dd) HH:mm') : escapeHtml(s.start);
+                let endTxt = '';
+                if (s.end) { const en = dayjs(s.end); if (en.isValid()) endTxt = '〜' + en.format('M/D(dd) HH:mm'); }
+                return `<div class="flex items-center space-x-2 bg-rose-50/70 text-rose-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-ticket"></i><span>${escapeHtml(label[s.kind] || s.kind)} ${startTxt}${endTxt}</span></div>`;
+            }).join('');
+            return rows + `<p class="text-[9px] text-slate-300 font-semibold px-1">販売日程は公式Xの告知から自動で拾っています。詳細は公式で確認してね。</p>`;
         }
 
         function tokutenCardHtml(groupName) {
@@ -12803,6 +12847,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         ${venueMemoSlotHtml(e, memoSeen_)}
                         ${stageTimeHtml(e)}
                         ${aiInfoHtml(e)}
+                        ${salesInfoHtml(e)}
                         ${unconfirmedNoteHtml(e)}
                         ${venueScheduleHtml(e)}
                         ${renderRegulationHtml(e)}
@@ -16386,6 +16431,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             initFirebase();
             loadTokutenData(); // 特典データは軽いので本体データと並行して先に読み始める
             loadAiData(); // AI構造化データも並行して読み始める
+            loadSalesData(); // チケット販売日程（_sales）も並行して読み始める
             loadHighlightData(); // 週間ハイライトも並行して読み始める
             updateCalLinkUI();
             if (maybeRefreshCalBusy_()) { const cap = document.querySelector('#boot-splash .bs-cap'); if (cap) cap.textContent = 'データ確認中…'; } // カレンダー連携の自動更新は起動時の読み込み中に含める（2026-11-28 岩崎の案）
