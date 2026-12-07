@@ -1525,8 +1525,8 @@
    "drinkNote": "WOMB LIVE公式のお知らせで、2023年7月1日から入場時ドリンク代を1ドリンク¥700に改定（WOMB LIVE・WOMB LOUNGEの公演が対象）と明記",
    "lockers": [
     {
-     "detail": "WOMB LIVEはWOMBと同じ建物（渋谷区円山町2-16）のライブ向けプロジェクトで、フロアも共用。公式FAQに荷物の預け案内項目あり。料金・個数は公式本文をテキスト取得で確認できず未掲載",
-     "where": "館内（WOMBと同一建物・共用）"
+     "where": "館内（WOMBと同一建物・共用）",
+     "detail": "コインロッカーあり、料金は¥300（WOMB LIVE公式FAQに「ロッカー料金は300円です」と明記。個数は明記なし）"
     }
    ],
    "station": {
@@ -1949,6 +1949,1297 @@
    "sources": [
     "https://espacio.ne.jp/information/faq.html",
     "https://subway.city.fukuoka.lg.jp/las/"
+   ],
+   "checked": "2026-12"
+  },
+  "福岡beatstation": {
+   "name": "BEAT STATION",
+   "drink": "¥600",
+   "drinkNote": "公式サイトの公演スケジュールで各公演に「+1drink 600yen」と明記。公式レンタル案内でもドリンクチャージ制（入場者全員にドリンク販売）と記載",
+   "lockers": [],
+   "station": {
+    "detail": "福岡市地下鉄公式：全駅の改札外にコインロッカー設置。薬院駅は標準10口・中3口。料金は天神・博多・天神南以外の駅区分で標準¥400/日・中¥600/日・大¥800/日。営業時間は始発〜終電、使用期間3日間",
+    "name": "薬院駅（福岡市地下鉄七隈線）"
+   },
+   "sources": [
+    "https://beats.stars.ne.jp/",
+    "https://beats.stars.ne.jp/system",
+    "https://beats.stars.ne.jp/access",
+    "https://subway.city.fukuoka.lg.jp/las/"
+   ],
+   "checked": "2026-12"
+  },
+  "神田スクエアホール": {
+   "name": "KANDA SQUARE HALL",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "where": "会場内（SQUARE HALL内・2Fホールホワイエ）",
+     "detail": "小¥300（W226×H290×D422mm）180個／中¥500（W346×H290×D422mm）60個。イベントにより利用できない場合あり"
+    },
+    {
+     "where": "2Fホールホワイエ",
+     "detail": "クロークあり（ホールでのイベント来場者のみ）"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://kanda-square.com/hall/faq.html",
+    "https://kanda-square.com/facilities/guide.html"
+   ],
+   "checked": "2026-12"
+  },
+  "kandasquarehall,日本、〒101-0054東京都千代田区神田錦町2丁目2−1": {
+   "name": "KANDA SQUARE HALL",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "where": "会場内（SQUARE HALL内・2Fホールホワイエ）",
+     "detail": "小¥300（W226×H290×D422mm）180個／中¥500（W346×H290×D422mm）60個。イベントにより利用できない場合あり"
+    },
+    {
+     "where": "2Fホールホワイエ",
+     "detail": "クロークあり（ホールでのイベント来場者のみ）"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://kanda-square.com/hall/faq.html",
+    "https://kanda-square.com/facilities/guide.html"
+   ],
+   "checked": "2026-12"
+  },
+  "プリンスホテルステラボール": {
+   "name": "品川プリンスホテル ステラボール",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "where": "会場内",
+     "detail": "コインロッカー700室。料金・サイズは公式に記載なし"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://www.princehotels.co.jp/shinagawa/stellarball/about.html"
+   ],
+   "checked": "2026-12"
+  },
+  "omotesandoground": {
+   "name": "OMOTESANDO GROUND",
+   "drink": "¥700",
+   "drinkNote": "公式公演案内に入場時に1ドリンク代¥700をいただく旨の明記あり",
+   "lockers": [],
+   "station": {
+    "detail": "青山通り方面改札付近・B3出入口付近・神宮前・原宿方面改札内など。小¥600／中¥800／大¥1,000（東京メトロのロッカー案内サービス）",
+    "name": "表参道駅"
+   },
+   "sources": [
+    "https://omotesando-ground.jp/events/event/omotesando-%e3%82%a6%e3%82%a3%e3%83%bc%e3%82%af%e3%83%87%e3%83%bc%e3%83%8a%e3%82%a4%e3%83%88%e3%83%a9%e3%82%a4%e3%83%96/",
+    "https://omotesando-ground.jp/",
+    "https://www.tokyometro.jp/station/omote-sando/shop/coinlocker.html",
+    "https://metro.akilocker.biz/mobile/map.html?lang=1&lgId=tokyometro&locationId=METRO_OMOTESANDO&mapId=M40027&skipFlg=1"
+   ],
+   "checked": "2026-12"
+  },
+  "starlounge": {
+   "name": "Star Lounge",
+   "drink": "¥700",
+   "drinkNote": "公式サイトの公演案内に「1ドリンク¥700別」の記載あり",
+   "lockers": [
+    {
+     "detail": "コインロッカー75個（公式ATTENTION）",
+     "where": "会場内"
+    },
+    {
+     "detail": "コインロッカー30個（公式ATTENTION）",
+     "where": "会場外（表）"
+    }
+   ],
+   "station": {
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）",
+    "name": "渋谷駅"
+   },
+   "sources": [
+    "https://starlounge.jp/attention/",
+    "https://starlounge.jp/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "garden新木場factrory": {
+   "name": "GARDEN新木場FACTRORY",
+   "drink": "¥700",
+   "drinkNote": "公式料金表（2026.12.1版）：有客イベントで来場者1名につき1ドリンク¥700（税込）",
+   "lockers": [],
+   "station": {
+    "name": "新木場駅",
+    "detail": "改札内ホーム行EV付近・りんかい線改札付近。小¥600／中¥800／大¥1,000（特小¥300）"
+   },
+   "sources": [
+    "https://garden-shinkiba-factory.com/price/live.pdf",
+    "https://garden-shinkiba-factory.com/access.php",
+    "https://www.tokyometro.jp/station/shin-kiba/shop/coinlocker.html"
+   ],
+   "checked": "2026-12"
+  },
+  "apexiaーイベントスペースー": {
+   "name": "APEXIA ーイベントスペースー",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "新宿駅",
+    "detail": "東口エリア中心（B1F東口地下通路・1F東口など）。マルチエキューブ SS¥300／S¥500／M¥700／L¥900、その他 SS¥300／S¥500／M¥800／L¥1,000"
+   },
+   "sources": [
+    "https://apexia-shinjuku.com/apexia-shinjuku-event-space/",
+    "https://media.jreast.co.jp/articles/5075"
+   ],
+   "checked": "2026-12"
+  },
+  "梅田amhall": {
+   "name": "梅田amHALL",
+   "drink": "¥600",
+   "drinkNote": "公式ホール利用案内：ワンドリンク制（¥600/1杯）",
+   "lockers": [],
+   "station": {
+    "name": "東梅田駅",
+    "detail": "中西改札外・中東改札外（駅長室横）にコインロッカーサービスセンター（7:30〜22:30）。駅全体で130台・412口。料金は公式お知らせに記載なし"
+   },
+   "sources": [
+    "http://www.amhall.jp/hall/index.html",
+    "https://www.amhall.jp/access/",
+    "https://www.osakametro.co.jp/news/news/notice/20240913_coinlocker_service_center.php"
+   ],
+   "checked": "2026-12"
+  },
+  "ビーツシブヤ": {
+   "name": "Veats Shibuya",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "re:voice": {
+   "name": "池袋リヴォイス",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "池袋駅",
+    "detail": "JR改札内・改札外と東京メトロ各線周辺にコインロッカーあり。JREメディアでは改札外・東口（北）パルコ前、改札内・中央1改札内／南改札内、改札外・東京メトロ有楽町線改札周辺が比較的空いている場所として紹介。料金は公式駅ページで確認できず"
+   },
+   "sources": [
+    "https://re-voice.tokyo/",
+    "https://media.jreast.co.jp/articles/5026",
+    "https://www.tokyometro.jp/station/ikebukuro/shop/coinlocker.html"
+   ],
+   "checked": "2026-12"
+  },
+  "x-hall-zen-": {
+   "name": "X-HALL -ZEN-",
+   "drink": "¥600",
+   "drinkNote": "公式サイトRental（利用案内）に「別途入場者全員にドリンクチケットを購入いただいております（各 税込600円）」と明記",
+   "lockers": [],
+   "station": null,
+   "sources": [
+    "http://x-hall-zen.jp/rental",
+    "http://x-hall-zen.jp/access"
+   ],
+   "checked": "2026-12"
+  },
+  "theaterosu": {
+   "name": "THEATER OSU",
+   "drink": "¥600",
+   "drinkNote": "公式サイトRental（利用案内）に「別途入場者全員にドリンクチケットを購入いただいております（各 税込600円）」と明記",
+   "lockers": [],
+   "station": null,
+   "sources": [
+    "http://x-hall-zen.jp/rental",
+    "http://x-hall-zen.jp/access"
+   ],
+   "checked": "2026-12"
+  },
+  "cityhall&gallerygotanda": {
+   "name": "CITY HALL & GALLERY GOTANDA",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "where": "ホワイエ",
+     "detail": "クローク 19㎡［約5.7坪］を施設設備として公式概要に記載。公演時の受付有無は公演による"
+    }
+   ],
+   "station": {
+    "name": "五反田駅",
+    "detail": "改札外・東口の駅事務室付近にマルチエキューブあり。利用料金はSS¥300・S¥500・M¥600・L¥800（別途予約料金あり）。営業時間は初電～終電"
+   },
+   "sources": [
+    "https://gotanda-hall.jp/about_hall.html",
+    "https://multiecube.com/location/958/"
+   ],
+   "checked": "2026-12"
+  },
+  "galaxy": {
+   "name": "秋葉原GALAXY",
+   "drink": "¥600",
+   "drinkNote": "来場者1人につき1ドリンク¥600必須。公式システム（レンタル料金）ページに記載",
+   "lockers": [],
+   "station": {
+    "detail": "JR改札内1F・中央改札の5・6番線行きエスカレーター付近に多機能ロッカー「マルチエキューブ」。利用料金 SS¥300／S¥500／M¥600／L¥800、営業時間は初電～終電（ロッカー運営会社の公式ページ）",
+    "name": "秋葉原駅"
+   },
+   "sources": [
+    "https://galaxy-group.jp/akihabara/system",
+    "https://multiecube.com/location/849"
+   ],
+   "checked": "2026-12"
+  },
+  "harevutai": {
+   "name": "harevutai（池袋）",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "detail": "BIG 26個 ¥1,000（W357×H645×D453）、SMALL 64個 ¥500（W357×H318×D453）。公式ABOUTページに記載",
+     "where": "会場内ロッカー"
+    }
+   ],
+   "station": {
+    "detail": "JR改札内・中央1改札の5・6番線行き階段裏に多機能ロッカー「マルチエキューブ」。利用料金 SS¥300／S¥500／M¥700／L¥900、営業時間は初電～終電（ロッカー運営会社の公式ページ）",
+    "name": "池袋駅"
+   },
+   "sources": [
+    "https://harevutai.com/about/",
+    "https://multiecube.com/location/1048/"
+   ],
+   "checked": "2026-12"
+  },
+  "liquidroom": {
+   "name": "LIQUIDROOM（恵比寿）",
+   "drink": "¥600",
+   "drinkNote": "入場時ドリンクチャージ。公式ニュースで2019年10月1日より500円→600円に改定と明記",
+   "lockers": [
+    {
+     "detail": "1回¥500。現金対応330個（縦31cm×横23cm×奥行き40cm）、交通系ICカード対応35個（縦35cm×横35cm×奥行き42cm）。開場時間前から公演終演後まで利用可。公式ACCESSページに記載",
+     "where": "2F コインロッカー"
+    }
+   ],
+   "station": {
+    "detail": "JR改札内・東口の1・2番線行きエスカレーター付近に多機能ロッカー「マルチエキューブ」。利用料金 S¥500／M¥600／L¥800、営業時間は初電～終電（ロッカー運営会社の公式ページ）",
+    "name": "恵比寿駅"
+   },
+   "sources": [
+    "https://www.liquidroom.net/access",
+    "https://www.liquidroom.net/news/2019/10/04/11579",
+    "https://multiecube.com/location/1020"
+   ],
+   "checked": "2026-12"
+  },
+  "soundnoteakihabara": {
+   "name": "SOUNDNOTE AKIHABARA",
+   "drink": "¥600",
+   "drinkNote": "入場時のドリンクチャージ¥600（ワンドリンク付き）。公式の利用料金ページに記載",
+   "lockers": [],
+   "station": {
+    "detail": "JR改札内1F・中央改札の5・6番線行きエスカレーター付近に多機能ロッカー「マルチエキューブ」。利用料金 SS¥300／S¥500／M¥600／L¥800、営業時間は初電～終電（ロッカー運営会社の公式ページ）",
+    "name": "秋葉原駅"
+   },
+   "sources": [
+    "https://www.soundnote.tokyo/price/",
+    "https://multiecube.com/location/849"
+   ],
+   "checked": "2026-12"
+  },
+  "twinboxakihabara": {
+   "name": "Twin Box AKIHABARA",
+   "drink": "¥700",
+   "drinkNote": "2025年11月1日より一律¥700（それまでソフトドリンク¥600／アルコール・エナジー¥700）。公式ブログの料金改定のお知らせに記載。従来チケットはカウンターで+¥100で利用可",
+   "lockers": [],
+   "station": {
+    "detail": "JR改札内1F・中央改札の5・6番線行きエスカレーター付近に多機能ロッカー「マルチエキューブ」。利用料金 SS¥300／S¥500／M¥600／L¥800、営業時間は初電～終電（ロッカー運営会社の公式ページ）",
+    "name": "秋葉原駅"
+   },
+   "sources": [
+    "https://www.twinbox.info/blog/5405e96c281",
+    "https://multiecube.com/location/849"
+   ],
+   "checked": "2026-12"
+  },
+  "zest": {
+   "name": "秋葉原Zest",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "detail": "JR改札内1F・中央改札の5・6番線行きエスカレーター付近に多機能ロッカー「マルチエキューブ」。利用料金 SS¥300／S¥500／M¥600／L¥800、営業時間は初電～終電（ロッカー運営会社の公式ページ）",
+    "name": "秋葉原駅"
+   },
+   "sources": [
+    "https://akihabarazest.com/",
+    "https://multiecube.com/location/849"
+   ],
+   "checked": "2026-12"
+  },
+  "ツインボックスガレージ": {
+   "name": "ツインボックスガレージ（秋葉原）",
+   "drink": "¥700",
+   "drinkNote": "2025年11月1日より一律¥700。TwinBoxAKIHABARA／GARAGE共通の改定として公式ブログに記載",
+   "lockers": [],
+   "station": {
+    "detail": "JR改札内1F・中央改札の5・6番線行きエスカレーター付近に多機能ロッカー「マルチエキューブ」。利用料金 SS¥300／S¥500／M¥600／L¥800、営業時間は初電～終電（ロッカー運営会社の公式ページ）",
+    "name": "秋葉原駅"
+   },
+   "sources": [
+    "https://www.twinbox.info/blog/5405e96c281",
+    "https://multiecube.com/location/849"
+   ],
+   "checked": "2026-12"
+  },
+  "flowersloft": {
+   "name": "Flowers Loft",
+   "drink": "¥600",
+   "drinkNote": "公式スケジュール／予約ページの公演例で「1DRINK¥600込み」「別途1drink代¥600」等の明記を確認",
+   "lockers": [],
+   "station": {
+    "detail": "京王井の頭線 中央口改札外（自動券売機横）・西口改札外にPASMO対応ロッカー。標準¥600／中¥700／大¥1,000、初電〜終電（京王の公式ロッカー案内）",
+    "name": "下北沢駅"
+   },
+   "sources": [
+    "https://www.loft-prj.co.jp/schedule/flowersloft",
+    "https://www.keiochika.co.jp/locker/"
+   ],
+   "checked": "2026-12"
+  },
+  "grit": {
+   "name": "GRIT at SHIBUYA",
+   "drink": "¥700",
+   "drinkNote": "公式告知で2026年4月1日開催分より入場時ドリンク代を¥600から¥700に改定と明記。公式スケジュールでも「+1drinkcharge¥700」の公演例が多数",
+   "lockers": [
+    {
+     "detail": "コインロッカー30個（公式サイトSPECIFICATION）。料金は公式記載なし",
+     "where": "会場内"
+    }
+   ],
+   "station": {
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など（東急公式）。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）",
+    "name": "渋谷駅"
+   },
+   "sources": [
+    "https://grit-live.jp/space_infos/344",
+    "https://grit-live.jp/contents/about",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/"
+   ],
+   "checked": "2026-12"
+  },
+  "loft9shibuya": {
+   "name": "LOFT9 Shibuya",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など（東急公式）。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）",
+    "name": "渋谷駅"
+   },
+   "sources": [
+    "https://www.loft-prj.co.jp/loft9/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/"
+   ],
+   "checked": "2026-12"
+  },
+  "ninespices": {
+   "name": "新宿NINE SPICES",
+   "drink": "¥700",
+   "drinkNote": "公式スケジュールで各公演に「+1drink¥700」と明記。公式ニュースで2026年1月3日より入場時ドリンクチャージ代を改定と告知",
+   "lockers": [],
+   "station": {
+    "detail": "東口エリア中心（B1F東口地下通路・1F東口など）にマルチエキューブ等。マルチエキューブはSS¥300／S¥500／M¥700／L¥900（予約は別途¥500）、初電〜終電（運営会社の公式ロッカー案内・JREメディア）",
+    "name": "新宿駅"
+   },
+   "sources": [
+    "https://9spices.rinky.info/schedule/",
+    "https://9spices.rinky.info/news/2025/12/29/%e5%85%a5%e5%a0%b4%e3%83%89%e3%83%aa%e3%83%b3%e3%82%af%e3%83%81%e3%83%a3%e3%83%bc%e3%82%b8%e4%be%a1%e6%a0%bc%e6%94%b9%e5%ae%9a/",
+    "https://media.jreast.co.jp/articles/5075",
+    "https://multiecube.com/location/802/"
+   ],
+   "checked": "2026-12"
+  },
+  "s.u.btokyo": {
+   "name": "S.U.B TOKYO",
+   "drink": "¥700",
+   "drinkNote": "公式告知で2025年4月25日より1ドリンク代を¥700に改定と明記",
+   "lockers": [
+    {
+     "detail": "コインロッカーなし。BARにて¥500で90Lの袋に入る分を預かり可、キャリーバッグも預かり可（公式FAQ）",
+     "where": "BAR（クローク代わり）"
+    }
+   ],
+   "station": {
+    "detail": "東京メトロ丸ノ内線側にコインロッカーあり（東京メトロ公式駅ページ）。料金は公式ページで確認できず",
+    "name": "中野坂上駅"
+   },
+   "sources": [
+    "https://subtokyo.jp/topicks/%E3%83%89%E3%83%AA%E3%83%B3%E3%82%AF%E4%BB%A3%E6%94%B9%E5%AE%9A%E3%81%AE%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B/",
+    "https://subtokyo.jp/faq/faq006/",
+    "https://subtokyo.jp/access/",
+    "https://www.tokyometro.jp/station/nakano-sakaue/shop/coinlocker.html"
+   ],
+   "checked": "2026-12"
+  },
+  "アニメイトシアター": {
+   "name": "アニメイトシアター",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "detail": "東京メトロ各線（丸ノ内線・有楽町線・副都心線）周辺にコインロッカーあり。42番出入口付近には東京メトロッカー＋（予約・ホテル配送可）も設置（東京メトロ公式）。料金は公式駅ページで確認できず",
+    "name": "池袋駅"
+   },
+   "sources": [
+    "https://www.animate.co.jp/theater/",
+    "https://www.tokyometro.jp/station/ikebukuro/shop/coinlocker.html",
+    "https://www.tokyometro.jp/station/ikebukuro/shop/metlocker.html"
+   ],
+   "checked": "2026-12"
+  },
+  "代官山unit": {
+   "name": "代官山UNIT",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "detail": "観客用コインロッカー195個（公式施設概要PDF）。料金は公式記載なし",
+     "where": "B1F"
+    }
+   ],
+   "station": {
+    "detail": "改札外 西口側（小型2台・大型3台・特大型2台）・改札外 売店横（小型38台・大型8台・特大型2台）。小型¥500／大型¥600／特大型¥900、交通系ICのみ・現金不可（東急公式）",
+    "name": "代官山駅"
+   },
+   "sources": [
+    "https://www.unit-tokyo.com/wp/wp-content/themes/unit-tokyo/assets/pdf/UNIT-lists_download.pdf?0002",
+    "https://www.unit-tokyo.com/schedule/14298/",
+    "https://www.tokyu.co.jp/area/daikan-yama/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/"
+   ],
+   "checked": "2026-12"
+  },
+  "原宿ruido": {
+   "name": "原宿RUIDO",
+   "drink": "¥700",
+   "drinkNote": "公式告知で2025年7月1日より入場時ドリンク代を¥700に改定と明記",
+   "lockers": [],
+   "station": {
+    "detail": "改札内（表参道改札方面通路など）・改札外（表参道改札外・東口エスカレーター脇）にコインロッカー（JREメディア）。表参道改札外のマルチエキューブはS¥500／M¥700／L¥900、初電〜終電",
+    "name": "原宿駅"
+   },
+   "sources": [
+    "https://ruido.org/drink-kakaku-kaitei.html",
+    "https://ruido.org/harajuku/floormap.html",
+    "https://media.jreast.co.jp/articles/707",
+    "https://multiecube.com/location/1346"
+   ],
+   "checked": "2026-12"
+  },
+  "高円寺high": {
+   "name": "高円寺HIGH",
+   "drink": "¥600",
+   "drinkNote": "公式スケジュールで複数の公演に「ドリンク代別途600円」と明記",
+   "lockers": [],
+   "station": null,
+   "sources": [
+    "http://koenji-high.com/schedule/"
+   ],
+   "checked": "2026-12"
+  },
+  "gotandag2": {
+   "name": "GOTANDA G2",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "detail": "改札外・東口の駅事務室付近に多機能ロッカー「マルチエキューブ」（運営会社公式）。利用料金はSS¥300・S¥500・M¥600・L¥800（事前予約は別途¥500）。営業時間は初電〜終電",
+    "name": "五反田駅（JR）"
+   },
+   "sources": [
+    "https://multiecube.com/location/958/"
+   ],
+   "checked": "2026-12"
+  },
+  "gotandag3": {
+   "name": "GOTANDA G3",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "detail": "改札外・東口の駅事務室付近に多機能ロッカー「マルチエキューブ」（運営会社公式）。利用料金はSS¥300・S¥500・M¥600・L¥800（事前予約は別途¥500）。営業時間は初電〜終電",
+    "name": "五反田駅（JR）"
+   },
+   "sources": [
+    "https://multiecube.com/location/958/"
+   ],
+   "checked": "2026-12"
+  },
+  "gotandag6": {
+   "name": "GOTANDA G6",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "detail": "改札外・東口の駅事務室付近に多機能ロッカー「マルチエキューブ」（運営会社公式）。利用料金はSS¥300・S¥500・M¥600・L¥800（事前予約は別途¥500）。営業時間は初電〜終電",
+    "name": "五反田駅（JR）"
+   },
+   "sources": [
+    "https://multiecube.com/location/958/"
+   ],
+   "checked": "2026-12"
+  },
+  "ザグランドホール": {
+   "name": "品川ザ・グランドホール",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "detail": "ホワイエにクロークあり（公式のホール概要）。収容数・料金の公式記載なし。コインロッカーの公式記載なし",
+     "where": "ホワイエ（クローク）"
+    }
+   ],
+   "station": {
+    "detail": "改札外・港南口のタクシープール付近に多機能ロッカー「マルチエキューブ」（運営会社公式）。利用料金はSS¥300・S¥500・M¥700・L¥900（事前予約は別途¥500）。営業時間は初電〜終電",
+    "name": "品川駅（JR）"
+   },
+   "sources": [
+    "https://tg-hall.com/about",
+    "https://multiecube.com/location/872"
+   ],
+   "checked": "2026-12"
+  },
+  "シアターマーキュリー新宿": {
+   "name": "シアターマーキュリー新宿",
+   "drink": "¥700",
+   "drinkNote": "公式お知らせ：2026年1月よりドリンク価格改定。ソフトドリンク¥700（税込）、アルコール¥800（税込）",
+   "lockers": [],
+   "station": {
+    "detail": "改札外・東口の東口1F入口付近に多機能ロッカー「マルチエキューブ」（運営会社公式）。利用料金はSS¥300・S¥500・M¥700・L¥900・LW¥1,400（事前予約は別途¥500）。営業時間は初電〜終電",
+    "name": "新宿駅（JR）"
+   },
+   "sources": [
+    "https://theatre-mercury.com/41875/",
+    "https://multiecube.com/location/802/"
+   ],
+   "checked": "2026-12"
+  },
+  "ヒューリックホール東京": {
+   "name": "ヒューリックホール東京（有楽町）",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "detail": "クロークカウンター／クローク室あり（固定ハンガーラック・固定棚300名分）。コインロッカーはなし（公式案内では駅周辺のコインロッカー利用を案内）",
+     "where": "11Fホワイエ（クローク）"
+    }
+   ],
+   "station": {
+    "detail": "改札外・銀座口改札付近に多機能ロッカー「マルチエキューブ」（運営会社公式）。利用料金はSS¥300・S¥500・M¥700・L¥900（事前予約は別途¥500）。営業時間は初電〜終電",
+    "name": "有楽町駅（JR）"
+   },
+   "sources": [
+    "https://hulic-theater.com/entertainment/equipment/",
+    "https://hulic-theater.com/entertainment/schedules/",
+    "https://multiecube.com/location/1068/"
+   ],
+   "checked": "2026-12"
+  },
+  "東急歌舞伎町タワー": {
+   "name": "東急歌舞伎町タワー（タワーステージ等）",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "detail": "コインロッカーの設置はなし（公式FAQ）。1F観光案内所で手荷物一時預かりサービスあり、営業時間10:00〜19:00。料金は公式記載なし",
+     "where": "館内1F観光案内所（手荷物預かり）"
+    }
+   ],
+   "station": {
+    "detail": "正面口改札外（改札を出て20m先右）にキャッシュレスコインロッカー（運営会社SPACER公式）。大7扉・中6扉・小7扉・冷蔵4扉。料金は時間制で小¥300／中¥400／大¥600（いずれも3時間ごと、最初の15分無料）。利用可能時間05:00〜23:59",
+    "name": "西武新宿駅（西武新宿線）"
+   },
+   "sources": [
+    "https://www.tokyu-kabukicho-tower.jp/faq/",
+    "https://www.tokyu-kabukicho-tower.jp/floorguide/detail/?scd=000039",
+    "https://spacer.co.jp/base/op-160/"
+   ],
+   "checked": "2026-12"
+  },
+  "浅草橋ヒューリックホール&カンファレンス": {
+   "name": "浅草橋ヒューリックホール＆カンファレンス",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "detail": "300名想定のクロークでクローク札も用意あり。クロークスタッフは有料で手配可能（公式案内）",
+     "where": "2Fホワイエ（クローク）"
+    }
+   ],
+   "station": {
+    "detail": "駅東口の浅草橋東口ビルにフジコインロッカー（運営会社フジサービス公式）。S¥300 10個・M¥400 6個・L¥600 6個、24時間利用可能。近くのみかみ浅草橋ホテルにもS¥300 5個・M¥400 3個・L¥600 4個（24時間）",
+    "name": "浅草橋駅（JR・都営浅草線）"
+   },
+   "sources": [
+    "https://hulic-hall.com/usage/capacity_hall/",
+    "https://fuji-ya.co.jp/coinlocker/coinlockerblog/asakusabashi-coinlockers-map/"
+   ],
+   "checked": "2026-12"
+  },
+  "銀座basegranbell": {
+   "name": "銀座BASE GRANBELL",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "detail": "コインロッカー設置あり（公式RENTALページのセカンドフロア写真で確認）。料金・個数は公式記載なし",
+     "where": "地下2Fセカンドフロア"
+    }
+   ],
+   "station": {
+    "detail": "改札外・汐留地下改札の銀座線のりかえ通路に多機能ロッカー「マルチエキューブ」（運営会社公式）。利用料金はSS¥300・S¥500・M¥600・L¥800（事前予約は別途¥500）。営業時間は初電〜終電",
+    "name": "新橋駅（JR）"
+   },
+   "sources": [
+    "https://basegranbell.jp/rental/",
+    "https://multiecube.com/location/810/"
+   ],
+   "checked": "2026-12"
+  },
+  "zeppfukuoka": {
+   "name": "Zepp Fukuoka",
+   "drink": "¥600",
+   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に現金¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "lockers": [
+    {
+     "where": "建物内",
+     "detail": "¥500 270個（開場前使用可）／¥500 330個（開場前使用不可）。サイズはいずれも縦29×横24×奥行42cm（公式フロアガイド）"
+    }
+   ],
+   "station": {
+    "name": "唐人町駅（福岡市地下鉄空港線）",
+    "detail": "福岡市地下鉄公式：全駅の改札外にコインロッカー設置。唐人町駅は天神・博多以外の駅区分で標準¥400/日・中¥600/日・大¥800/日・特大¥1,200/日。営業時間は始発〜終電、使用期間3日間"
+   },
+   "sources": [
+    "https://www.zepp.co.jp/hall/fukuoka/",
+    "https://www.zepp.co.jp/faq/147/",
+    "https://subway.city.fukuoka.lg.jp/las/"
+   ],
+   "checked": "2026-12"
+  },
+  "zeppnamba": {
+   "name": "Zepp Namba",
+   "drink": "¥600",
+   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に現金¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "lockers": [
+    {
+     "where": "建物内",
+     "detail": "¥500 480個、サイズ縦31×横23×奥行42cm。開場前使用不可（公式フロアガイド）"
+    },
+    {
+     "where": "建物外",
+     "detail": "¥500 690個、サイズ縦31×横23×奥行42cm。開場前使用は催事によっては開放しない場合あり（公式フロアガイド）"
+    }
+   ],
+   "station": {
+    "name": "なんば駅（Osaka Metro御堂筋線）",
+    "detail": "多機能ロッカー「マルチエキューブ」が改札外・御堂筋線10号出口付近に設置（運営会社の公式ロッカー案内）。利用料金はSS¥300・S¥500・M¥700・L¥900（事前予約は別途¥500）。営業時間は初電〜終電"
+   },
+   "sources": [
+    "https://www.zepp.co.jp/hall/namba/",
+    "https://www.zepp.co.jp/faq/147/",
+    "https://multiecube.com/location/1375"
+   ],
+   "checked": "2026-12"
+  },
+  "zepposakabayside": {
+   "name": "Zepp Osaka Bayside",
+   "drink": "¥600",
+   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に現金¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "lockers": [
+    {
+     "where": "建物外",
+     "detail": "¥500 495個（開場前使用可）。サイズ縦30×横23.5×奥行42.5cm、500円玉のみ利用可能（公式フロアガイド）"
+    },
+    {
+     "where": "建物内",
+     "detail": "¥500 660個（開場前使用不可）。サイズ・支払いは建物外と同じ（公式フロアガイド）"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://www.zepp.co.jp/hall/osakabayside/",
+    "https://www.zepp.co.jp/faq/147/"
+   ],
+   "checked": "2026-12"
+  },
+  "zepphanedatokyo": {
+   "name": "Zepp Haneda TOKYO",
+   "drink": "¥600",
+   "drinkNote": "公式FAQ：チケットに「ドリンク代別途」とある公演は入場時に現金¥600を支払いドリンクコインと交換。「ドリンク代込み」のチケットは追加支払いなし",
+   "lockers": [
+    {
+     "where": "建物外・建物内",
+     "detail": "建物外810個・建物内555個、合計1,365個（公式フロアガイド）。使用料・サイズは公式フロアガイドのテキストで確認できなかったため記載なし"
+    }
+   ],
+   "station": {
+    "name": "天空橋駅（京急空港線）",
+    "detail": "京急公式コインロッカー一覧：改札内コンコースに小型18・中型2・大型2。料金は小型¥400・中型¥500・大型¥700。営業時間は始発〜終車"
+   },
+   "sources": [
+    "https://www.zepp.co.jp/hall/haneda/",
+    "https://www.zepp.co.jp/faq/147/",
+    "https://www.keikyu.co.jp/ride/kakueki/pdf/locker_list.pdf"
+   ],
+   "checked": "2026-12"
+  },
+  "extheaterroppongi": {
+   "name": "EX THEATER ROPPONGI",
+   "drink": "¥600",
+   "drinkNote": "公式サイトの公演詳細に「ご入場時1ドリンク代別途￥600必要です。現金・電子マネーでお支払いいただけます」と明記",
+   "lockers": [
+    {
+     "where": "館内4カ所（2階庭園・1階外ロッカー・B1階ホワイエ・B3階ホワイエ）",
+     "detail": "合計1,120個（公式ブログ）。小ロッカー W24×D42×H24cm、中（縦型）W23×D48×H77cm、中 W36×D55×H43cm、大 W36×D55×H87cm。料金は公式ブログのテキストで確認できなかったため記載なし。1階外ロッカーは公演により使用できない場合あり・屋根なし"
+    }
+   ],
+   "station": {
+    "name": "六本木駅（東京メトロ日比谷線）",
+    "detail": "東京メトロ公式ロッカー案内（akilocker）：【B】1番出入口付近 小11個¥600、【C】西麻布方面改札内 小13・中7・大7個（¥600/¥800/¥1,000）、【D】六本木交差点方面改札外 小12・中10・大10個（¥600/¥800/¥1,000）"
+   },
+   "sources": [
+    "https://ex-theater.com/schedule/2275/",
+    "https://tvablog.tv-asahi.co.jp/reading/ex-theater/30562/",
+    "https://metro.akilocker.biz/mobile/map.html?lang=1&lgId=tokyometro&locationId=METRO_ROPPONGI&mapId=M40140&skipFlg=1"
+   ],
+   "checked": "2026-12"
+  },
+  "exシアター六本木": {
+   "name": "EXシアター六本木",
+   "drink": "¥600",
+   "drinkNote": "公式サイトの公演詳細に「ご入場時1ドリンク代別途￥600必要です。現金・電子マネーでお支払いいただけます」と明記",
+   "lockers": [
+    {
+     "where": "館内4カ所（2階庭園・1階外ロッカー・B1階ホワイエ・B3階ホワイエ）",
+     "detail": "合計1,120個（公式ブログ）。小ロッカー W24×D42×H24cm、中（縦型）W23×D48×H77cm、中 W36×D55×H43cm、大 W36×D55×H87cm。料金は公式ブログのテキストで確認できなかったため記載なし。1階外ロッカーは公演により使用できない場合あり・屋根なし"
+    }
+   ],
+   "station": {
+    "name": "六本木駅（東京メトロ日比谷線）",
+    "detail": "東京メトロ公式ロッカー案内（akilocker）：【B】1番出入口付近 小11個¥600、【C】西麻布方面改札内 小13・中7・大7個（¥600/¥800/¥1,000）、【D】六本木交差点方面改札外 小12・中10・大10個（¥600/¥800/¥1,000）"
+   },
+   "sources": [
+    "https://ex-theater.com/schedule/2275/",
+    "https://tvablog.tv-asahi.co.jp/reading/ex-theater/30562/",
+    "https://metro.akilocker.biz/mobile/map.html?lang=1&lgId=tokyometro&locationId=METRO_ROPPONGI&mapId=M40140&skipFlg=1"
+   ],
+   "checked": "2026-12"
+  },
+  "ガーデンシアター": {
+   "name": "東京ガーデンシアター",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "where": "館内・館外（コインロッカー／バゲッジポート）",
+     "detail": "コインロッカーはシアター館内（公演終了後まで）・館外モール&スパ棟3階（公演終了後まで）・館外ホテル軒下1階（24時間）。バゲッジポート（キャリーバッグ預け機）は館内3階・4階・5階（公演終了後まで）。現金利用不可（コインロッカーは電子マネー・クレジットカード、バゲッジポートは電子マネーのみ）。クローク設備なし（公式フロアガイド・FAQ）。料金・個数は公式ページのテキストで確認できなかったため記載なし"
+    }
+   ],
+   "station": {
+    "name": "国際展示場駅（りんかい線）",
+    "detail": "りんかい線公式駅ページ：改札外にコインロッカー 小113口・中51口・大31口（キャッシュレス、一部時間制）。サイズは小352×678×325mm・中352×678×516mm・大352×678×872mm。料金の金額は公式駅ページのテキストで確認できなかったため記載なし"
+   },
+   "sources": [
+    "https://www.shopping-sumitomo-rd.com/tokyo_garden_theater/visitor/floor/",
+    "https://www.shopping-sumitomo-rd.com/tokyo_garden_theater/faq/",
+    "https://www.twr.co.jp/route/tabid/110/Default.aspx"
+   ],
+   "checked": "2026-12"
+  },
+  "幕張メッセ": {
+   "name": "幕張メッセ",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "where": "国際展示場ほか館内各所",
+     "detail": "営業時間8:00〜20:00（イベントにより変更あり、使用期間は最長3日間）。料金は大型¥700・中型¥500・小型¥400・小型※¥300（1日・1回）。設置場所は展示ホール1〜8の2階中央モール（中央エントランス・ホール1・2前・7前・8前）、中央ロータリー1階バス乗り場前、展示ホール9〜11の2階エスプラナード（10前・11前）、幕張イベントホール1・2階ロビー（来場者のみ・小型※のみ）、正面広場の国際会議場外側（小型※のみ）。支払いは現金・交通系IC・クレジットカード・QRコード（場所により異なる）"
+    }
+   ],
+   "station": {
+    "name": "海浜幕張駅（JR京葉線）",
+    "detail": "多機能ロッカー「マルチエキューブ」が改札外・公園改札コンコース階に設置（運営会社の公式ロッカー案内）。利用料金はSS¥300・S¥500・M¥600・L¥800（事前予約は別途¥500）。営業時間は初電〜終電"
+   },
+   "sources": [
+    "https://www.m-messe.co.jp/facility/",
+    "https://multiecube.com/location/1052"
+   ],
+   "checked": "2026-12"
+  },
+  "横浜アリーナ": {
+   "name": "横浜アリーナ",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "where": "1階ロビー",
+     "detail": "小¥300 180口・大A¥600 60口・大B¥600 8口（税込、公式フロアマップ）"
+    },
+    {
+     "where": "2階ロビー",
+     "detail": "小¥300 290口・大A¥600 54口（税込、公式フロアマップ）。スーツケースの預かりサービスは実施していない（公式FAQ）"
+    }
+   ],
+   "station": {
+    "name": "新横浜駅（横浜市営地下鉄ブルーライン）",
+    "detail": "多機能ロッカー「マルチエキューブ」が改札外・JR方面改札の出口3連絡通路に設置（運営会社の公式ロッカー案内）。利用料金はSS¥300・S¥500・M¥600・L¥800（事前予約は別途¥500）。営業時間は初電〜終電"
+   },
+   "sources": [
+    "https://www.yokohama-arena.co.jp/floormap/1f.html",
+    "https://www.yokohama-arena.co.jp/floormap/2f.html",
+    "https://www.yokohama-arena.co.jp/other/faq/",
+    "https://multiecube.com/location/1359"
+   ],
+   "checked": "2026-12"
+  },
+  "yokohamabayhall": {
+   "name": "YOKOHAMA Bay Hall",
+   "drink": "¥600",
+   "drinkNote": "公式FAQに「ドリンク代は600円、現金のみ」と明記",
+   "lockers": [
+    {
+     "where": "会場内コインロッカー",
+     "detail": "300個。小サイズ¥300・中サイズ¥400。入場後のみ利用可、現金のみ（公式FAQ）"
+    },
+    {
+     "where": "会場内クローク",
+     "detail": "ロッカーが埋まった場合や大きな荷物用。スタッフ配布の袋1袋¥500、傘は1本¥100、現金のみ。公演によっては開場1時間前〜15分前に事前クローク受付あり（公式FAQ）"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://bayhall.jp/information/8099/"
+   ],
+   "checked": "2026-12"
+  },
+  "yokohamacoastgarage+": {
+   "name": "YOKOHAMA COAST garage+",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "where": "アソビル1F（トイレ前）",
+     "detail": "有料コインロッカー（アソビル公式FAQ）。大：30分¥100／最大¥500（12時間毎）、サイズ85×34×66cm。中：40分¥100／最大¥400（12時間毎）、50×34×66cm。小：60分¥100／最大¥300（12時間毎）"
+    }
+   ],
+   "station": {
+    "name": "横浜駅",
+    "detail": "多機能ロッカー「マルチエキューブ」が改札外・東横線／みなとみらい線横浜駅地下2階南北連絡通路「HAMA B2」に設置（運営会社の公式ロッカー案内）。利用料金はS¥500・M¥600・L¥800（事前予約は別途¥500）。営業時間は初電〜終電"
+   },
+   "sources": [
+    "https://asobuild-com-production.appspot.com/faq/",
+    "https://multiecube.com/location/1232/"
+   ],
+   "checked": "2026-12"
+  },
+  "bigcat": {
+   "name": "BIGCAT（大阪・心斎橋）",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "detail": "Osaka Metro御堂筋線・北改札外1号出口付近に多機能ロッカー「マルチエキューブ」。SS¥300／S¥500／M¥700／L¥900（事前予約は別途¥500）。初電～終電、キャッシュレス決済",
+    "name": "心斎橋駅"
+   },
+   "sources": [
+    "https://multiecube.com/location/1320",
+    "https://www.jre-sl.co.jp/news/20260318_ho01/"
+   ],
+   "checked": "2026-12"
+  },
+  "glionarenakobe": {
+   "name": "GLION ARENA KOBE",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "detail": "コインロッカーあり（公式FAQ。料金・個数は公式ページに記載なし）。ベビーカーなど大きな荷物の預かりは主催者へ確認",
+     "where": "館外"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://www.totteikobe.jp/faq/",
+    "https://www.totteikobe.jp/access"
+   ],
+   "checked": "2026-12"
+  },
+  "livehouseanima": {
+   "name": "Live House ANIMA（大阪・心斎橋）",
+   "drink": "¥600",
+   "drinkNote": "入場時に別途1ドリンク代。公式スケジュールの公演案内で「+1drink(¥600)」と表記",
+   "lockers": [
+    {
+     "detail": "コインロッカー72台・¥300（大きめのリュックも入る大容量）。入りきらない荷物はクローク¥500",
+     "where": "会場内"
+    }
+   ],
+   "station": {
+    "detail": "Osaka Metro御堂筋線・北改札外1号出口付近に多機能ロッカー「マルチエキューブ」。SS¥300／S¥500／M¥700／L¥900（事前予約は別途¥500）。初電～終電、キャッシュレス決済",
+    "name": "心斎橋駅"
+   },
+   "sources": [
+    "https://liveanima.jp/schedule",
+    "https://liveanima.jp/archives/1981",
+    "https://multiecube.com/location/1320"
+   ],
+   "checked": "2026-12"
+  },
+  "livehouseバナナホール": {
+   "name": "LIVE HOUSE バナナホール（大阪・梅田）",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "detail": "コインロッカー 大8個¥500／小110個¥200。クロークサービス¥500",
+     "where": "会場内"
+    }
+   ],
+   "station": {
+    "detail": "Osaka Metro御堂筋線・北改札外3A号出口付近に多機能ロッカー「マルチエキューブ」。SS¥300／S¥500／M¥700／L¥900（事前予約は別途¥500）",
+    "name": "梅田駅"
+   },
+   "sources": [
+    "https://banana-hall.com/service/index.html",
+    "https://www.jre-sl.co.jp/news/20260318_ho01/"
+   ],
+   "checked": "2026-12"
+  },
+  "ruido": {
+   "name": "大阪RUIDO",
+   "drink": "¥700",
+   "drinkNote": "2025年7月1日より入場時ドリンク代を¥700に改定（公式お知らせ）",
+   "lockers": [],
+   "station": {
+    "detail": "Osaka Metro御堂筋線・北改札外1号出口付近に多機能ロッカー「マルチエキューブ」。SS¥300／S¥500／M¥700／L¥900（事前予約は別途¥500）。初電～終電、キャッシュレス決済",
+    "name": "心斎橋駅"
+   },
+   "sources": [
+    "https://ruido.org/drink-kakaku-kaitei.html",
+    "https://multiecube.com/location/1320"
+   ],
+   "checked": "2026-12"
+  },
+  "アメリカ村beyond": {
+   "name": "アメリカ村 BEYOND（大阪）",
+   "drink": "¥700",
+   "drinkNote": "1ドリンクチケット¥700（税込）。チケット代とは別途（チケット代込みの場合を除く）",
+   "lockers": [
+    {
+     "detail": "コインロッカー36個・1個¥300（幅22cm×高さ23cm×奥行40cm、100円玉のみ）。満杯時や入らない荷物はクローク¥500",
+     "where": "エントランス"
+    }
+   ],
+   "station": {
+    "detail": "Osaka Metro御堂筋線・北改札外1号出口付近に多機能ロッカー「マルチエキューブ」。SS¥300／S¥500／M¥700／L¥900（事前予約は別途¥500）。初電～終電、キャッシュレス決済",
+    "name": "心斎橋駅"
+   },
+   "sources": [
+    "https://www.beyond-osaka.jp/faq/",
+    "https://multiecube.com/location/1320"
+   ],
+   "checked": "2026-12"
+  },
+  "アメリカ村drop": {
+   "name": "アメリカ村DROP（大阪）",
+   "drink": "¥700",
+   "drinkNote": "1ドリンクチケット¥700（税込）。チケット代とは別途（チケット代込みの場合を除く）",
+   "lockers": [
+    {
+     "detail": "コインロッカー計20個・1個¥200（100円玉のみ）。満杯時や入らない荷物はクローク¥500",
+     "where": "館内2ヶ所"
+    }
+   ],
+   "station": {
+    "detail": "Osaka Metro御堂筋線・北改札外1号出口付近に多機能ロッカー「マルチエキューブ」。SS¥300／S¥500／M¥700／L¥900（事前予約は別途¥500）。初電～終電、キャッシュレス決済",
+    "name": "心斎橋駅"
+   },
+   "sources": [
+    "https://www.clubdrop.jp/faq/",
+    "https://multiecube.com/location/1320"
+   ],
+   "checked": "2026-12"
+  },
+  "ツインメッセ静岡北館大展示場": {
+   "name": "ツインメッセ静岡 北館大展示場",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "detail": "大8個¥500（W346×D482×H774）／小20個¥200（W346×D422×H290）／中（バリアフリー対応）3個¥300（W346×D422×H505）。すべて1日限り",
+     "where": "北館大展示場入口 向かって左側"
+    }
+   ],
+   "station": {
+    "detail": "JR静岡駅にコインロッカーあり（JR東海リテイリング・プラスの公式駅ページで確認。料金・個数は公式ページに記載なし）",
+    "name": "静岡駅"
+   },
+   "sources": [
+    "https://t-messe.or.jp/qa/",
+    "https://www.jr-plus.co.jp/station/shizuoka/"
+   ],
+   "checked": "2026-12"
+  },
+  "京都roka": {
+   "name": "京都ROKA",
+   "drink": "¥500",
+   "drinkNote": "基本的に全公演、入場時にドリンク代¥500。バーカウンターでドリンク1杯と交換。アルコール注文時は別途¥100",
+   "lockers": [
+    {
+     "detail": "一人用小サイズ36個¥300／複数人用大サイズ12個¥500",
+     "where": "会場内"
+    }
+   ],
+   "station": {
+    "detail": "JR二条駅にコインロッカーあり（JR西日本の公式駅情報で確認。料金・個数は公式ページに記載なし）。会場は地下鉄二条駅1番出口から徒歩約2分、JR二条駅から徒歩約5分",
+    "name": "二条駅"
+   },
+   "sources": [
+    "https://kyoto-roka.com/hallinfo/",
+    "https://kyoto-roka.com/access/",
+    "https://eki.jr-odekake.net/top?id=0610702"
+   ],
+   "checked": "2026-12"
+  },
+  "thebottomline": {
+   "name": "The Bottom Line（名古屋・今池）",
+   "drink": "¥600",
+   "drinkNote": "公式サイトの公演スケジュールで多数の公演に「D代¥600別」と明記",
+   "lockers": [],
+   "station": null,
+   "sources": [
+    "https://bottomline.co.jp/"
+   ],
+   "checked": "2026-12"
+  },
+  "diamondhall": {
+   "name": "DIAMOND HALL（名古屋・新栄）",
+   "drink": "¥600",
+   "drinkNote": "公式サイトの公演スケジュールで多数の公演に「要ドリンク代 ￥600」と明記",
+   "lockers": [
+    {
+     "where": "会場内コインロッカー",
+     "detail": "¥300：100個（縦30×30×奥行き40）、¥200：414個（縦20×20×奥行き30）。公式施設情報・レンタルページに記載"
+    },
+    {
+     "where": "場内バーカウンター（クローク）",
+     "detail": "¥500。コインロッカーに入りきらない荷物を預かり。開場後からの受付"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://diamond.sflag.co.jp/rental/",
+    "https://diamond.sflag.co.jp/schedule/"
+   ],
+   "checked": "2026-12"
+  },
+  "igアリーナ": {
+   "name": "IGアリーナ（名古屋・愛知国際アリーナ）",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "where": "場外・場内コインロッカー",
+     "detail": "場外に3か所、場内に3か所。イベント開催日のみ利用可。現地で直接利用する場合は交通系ICカードでの支払いのみ。専用アプリSPACERで事前予約も可（予約した時点から課金）。公式FAQに記載"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://www.ig-arena.jp/faq/"
+   ],
+   "checked": "2026-12"
+  },
+  "aohariumtokyo": {
+   "name": "AOHARIUM TOKYO",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "detail": "JR秋葉原駅の構内図（JR東日本公式）にコインロッカーの設置あり。料金は公式構内図に金額の記載なし",
+    "name": "秋葉原駅"
+   },
+   "sources": [
+    "https://www.jreast.co.jp/estation/stations/41.html"
+   ],
+   "checked": "2026-12"
+  },
+  "dhnoa": {
+   "name": "DHNoA",
+   "drink": null,
+   "drinkNote": "公式フロアマップにバーカウンター無し（冷蔵ショーケース）と記載。ドリンク代の金額は公式未記載",
+   "lockers": [],
+   "station": {
+    "detail": "JR新宿駅にコインロッカー約50台（JREメディア＝JR東日本公式メディア）。空き確認・予約ができるマルチエキューブもあり",
+    "name": "新宿駅"
+   },
+   "sources": [
+    "http://dhnoa.tokyo/floormap/",
+    "https://media.jreast.co.jp/articles/5075"
+   ],
+   "checked": "2026-12"
+  },
+  "mole": {
+   "name": "Sound Lab mole",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "detail": "札幌市営地下鉄すすきの駅のコインロッカー（札幌市交通事業振興公社公式）：1番出口付近（すすきのA・キャッシュレス専用）小30口400円/12時間・大5口600円・特大4口800円、3番出口付近（すすきのB）小24口400円/12時間・特大12口700円。連続使用は最大72時間",
+    "name": "すすきの駅"
+   },
+   "sources": [
+    "https://mole-sapporo.jp/access/",
+    "https://www.stsp.or.jp/business/subway/coinlocker/",
+    "https://www.stsp.or.jp/wp-content/uploads/2025/08/coin_susukino.pdf"
+   ],
+   "checked": "2026-12"
+  },
+  "thevoodoolounge": {
+   "name": "The Voodoo Lounge",
+   "drink": "¥600",
+   "drinkNote": "公式レンタル案内に『1ドリンク代600円×入場者数を別途頂きます』と記載",
+   "lockers": [],
+   "station": {
+    "detail": "福岡市地下鉄天神駅にコインロッカーあり（全駅改札外に設置、始発〜終電、使用期間3日間。福岡市地下鉄公式の駅ナカ案内）",
+    "name": "天神駅"
+   },
+   "sources": [
+    "https://www.voodoolounge.jp/",
+    "https://subway.city.fukuoka.lg.jp/las/",
+    "https://subway.city.fukuoka.lg.jp/eki/stations/tenjin.php"
+   ],
+   "checked": "2026-12"
+  },
+  "tsutayaebisubashi": {
+   "name": "TSUTAYA EBISUBASHI",
+   "drink": null,
+   "drinkNote": "店舗内イベントフロアのためドリンク制度なし",
+   "lockers": [],
+   "station": {
+    "detail": "Osaka Metro堺筋線・恵美須町駅の南改札外にコインロッカー14口（2024年7月増設、Osaka Metro公式ニュース）。料金は公式ニュースに記載なし。店舗はなんば駅からも徒歩圏",
+    "name": "恵美須町駅"
+   },
+   "sources": [
+    "https://subway.osakametro.co.jp/news/news/subway/20240722_locker_additional.php",
+    "http://store.tsutaya.co.jp/storelocator/detail/map.html?storeId=4900"
+   ],
+   "checked": "2026-12"
+  },
+  "セキスイハイムスーパーアリーナ": {
+   "name": "セキスイハイムスーパーアリーナ",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "detail": "JR仙台駅構内にコインロッカー11か所（3階〜地下1階の各階、JREメディア＝JR東日本公式メディア）。会場のコンサート時は施設内コインロッカーが使用できないため、大きな荷物は仙台駅で預けるのが確実。会場へは利府駅から宮城交通バスで約10分（菅谷台4丁目下車）",
+    "name": "仙台駅"
+   },
+   "sources": [
+    "https://media.jreast.co.jp/articles/3167",
+    "https://www.jreast.co.jp/estation/stations/913.html",
+    "https://www.mspf.jp/grande21/index.php?action=other_qa"
+   ],
+   "checked": "2026-12"
+  },
+  "ヨドバシ梅田2階links広場": {
+   "name": "ヨドバシ梅田2階Links広場",
+   "drink": null,
+   "drinkNote": "店舗内広場のインストアイベントのためドリンク制度なし",
+   "lockers": [],
+   "station": {
+    "detail": "JR大阪駅1F・3Fにコインロッカーあり（大阪ステーションシティ公式案内）。空き状況はリアルタイム確認可、係員対応9:00〜21:30。1Fに手荷物一時預かりCrosta大阪（8:00〜20:00）もあり",
+    "name": "大阪駅"
+   },
+   "sources": [
+    "https://www.osakastationcity.com/guide/baggage/"
+   ],
+   "checked": "2026-12"
+  },
+  "ラクーアガーデンステージ": {
+   "name": "ラクーアガーデンステージ",
+   "drink": null,
+   "drinkNote": "屋外ステージのためドリンク制度なし",
+   "lockers": [
+    {
+     "detail": "1F Aoyama Flower Market横のコインロッカー（当日のみ7:00〜23:00、東京ドームシティ公式FAQ）",
+     "where": "ラクーア館内"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://www.tokyo-dome.co.jp/laqua/event-space",
+    "https://www.tokyo-dome.co.jp/faq/laqua/710"
+   ],
+   "checked": "2026-12"
+  },
+  "ヴィレッジヴァンガード渋谷本店": {
+   "name": "ヴィレッジヴァンガード渋谷本店",
+   "drink": null,
+   "drinkNote": "店舗内B2Fイベントスペースのためドリンク制度なし",
+   "lockers": [],
+   "station": {
+    "detail": "東急渋谷駅のコインロッカー（東急電鉄公式）：B1F SHIBUYA109入口前（A1）小型8台・大型7台・特大型7台、道玄坂改札向かい（A2）細型10台・小型32台・大型6台・特大型6台など複数か所。現金は使えず電子マネー・非接触ICクレジット・QRコード決済のみ（設置場所により異なる）",
+    "name": "渋谷駅"
+   },
+   "sources": [
+    "https://www.village-v.co.jp/shop-list/000198/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/"
+   ],
+   "checked": "2026-12"
+  },
+  "神奈川県supernovakawasaki": {
+   "name": "SUPERNOVA KAWASAKI",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "detail": "JR川崎駅の構内図（JR東日本公式）にコインロッカーの設置あり。会場はJR川崎駅から徒歩5分（会場公式）",
+    "name": "川崎駅"
+   },
+   "sources": [
+    "https://supernova-kawasaki.jp/shooting",
+    "https://www.jreast.co.jp/estation/stations/526.html"
+   ],
+   "checked": "2026-12"
+  },
+  "radhall": {
+   "name": "RAD HALL",
+   "drink": "¥600",
+   "drinkNote": "公式サイトのホール料金注意事項にドリンク代の明記あり（ブラウザで公式ページを直接確認）",
+   "lockers": [],
+   "station": null,
+   "sources": [
+    "https://rad.radcreation.jp/hall/radhall/"
    ],
    "checked": "2026-12"
   }
