@@ -1,0 +1,497 @@
+{
+ "generated": "2026-12-07",
+ "checked": "2026-12",
+ "venues": {
+  "duomusicexchange": {
+   "name": "duo MUSIC EXCHANGE",
+   "drink": "¥600",
+   "drinkNote": "公式FAQ：基本的には¥600（税込）、現金のみ",
+   "lockers": [
+    {
+     "where": "会場外クローク（開場30分前〜・入場前に預ける）",
+     "detail": "30L袋1つ¥500／袋に入らない大きな荷物¥700／傘1本¥100。現金のみ。会場内コインロッカーの案内は公式になし"
+    }
+   ],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://www.duomusicexchange.com/contact/faq-index.html",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "spotifyo-east": {
+   "name": "Spotify O-EAST",
+   "drink": "¥600",
+   "drinkNote": "「ドリンク代別途」の公演が対象（公式FAQ）",
+   "lockers": [
+    {
+     "where": "会場内 ロッカールーム",
+     "detail": "有料コインロッカーあり（電子マネー専用ロッカーも完備）。料金は公式サイトに記載なし"
+    }
+   ],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://shibuya-o.com/faq/",
+    "https://shibuya-o.com/east/about/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "spotifyo-west": {
+   "name": "Spotify O-WEST",
+   "drink": "¥600",
+   "drinkNote": "「ドリンク代別途」の公演が対象（公式FAQ）",
+   "lockers": [
+    {
+     "where": "会場内 1F・2F ロッカールーム",
+     "detail": "コインロッカー90個（1F 36個／2F 54個）。料金は公式サイトに記載なし"
+    }
+   ],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://shibuya-o.com/faq/",
+    "https://shibuya-o.com/west/about/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "spotifyo-nest": {
+   "name": "Spotify O-nest",
+   "drink": "¥600",
+   "drinkNote": "「ドリンク代別途」の公演が対象（公式FAQ）",
+   "lockers": [
+    {
+     "where": "会場内 ロッカールーム",
+     "detail": "コインロッカー90個。料金は公式サイトに記載なし"
+    }
+   ],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://shibuya-o.com/faq/",
+    "https://shibuya-o.com/nest/about/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "veatsshibuya": {
+   "name": "Veats Shibuya",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "vident": {
+   "name": "SHIBUYA VIDENT",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://vident.jp/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "音楽堂": {
+   "name": "渋谷音楽堂",
+   "drink": "¥700",
+   "drinkNote": "公式の各公演案内に「1ドリンク¥700別」と記載",
+   "lockers": [
+    {
+     "where": "会場内",
+     "detail": "コインロッカー90個。クロークなし。料金は公式サイトに記載なし"
+    }
+   ],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://shibuya-ongakudo.com/",
+    "https://shibuya-ongakudo.com/system/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "one5": {
+   "name": "SHIBUYA ONE5",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://one5.co.jp/livehouse/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "clubasia": {
+   "name": "SHIBUYA club asia",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://clubasia.jp/access",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "deseo": {
+   "name": "SHIBUYA DESEO",
+   "drink": "¥700",
+   "drinkNote": "2026年1月1日より¥700（税込）に改定（公式お知らせ）",
+   "lockers": [],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "http://www.deseo.co.jp/mini/archives/6123",
+    "http://www.deseo.co.jp/info.html",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "ring": {
+   "name": "SHIBUYA RING",
+   "drink": "¥700",
+   "drinkNote": "2025年5月1日より¥700に改定（公式お知らせ・FAQ）",
+   "lockers": [
+    {
+     "where": "受付クローク",
+     "detail": "コインロッカーはなし。受付で¥500で預かり（90Lの袋に入る分まで。キャリーバッグも可）"
+    }
+   ],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://shibuyaring.com/faq/",
+    "https://shibuyaring.com/topicks/20250202/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "lovez": {
+   "name": "Shibuya LOVEZ",
+   "drink": "¥600",
+   "drinkNote": "「ドリンク代別途」の公演が対象。現金・交通系IC可（公式FAQ）",
+   "lockers": [
+    {
+     "where": "会場内 2Fホワイエ・ガーデンスペース",
+     "detail": "コインロッカー計360個（W226×D422×H290mm）1回¥300・現金のみ。キャリーケースが入るサイズはなし"
+    }
+   ],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://shibuyalovez.jp/faq/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "clubquattro": {
+   "name": "SHIBUYA CLUB QUATTRO",
+   "drink": "¥600",
+   "drinkNote": "公式の公演案内・使用規定に「入場時ドリンク代¥600が別途必要」と明記",
+   "lockers": [
+    {
+     "where": "会場内 4F",
+     "detail": "コインロッカー360個。混雑時は使えない場合あり。料金・サイズは公式に記載なし"
+    }
+   ],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://www.club-quattro.com/hallinfo/?place=shibuya",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "近未来会館": {
+   "name": "渋谷近未来会館",
+   "drink": "¥700",
+   "drinkNote": "公式の各公演案内に「1ドリンク代¥700別」と記載",
+   "lockers": [],
+   "station": {
+    "name": "渋谷駅",
+    "detail": "道玄坂改札向かい・B1F SHIBUYA109入口前・B2F A4出口階段付近など。細型¥300／小型¥500／大型¥600／特大型¥900。現金不可（電子マネー・IC・QR等）"
+   },
+   "sources": [
+    "https://kinmirai-kaikan.com/",
+    "https://www.tokyu.co.jp/area/shibuya/station/coin-locker/",
+    "https://www.tokyu.co.jp/railway/coin-locker/index.html#price"
+   ],
+   "checked": "2026-12"
+  },
+  "zircotokyo": {
+   "name": "Zirco Tokyo",
+   "drink": "¥700",
+   "drinkNote": "1ドリンクチケット¥700（税込）。チケット代込みの公演を除く（公式FAQ）",
+   "lockers": [
+    {
+     "where": "会場内 エントランス",
+     "detail": "コインロッカー36個 1個¥300（幅22×高さ23×奥行40cm、100円玉のみ）"
+    },
+    {
+     "where": "会場内 クローク",
+     "detail": "ロッカーが満杯のとき等は¥500で荷物預かり（1口）"
+    }
+   ],
+   "station": {
+    "name": "新宿駅",
+    "detail": "東口エリア中心（B1F東口地下通路・1F東口など）。マルチエキューブ SS¥300／S¥500／M¥700／L¥900、その他 SS¥300／S¥500／M¥800／L¥1,000"
+   },
+   "sources": [
+    "https://www.zirco-tokyo.jp/faq/",
+    "https://media.jreast.co.jp/articles/5075"
+   ],
+   "checked": "2026-12"
+  },
+  "apexia": {
+   "name": "新宿APEXIA",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "新宿駅",
+    "detail": "東口エリア中心（B1F東口地下通路・1F東口など）。マルチエキューブ SS¥300／S¥500／M¥700／L¥900、その他 SS¥300／S¥500／M¥800／L¥1,000"
+   },
+   "sources": [
+    "https://apexia-shinjuku.com/apexia-shinjuku-event-space/",
+    "https://media.jreast.co.jp/articles/5075"
+   ],
+   "checked": "2026-12"
+  },
+  "wally": {
+   "name": "新宿WALLY",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "新宿駅",
+    "detail": "東口エリア中心（B1F東口地下通路・1F東口など）。マルチエキューブ SS¥300／S¥500／M¥700／L¥900、その他 SS¥300／S¥500／M¥800／L¥1,000"
+   },
+   "sources": [
+    "http://wally-wally.com/hall-info/",
+    "https://media.jreast.co.jp/articles/5075"
+   ],
+   "checked": "2026-12"
+  },
+  "zeppshinjuku": {
+   "name": "Zepp Shinjuku",
+   "drink": "¥600",
+   "drinkNote": "「ドリンク代別途」の公演が対象。ドリンクコインと交換、支払いは交通系IC中心（公式FAQ）",
+   "lockers": [
+    {
+     "where": "会場内 B1F",
+     "detail": "コインロッカー 1個¥400／740個"
+    }
+   ],
+   "station": {
+    "name": "新宿駅",
+    "detail": "東口エリア中心（B1F東口地下通路・1F東口など）。マルチエキューブ SS¥300／S¥500／M¥700／L¥900、その他 SS¥300／S¥500／M¥800／L¥1,000"
+   },
+   "sources": [
+    "https://www.zepp.co.jp/hall/shinjuku/",
+    "https://www.zepp.co.jp/faq/147/",
+    "https://media.jreast.co.jp/articles/5075"
+   ],
+   "checked": "2026-12"
+  },
+  "ステラボール": {
+   "name": "品川ステラボール",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "where": "会場内",
+     "detail": "コインロッカー700室。料金・サイズは公式に記載なし"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://www.princehotels.co.jp/shinagawa/stellarball/about.html"
+   ],
+   "checked": "2026-12"
+  },
+  "ベルサール秋葉原": {
+   "name": "ベルサール秋葉原",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "秋葉原駅",
+    "detail": "東京メトロ日比谷線の駅にコインロッカーあり（料金・サイズは駅公式ページに記載なし）"
+   },
+   "sources": [
+    "https://www.bellesalle.co.jp/shisetsu/bs_akihabara/",
+    "https://www.tokyometro.jp/station/akihabara/shop/coinlocker.html"
+   ],
+   "checked": "2026-12"
+  },
+  "コンベンションホール": {
+   "name": "秋葉原コンベンションホール",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "秋葉原駅",
+    "detail": "東京メトロ日比谷線の駅にコインロッカーあり（料金・サイズは駅公式ページに記載なし）"
+   },
+   "sources": [
+    "https://www.akibahall.jp/",
+    "https://www.akibahall.jp/access.html",
+    "https://www.tokyometro.jp/station/akihabara/shop/coinlocker.html"
+   ],
+   "checked": "2026-12"
+  },
+  "kandasquarehall": {
+   "name": "KANDA SQUARE HALL",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "where": "会場内（SQUARE HALL内・2Fホールホワイエ）",
+     "detail": "小¥300（W226×H290×D422mm）180個／中¥500（W346×H290×D422mm）60個。イベントにより利用できない場合あり"
+    },
+    {
+     "where": "2Fホールホワイエ",
+     "detail": "クロークあり（ホールでのイベント来場者のみ）"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://kanda-square.com/hall/faq.html",
+    "https://kanda-square.com/facilities/guide.html"
+   ],
+   "checked": "2026-12"
+  },
+  "viblueebisu": {
+   "name": "ViblueEBISU",
+   "drink": "¥600〜",
+   "drinkNote": "公式利用規約：参加者1名につき最低1ドリンク（600円〜）の注文が必要",
+   "lockers": [],
+   "station": {
+    "name": "恵比寿駅",
+    "detail": "JR東口改札内・改札外（Zoff横／スカイウォーク手前）、西口改札外（駅前広場前・キヨスク横など）、日比谷線恵比寿駅3番出口付近。料金は公式ページで確認できず"
+   },
+   "sources": [
+    "https://www.viblue.jp/terms.html",
+    "https://media.jreast.co.jp/articles/1012",
+    "https://www.tokyometro.jp/station/ebisu/shop/coinlocker.html"
+   ],
+   "checked": "2026-12"
+  },
+  "garden新木場factory": {
+   "name": "GARDEN新木場FACTORY",
+   "drink": "¥700",
+   "drinkNote": "公式料金表（2026.12.1版）：有客イベントで来場者1名につき1ドリンク¥700（税込）",
+   "lockers": [],
+   "station": {
+    "name": "新木場駅",
+    "detail": "改札内ホーム行EV付近・りんかい線改札付近。小¥600／中¥800／大¥1,000（特小¥300）"
+   },
+   "sources": [
+    "https://garden-shinkiba-factory.com/price/live.pdf",
+    "https://garden-shinkiba-factory.com/access.php",
+    "https://www.tokyometro.jp/station/shin-kiba/shop/coinlocker.html"
+   ],
+   "checked": "2026-12"
+  },
+  "blazegotanda": {
+   "name": "BLAZE GOTANDA",
+   "drink": "¥700",
+   "drinkNote": "公式会場資料：入場時に1ドリンク代¥700を別途申し受ける（チケットに含まれる公演を除く）",
+   "lockers": [
+    {
+     "where": "会場内",
+     "detail": "コインロッカーあり（約100個）。料金・サイズは公式に記載なし"
+    }
+   ],
+   "station": null,
+   "sources": [
+    "https://blaze2010.com/gotanda/access"
+   ],
+   "checked": "2026-12"
+  },
+  "amhall": {
+   "name": "amHALL",
+   "drink": "¥600",
+   "drinkNote": "公式ホール利用案内：ワンドリンク制（¥600/1杯）",
+   "lockers": [],
+   "station": {
+    "name": "東梅田駅",
+    "detail": "中西改札外・中東改札外（駅長室横）にコインロッカーサービスセンター（7:30〜22:30）。駅全体で130台・412口。料金は公式お知らせに記載なし"
+   },
+   "sources": [
+    "http://www.amhall.jp/hall/index.html",
+    "https://www.amhall.jp/access/",
+    "https://www.osakametro.co.jp/news/news/notice/20240913_coinlocker_service_center.php"
+   ],
+   "checked": "2026-12"
+  },
+  "代々木公園野外ステージ": {
+   "name": "代々木公園野外ステージ",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [],
+   "station": {
+    "name": "原宿駅",
+    "detail": "改札内（表参道改札方面通路など）・改札外（表参道改札外・東口エスカレーター脇）。大¥900／中¥700／小¥500。現金・交通系IC可"
+   },
+   "sources": [
+    "https://www.tokyo-park.or.jp/park/yoyogi/facility/index.html",
+    "https://media.jreast.co.jp/articles/707"
+   ],
+   "checked": "2026-12"
+  }
+ }
+}

@@ -1938,7 +1938,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-1701</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-1734</div>
             </div>
         </div>
     </div>
@@ -12089,6 +12089,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return parts.map(row).join('');
         }
 
+        // 会場メモ（ドリンク代・ロッカー）の受け皿。詳細内では同じ会場のメモは1回だけ出す。
+        // データは venue_memo.json を遅延読み込みし、hydrateVenueMemo_ が流し込む（データが無い会場は空のまま）。
+        function venueMemoSlotHtml(e, seen) {
+            if (!e) return '';
+            const loc = effectiveLocation(e);
+            if (!loc) return '';
+            return splitVenues(loc).map(p => {
+                const k = venueKey(p);
+                if (!k || (seen && seen.has(k))) return '';
+                if (seen) seen.add(k);
+                return `<div class="venue-memo-slot" style="display:contents" data-vkey="${escapeHtml(k)}"></div>`;
+            }).join('');
+        }
+
         // 月表示の選択日カード用（インライン形式）。1会場なら従来どおりの表示。
         function venueInlineLinksHtml(e) {
             if (!e) return '';
@@ -12701,6 +12715,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time)));
             document.getElementById('event-detail-body').innerHTML = liveDetailHtml(list);
             hydrateSpotifyTracks_();
+            hydrateVenueMemo_();
             modal.classList.remove('hidden');
             const panel = modal.querySelector(':scope > div');
             document.getElementById('event-detail-body').scrollTop = keepScroll;
@@ -12743,6 +12758,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         + `<button type="button" class="detail-chips-toggle text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer bg-slate-100 text-slate-500" onclick="event.stopPropagation(); toggleDetailChips_(this)"><span class="dc-label" data-more="ほか${list.length - DETAIL_CHIPS_LIMIT_}組を表示">ほか${list.length - DETAIL_CHIPS_LIMIT_}組を表示</span> <i class="fa-solid fa-chevron-down text-[8px]" style="transition:transform .2s"></i></button>`
                     : list.map(chipOf_).join(''))
                 : `<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500"><i class="fa-solid fa-user text-[9px] mr-1"></i>個人の予定</span>`;
+            const memoSeen_ = new Set();
             const detailsHtml = list.map(e => {
                 const go = groups.find(g => g.name === e.group);
                 const c = go ? go.color : (e.group ? '#ec4899' : '#94a3b8');
@@ -12760,6 +12776,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             </div>
                         ` : ''}
                         ${venueLinksHtml(e, true)}
+                        ${venueMemoSlotHtml(e, memoSeen_)}
                         ${stageTimeHtml(e)}
                         ${aiInfoHtml(e)}
                         ${unconfirmedNoteHtml(e)}
@@ -13269,6 +13286,67 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             });
         }
 
+        // ==== 会場メモ: 静的JSON（venue_memo.json）の遅延読み込み ====
+        // ドリンク代・会場内ロッカー・最寄り駅ロッカーを、会場公式サイトや駅の
+        // 公式案内などの一次情報で確認できた会場だけ載せる（2026-12-07〜）。
+        // データの無い会場では詳細に何も出ない。生成手順は
+        // ~/workspace/venue-memo/README.md。
+        const VENUE_MEMO_URL = 'venue_memo.json';
+        let venueMemoData_ = null;    // 取得成功した JSON（{venues:{会場キー:{...}}}）
+        let venueMemoPromise_ = null; // 取得中プロミス（失敗時は次回開いたときに再試行）
+
+        function loadVenueMemo_() {
+            if (venueMemoData_) return Promise.resolve(venueMemoData_);
+            if (!venueMemoPromise_) {
+                venueMemoPromise_ = fetch(VENUE_MEMO_URL, { cache: 'no-cache' })
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(j => {
+                        if (j && j.venues) { venueMemoData_ = j; return j; }
+                        venueMemoPromise_ = null;
+                        return null;
+                    })
+                    .catch(() => { venueMemoPromise_ = null; return null; });
+            }
+            return venueMemoPromise_;
+        }
+
+        function venueMemoCardHtml_(m) {
+            let rows = '';
+            if (m.drink) rows += `<div class="flex items-start space-x-2 bg-amber-50/70 text-amber-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-martini-glass mt-0.5"></i><span>ドリンク代 ${escapeHtml(m.drink)}${m.drinkNote ? `<span class="block text-[10px] font-medium text-amber-500 mt-0.5">${escapeHtml(m.drinkNote)}</span>` : ''}</span></div>`;
+            (m.lockers || []).forEach(L => {
+                rows += `<div class="flex items-start space-x-2 bg-sky-50/70 text-sky-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-suitcase mt-0.5"></i><span>${escapeHtml(L.where)}：${escapeHtml(L.detail)}</span></div>`;
+            });
+            if (m.station) rows += `<div class="flex items-start space-x-2 bg-slate-50 text-slate-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-train-subway mt-0.5"></i><span>${escapeHtml(m.station.name)}のコインロッカー：${escapeHtml(m.station.detail)}</span></div>`;
+            if (!rows) return '';
+            const src = (m.sources && m.sources[0]) ? m.sources[0] : '';
+            return `
+                <div class="rounded-2xl border border-slate-100 p-2.5 space-y-1.5">
+                    <p class="text-[10px] font-black text-slate-400 px-1"><i class="fa-solid fa-note-sticky mr-1"></i>会場メモ（${escapeHtml(m.name || '')}）</p>
+                    ${rows}
+                    <div class="flex items-center justify-between px-1">
+                        ${src ? `<a href="${escapeHtml(src)}" target="_blank" onclick="event.stopPropagation()" class="text-[9px] font-bold text-slate-400">出典：公式サイト等 <i class="fa-solid fa-arrow-up-right-from-square text-[7px]"></i></a>` : '<span></span>'}
+                        ${m.checked ? `<span class="text-[9px] text-slate-300">${escapeHtml(m.checked)} 調べ</span>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        // 詳細モーダル内の .venue-memo-slot に会場メモを流し込む。
+        // 読み込みに失敗しても詳細自体は壊れない。
+        function hydrateVenueMemo_() {
+            const body = document.getElementById('event-detail-body');
+            if (!body) return;
+            if (!body.querySelector('.venue-memo-slot:not([data-done])')) return;
+            loadVenueMemo_().then(j => {
+                if (!j) return;
+                document.querySelectorAll('#event-detail-body .venue-memo-slot:not([data-done])').forEach(slot => {
+                    slot.dataset.done = '1';
+                    const m = j.venues[slot.dataset.vkey];
+                    if (m) slot.innerHTML = venueMemoCardHtml_(m);
+                });
+            });
+        }
+
         function spotifySectionHtml_(list) {
             const rep = list[0];
             if (!rep || !rep.isSheet || !rep.group) return '';
@@ -13694,7 +13772,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         // ==== 画面全体の天気の演出（背景キャンバス・2026-12-07 岩崎の依頼） ====
-        // 次のライブ（今日・明日）の天気に合わせて、雨・雪・晴れの光を画面全体に薄く出す。
+        // 次のライブ（今日・明日）の天気を優先し、無ければ今日のイベントの天気に合わせて、
+        // 雨・雪・晴れの光を画面全体に薄く出す。
         // 動きは穏やかに、粒子数は絞り、画面を離れたら止める。設定でオフにでき、
         // オフのときはカウントダウンカード内の演出も含めて一切出さない。
         const WXFX_KEY = 'oshi_cal_wxfx';
@@ -13717,25 +13796,79 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return ''; // 曇り・霧は演出なし
         }
 
-        // 対象（次のライブ）と天気を取りに行き、演出の種類を決める。render() から呼ばれる。
+        function wxFxCoordsOf_(e) {
+            const loc = effectiveLocation(e);
+            return loc ? venueCoords(loc) : null;
+        }
+
+        // 今日のイベントのうち会場辞書に載っているものを、演出対象の優先順に並べる。
+        // 順序: これから始まるもの（早い順）→ 時刻未定 → 開始済み（現在に近い順）。
+        // 天気は座標単位で決まるため、同じ座標は最優先の1件だけ残す。
+        function wxFxTodayCandidates_() {
+            const todayStr = dayjs().format('YYYY-MM-DD');
+            const now = dayjs();
+            const nowMin = now.hour() * 60 + now.minute();
+            const list = [];
+            events.forEach(e => {
+                if (!e || e.date !== todayStr) return;
+                const coords = wxFxCoordsOf_(e);
+                if (!coords) return;
+                const timed = !!(e.time && e.time !== '00:00');
+                const startMin = timed ? (parseInt(e.time.slice(0, 2), 10) * 60 + parseInt(e.time.slice(3, 5), 10)) : null;
+                list.push({ coords, startMin });
+            });
+            const rank = c => c.startMin === null ? 1 : (c.startMin >= nowMin ? 0 : 2);
+            list.sort((a, b) => {
+                const ra = rank(a), rb = rank(b);
+                if (ra !== rb) return ra - rb;
+                if (ra === 0) return a.startMin - b.startMin;
+                if (ra === 2) return b.startMin - a.startMin;
+                return 0;
+            });
+            const seen = new Set();
+            return list.filter(c => {
+                const k = c.coords.lat + ',' + c.coords.lon;
+                if (seen.has(k)) return false;
+                seen.add(k);
+                return true;
+            });
+        }
+
+        // 演出の対象を優先順に探し、最初に演出対象（雨・雪・晴れ）になった天気を採用する。
+        // 優先順位: (1) カウントダウン対象（次のライブ）が今日・明日 (2) 今日のイベント。
+        // 曇り・霧だけの日は演出なし。render() から呼ばれる。
         function updateWxBgFx_() {
             if (!wxFxEnabled() || wxFxReducedMotion_()) { setWxFx_(''); return; }
-            const t = nextCountdownTarget();
-            if (!t) { setWxFx_(''); return; }
-            const e = t.event;
             const todayStr = dayjs().format('YYYY-MM-DD');
             const tomorrowStr = dayjs().add(1, 'day').format('YYYY-MM-DD');
-            if (e.date !== todayStr && e.date !== tomorrowStr) { setWxFx_(''); return; }
-            const loc = effectiveLocation(e);
-            const coords = loc ? venueCoords(loc) : null;
-            if (!coords) { setWxFx_(''); return; }
-            const key = coords.lat + ',' + coords.lon + ',' + e.date;
-            if (key === wxFxTargetKey_) return;
-            wxFxTargetKey_ = key;
-            fetchWeather(coords.lat, coords.lon, e.date).then(w => {
-                if (wxFxTargetKey_ !== key) return;
-                setWxFx_(w ? wxFxKindFor_(w.code) : '');
-            });
+            const cands = [];
+            const seen = new Set();
+            const push = (coords, date) => {
+                if (!coords || !date) return;
+                const k = coords.lat + ',' + coords.lon + ',' + date;
+                if (seen.has(k)) return;
+                seen.add(k);
+                cands.push({ lat: coords.lat, lon: coords.lon, date });
+            };
+            const t = nextCountdownTarget();
+            if (t && t.event && (t.event.date === todayStr || t.event.date === tomorrowStr)) {
+                push(wxFxCoordsOf_(t.event), t.event.date);
+            }
+            wxFxTodayCandidates_().forEach(c => push(c.coords, todayStr));
+            if (!cands.length) { wxFxTargetKey_ = ''; setWxFx_(''); return; }
+            const sig = cands.map(c => c.lat + ',' + c.lon + ',' + c.date).join('|');
+            if (sig === wxFxTargetKey_) return;
+            wxFxTargetKey_ = sig;
+            (async () => {
+                for (const c of cands) {
+                    if (wxFxTargetKey_ !== sig) return;
+                    const w = await fetchWeather(c.lat, c.lon, c.date);
+                    if (wxFxTargetKey_ !== sig) return;
+                    const kind = w ? wxFxKindFor_(w.code) : '';
+                    if (kind) { setWxFx_(kind); return; }
+                }
+                if (wxFxTargetKey_ === sig) setWxFx_('');
+            })();
         }
 
         function setWxFx_(kind) {
@@ -13797,11 +13930,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function drawWxFx_(ctx, cv, dt, now) {
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const w = window.innerWidth, h = window.innerHeight;
+            // 色はテーマ連動: ライト背景では淡色が沈むため、濃いめの色に切り替える
+            const dark = document.body.classList.contains('dark');
             ctx.clearRect(0, 0, cv.width, cv.height);
             ctx.save();
             ctx.scale(dpr, dpr);
             if (wxFxKind_ === 'rain') {
-                ctx.strokeStyle = 'rgba(56,189,248,0.5)';
+                ctx.strokeStyle = dark ? 'rgba(56,189,248,0.5)' : 'rgba(2,132,199,0.55)';
                 ctx.lineWidth = 1.5;
                 ctx.beginPath();
                 wxFxParts_.forEach(p => {
@@ -13812,19 +13947,31 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 });
                 ctx.stroke();
             } else if (wxFxKind_ === 'snow') {
-                ctx.fillStyle = 'rgba(147,197,253,0.7)';
                 wxFxParts_.forEach(p => {
                     p.y += p.v * dt;
                     const x = p.x + Math.sin(now * 0.6 + p.ph) * 14;
                     if (p.y > h + 6) { p.y = -6; p.x = Math.random() * w; }
-                    ctx.beginPath(); ctx.arc(x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(x, p.y, p.r, 0, Math.PI * 2);
+                    if (dark) {
+                        ctx.fillStyle = 'rgba(147,197,253,0.7)';
+                        ctx.fill();
+                    } else {
+                        // ライト背景では白が同化するため、淡い青で塗って輪郭を付ける
+                        ctx.fillStyle = 'rgba(186,230,253,0.9)';
+                        ctx.fill();
+                        ctx.strokeStyle = 'rgba(2,132,199,0.55)';
+                        ctx.lineWidth = 0.75;
+                        ctx.stroke();
+                    }
                 });
             } else if (wxFxKind_ === 'sun') {
                 wxFxParts_.forEach(p => {
-                    const a = 0.16 + 0.20 * (0.5 + 0.5 * Math.sin(now * p.sp * Math.PI * 2 + p.ph));
-                    ctx.fillStyle = 'rgba(251,191,36,' + a.toFixed(3) + ')';
+                    const s = 0.5 + 0.5 * Math.sin(now * p.sp * Math.PI * 2 + p.ph);
+                    const a = dark ? (0.16 + 0.20 * s) : (0.30 + 0.25 * s);
+                    const rgb = dark ? '251,191,36' : '217,119,6';
+                    ctx.fillStyle = 'rgba(' + rgb + ',' + a.toFixed(3) + ')';
                     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = 'rgba(251,191,36,' + (a * 0.35).toFixed(3) + ')';
+                    ctx.fillStyle = 'rgba(' + rgb + ',' + (a * 0.35).toFixed(3) + ')';
                     ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.6, 0, Math.PI * 2); ctx.fill();
                 });
             }
