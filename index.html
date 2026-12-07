@@ -1957,7 +1957,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2028</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2047</div>
             </div>
         </div>
     </div>
@@ -12016,6 +12016,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!e) return '';
             const ownLoc = String(e.location || '').trim();
             if (ownLoc && ownLoc !== '詳細受付準備中') return e.location;
+            // 配信・オンライン・告知/PR系の行はメモから会場を拾わない（告知文中の
+            // 別公演の会場で、実在の会場イベントに見える誤認の防止。2026-12-07）
+            if (/毎日配信|個人配信|限定配信|配信スケジュール|配信ライブ|配信イベント|【配信】|生配信(?!あり)|オンライン|お知らせ|告知|応援コース|応援プロジェクト|日別PR|締切/.test(String(e.title || ''))) return '';
             const text = stripRegulationHtml(e.regulation || '');
             const cleanV = (v) => { let s = String(v || '').replace('🏟', '').trim(); if (s.charCodeAt(0) === 0xFE0F) s = s.slice(1).trim(); return s; };
             if (!text) return '';
@@ -12090,10 +12093,30 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const fromTitle = afterBracket(String(e.title || ''));
             if (fromTitle) return cleanV(fromTitle);
             const dict = venueDict();
-            const fLow = text.toLowerCase();
+            // 辞書マッチは最終手段。別日付の公演告知が混ざるメモでは、その日付が
+            // 書かれた行に出てくる会場名は採用しない（別公演の会場の誤認防止）
+            const evMD = (() => { const m = String(e.date || '').match(/^\d{4}-(\d{2})-(\d{2})/); return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : null; })();
+            const datesInLine = (line) => {
+                const out = [];
+                let mm;
+                const reM = /(\d{1,2})月(\d{1,2})日/g;
+                while ((mm = reM.exec(line)) !== null) out.push([parseInt(mm[1], 10), parseInt(mm[2], 10)]);
+                const reS = /(\d{1,2})\/(\d{1,2})/g;
+                while ((mm = reS.exec(line)) !== null) {
+                    if (mm.index > 0 && /\d/.test(line.charAt(mm.index - 1))) continue;
+                    out.push([parseInt(mm[1], 10), parseInt(mm[2], 10)]);
+                }
+                return out;
+            };
+            const lineOtherDate = (line) => !!evMD && datesInLine(line).some(pr => pr[0] !== evMD[0] || pr[1] !== evMD[1]);
+            const dictText = evMD ? text.split('\n').filter(l => !lineOtherDate(l)).join('\n') : text;
+            const fLow = dictText.toLowerCase();
             for (const v of dict) { if (fLow.includes(v.toLowerCase())) return v; }
-            const tLow = String(e.title || '').toLowerCase();
-            for (const v of dict) { if (tLow.includes(v.toLowerCase())) return v; }
+            // タイトルに別日付が明記されている行（先の公演の告知行）はタイトルからも拾わない
+            if (!lineOtherDate(String(e.title || ''))) {
+                const tLow = String(e.title || '').toLowerCase();
+                for (const v of dict) { if (tLow.includes(v.toLowerCase())) return v; }
+            }
             return '';
         }
         // 会場文字列を個別の会場に分ける。「A / B」形式のほか、
