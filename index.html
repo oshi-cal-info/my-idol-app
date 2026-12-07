@@ -979,6 +979,9 @@ img { max-width: 100%; }
 .seg-bar.mini .seg-btn { flex: none; padding: .45rem 1rem; font-size: .68rem; }
 /* 設定のテーマ切替バーは4項目で幅が足りず「端末に合わせる」が切れたため、このバーだけ2×2の2段組みにする（ピル同期は offset 系で縦位置も追うため対応可） (BUG #68 続報) */
 #theme-mode-seg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: row; }
+/* 2段組みではトラックの 9999px（スタジアム形）の弧が大きすぎ、隅セルのピル（高さ40px・丸みは最大で半分の20px）と幾何学的に合わず、ピルの角がトラックの輪郭からはみ出して見えた（岩崎の実機報告）。このバーだけトラックを角丸長方形（1.4rem）にし、ピルとボタンの丸みを同心の 1.1rem（= 1.4rem − padding .3rem）に揃える (BUG #68 続報5) */
+#theme-mode-seg { border-radius: 1.4rem; }
+#theme-mode-seg .seg-btn, #theme-mode-seg .seg-ind { border-radius: 1.1rem; }
 
 /* --- seg-bar sliding pill (same motion as the bottom nav) --- */
 .seg-bar { position: relative; }
@@ -1954,7 +1957,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-1840</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-1927</div>
             </div>
         </div>
     </div>
