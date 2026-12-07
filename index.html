@@ -1960,7 +1960,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2057</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261207-2103</div>
             </div>
         </div>
     </div>
@@ -12038,6 +12038,25 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             // 別公演の会場で、実在の会場イベントに見える誤認の防止。2026-12-07）
             if (/毎日配信|個人配信|限定配信|配信スケジュール|配信ライブ|配信イベント|【配信】|生配信(?!あり)|オンライン|お知らせ|告知|応援コース|応援プロジェクト|日別PR|締切/.test(String(e.title || ''))) return '';
             const text = stripRegulationHtml(e.regulation || '');
+            // 行単位の日付ガード（第2次監査 2026-12-07）: 複数日程を列挙する告知メモでは、
+            // 別日付の書かれた行から拾った会場はその行の公演のものではないため、
+            // どの抽出段でも採用しない。辞書マッチ段だけでなく全段に適用する
+            // （≠ME お話し会で全日程に初日の会場が出た誤認の防止）。
+            const evMD = (() => { const m = String(e.date || '').match(/^\d{4}-(\d{2})-(\d{2})/); return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : null; })();
+            const datesInLine = (line) => {
+                const out = [];
+                let mm;
+                const reM = /(\d{1,2})月(\d{1,2})日/g;
+                while ((mm = reM.exec(line)) !== null) out.push([parseInt(mm[1], 10), parseInt(mm[2], 10)]);
+                const reS = /(\d{1,2})\/(\d{1,2})/g;
+                while ((mm = reS.exec(line)) !== null) {
+                    // 数字の続き（2027/…等）と、時刻範囲「16:00/16:30」の一部は日付として数えない
+                    if (mm.index > 0 && /[\d:]/.test(line.charAt(mm.index - 1))) continue;
+                    out.push([parseInt(mm[1], 10), parseInt(mm[2], 10)]);
+                }
+                return out;
+            };
+            const lineOtherDate = (line) => !!evMD && datesInLine(line).some(pr => pr[0] !== evMD[0] || pr[1] !== evMD[1]);
             const cleanV = (v) => { let s = String(v || '').replace('🏟', '').trim(); if (s.charCodeAt(0) === 0xFE0F) s = s.slice(1).trim(); return s; };
             if (!text) return '';
             const trimVenueTail = (v) => {
@@ -12049,6 +12068,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             };
             const stages = [];
             text.split('\n').forEach(line => {
+                if (lineOtherDate(line)) return;
                 if (!line.includes('出演')) return;
                 const m = line.match(/[@＠]\s*(.+)$/);
                 if (m && !/[@＠]/.test(m[1])) {
@@ -12057,14 +12077,27 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 }
             });
             if (stages.length) return stages.join(' / ');
-            const m2 = text.match(/会場\s*[:：]\s*(.+)/);
-            if (m2) return cleanV(m2[1]);
-            const m3 = text.match(/会場\s+(.+)/);
-            if (m3) {
+            const lineOfMatch = (idx) => {
+                const ls = text.lastIndexOf('\n', idx) + 1;
+                const le = text.indexOf('\n', idx);
+                return text.slice(ls, le < 0 ? text.length : le);
+            };
+            const m2re = /会場\s*[:：]\s*(.+)/g;
+            let m2;
+            while ((m2 = m2re.exec(text)) !== null) {
+                if (lineOtherDate(lineOfMatch(m2.index))) continue; // 別日程の「会場：」は採らない
+                return cleanV(m2[1]);
+            }
+            const m3re = /会場\s+(.+)/g;
+            let m3;
+            while ((m3 = m3re.exec(text)) !== null) {
+                if (lineOtherDate(lineOfMatch(m3.index))) continue;
                 const v = cleanV(m3[1]);
                 const c0 = v.charAt(0); const okStart = /[A-Za-z0-9]/.test(c0) || (c0 >= 'ぁ' && c0 <= 'ヶ') || (c0 >= '一' && c0 <= '龯'); if (v && okStart && v.length <= 60 && !/^\d/.test(v) && !/^[はがをにへのとやです未後調]/.test(v) && !v.includes('円') && !v.includes('¥') && !v.includes('￥') && !/発売|解禁|に関して|チケット|開場|開演/.test(v)) return v;
+                break;
             }
             for (const line of text.split('\n')) {
+                if (lineOtherDate(line)) continue;
                 const t = line.trim();
                 const am = t.match(/^[@＠]\s*(.+)$/);
                 if (am) {
@@ -12074,6 +12107,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
             const VENUE_MARKERS = ['📍', '🎪', '🏟', '🏢', '🏫'];
             for (const line of text.split('\n')) {
+                if (lineOtherDate(line)) continue;
                 for (const mk of VENUE_MARKERS) {
                     const idx = line.indexOf(mk);
                     if (idx < 0) continue;
@@ -12082,6 +12116,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 }
             }
             for (const line of text.split('\n')) {
+                if (lineOtherDate(line)) continue;
                 if (!['🗓', '⏰', '🌅'].some(em => line.includes(em))) continue;
                 const at = line.search(/[@＠]/);
                 if (at < 0) continue;
@@ -12107,26 +12142,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (/^\d/.test(v)) return '';
                 return v;
             };
-            for (const line of text.split('\n')) { const v = afterBracket(line); if (v) return cleanV(v); }
-            const fromTitle = afterBracket(String(e.title || ''));
+            for (const line of text.split('\n')) { if (lineOtherDate(line)) continue; const v = afterBracket(line); if (v) return cleanV(v); }
+            const fromTitle = lineOtherDate(String(e.title || '')) ? '' : afterBracket(String(e.title || ''));
             if (fromTitle) return cleanV(fromTitle);
             const dict = venueDict();
             // 辞書マッチは最終手段。別日付の公演告知が混ざるメモでは、その日付が
-            // 書かれた行に出てくる会場名は採用しない（別公演の会場の誤認防止）
-            const evMD = (() => { const m = String(e.date || '').match(/^\d{4}-(\d{2})-(\d{2})/); return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : null; })();
-            const datesInLine = (line) => {
-                const out = [];
-                let mm;
-                const reM = /(\d{1,2})月(\d{1,2})日/g;
-                while ((mm = reM.exec(line)) !== null) out.push([parseInt(mm[1], 10), parseInt(mm[2], 10)]);
-                const reS = /(\d{1,2})\/(\d{1,2})/g;
-                while ((mm = reS.exec(line)) !== null) {
-                    if (mm.index > 0 && /\d/.test(line.charAt(mm.index - 1))) continue;
-                    out.push([parseInt(mm[1], 10), parseInt(mm[2], 10)]);
-                }
-                return out;
-            };
-            const lineOtherDate = (line) => !!evMD && datesInLine(line).some(pr => pr[0] !== evMD[0] || pr[1] !== evMD[1]);
+            // 書かれた行に出てくる会場名は採用しない（別公演の会場の誤認防止。
+            // evMD/datesInLine/lineOtherDate は関数冒頭で定義済み）
             const dictText = evMD ? text.split('\n').filter(l => !lineOtherDate(l)).join('\n') : text;
             const fLow = dictText.toLowerCase();
             for (const v of dict) { if (fLow.includes(v.toLowerCase())) return v; }
