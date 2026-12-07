@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>共演検索リスト先頭行の上辺 切り分けテスト⑩ | Oshi-Cal</title>
+<meta name="theme-color" content="#171017">
+<style>html{background:#fff8fb}html.dark{background:#171017}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link href="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.css" rel="stylesheet">
+<script type="module" src="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/material-dynamic-colors@1.1.2/dist/cdn/material-dynamic-colors.min.js"></script>
+<script>
+function applyBeerTheme(){ try{ if(typeof ui === 'function'){ ui('theme', '#f9a8d4'); return true; } }catch(e){} return false; }
+function syncInds(){
+  document.querySelectorAll('.seg-bar').forEach(function(bar){
+    var btn = bar.querySelector('.seg-btn.on');
+    var ind = bar.querySelector('.seg-ind');
+    if(!btn || !ind) return;
+    ind.style.left = btn.offsetLeft + 'px';
+    ind.style.top = btn.offsetTop + 'px';
+    ind.style.width = btn.offsetWidth + 'px';
+    ind.style.height = btn.offsetHeight + 'px';
+  });
+}
+document.addEventListener('DOMContentLoaded', function(){
+  document.documentElement.classList.add('dark');
+  document.body.classList.add('dark');
+  var n=0;
+  var iv=setInterval(function(){
+    if(applyBeerTheme()){
+      clearInterval(iv);
+      try{ ui('mode', 'dark'); }catch(e){}
+      setTimeout(syncInds, 60);
+    } else if(++n>20){ clearInterval(iv); }
+  }, 150);
+  setTimeout(syncInds, 500);
+  setTimeout(syncInds, 1200);
+});
+function replayPop(btn){
+  var stage = btn.closest('.sec-label').nextElementSibling.querySelector('.stage');
+  var card = stage.querySelector('.dlg-card-x');
+  card.classList.remove('anim');
+  void card.offsetWidth;
+  card.classList.add('anim');
+  setTimeout(syncInds, 450);
+}
+</script>
+<style>
+/* テーマ生成前の初期色（⑧と同一＋補完） */
+:root{--background:#fff8fb;--surface:#fff8fb;--surface-container-lowest:#ffffff;--surface-container-low:#fef3f9;--surface-container:#fdeef6;--surface-container-high:#fae4f0;--surface-container-highest:#f6d9ea;--on-background:#241a20;--on-surface:#241a20;--on-surface-variant:#554349;--outline:#847077;--outline-variant:#d7c1cb;--primary-container:#ffd9e8;--primary:#98406a;--on-primary:#ffffff}
+body.dark{--background:#171017;--surface:#171017;--surface-container-lowest:#120c11;--surface-container-low:#1e141c;--surface-container:#241722;--surface-container-high:#2f1e2a;--surface-container-highest:#392531;--on-background:#f3e4ec;--on-surface:#f3e4ec;--on-surface-variant:#cdb9c4;--outline:#9d8a94;--outline-variant:#524149;--primary-container:#63304a;--primary:#f9a8d4;--on-primary:#5c2440}
+html{background:#fff8fb}html.dark{background:#171017}
+body{
+  font-family:"Zen Maru Gothic", Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  background-color:var(--background); color:var(--on-surface);
+  min-height:100vh; margin:0; padding-bottom:3rem;
+}
+input, textarea, select, button { font: inherit; }
+
+/* ===== テストページ専用スキャフォールド（⑧と同一系） ===== */
+.t-controls{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.5rem .9rem;background:var(--surface-container-high);border-bottom:1px solid var(--outline-variant);font-size:.75rem;font-weight:700}
+.t-toggle{border:1px solid var(--outline-variant);background:var(--surface-container-lowest);color:var(--on-surface);border-radius:999px;padding:.45rem .9rem;font-size:.72rem;font-weight:700;cursor:pointer}
+.t-col{max-width:28rem;margin:0 auto;padding:1rem 1rem 0}
+.sec-label{max-width:28rem;margin:0 auto;padding:1.4rem 1rem .6rem}
+.t-h{font-size:.85rem;font-weight:800;color:var(--on-surface);margin:0 0 .3rem}
+.t-note{font-size:.72rem;color:var(--on-surface-variant);line-height:1.65;margin:0 0 .6rem}
+.replay{margin-bottom:.2rem}
+
+/* ===== モーダルの舞台（本番モバイル表示の再現：全幅カード＋上14px） ===== */
+.stage{position:relative;overflow:hidden;background:var(--background);height:700px;border-radius:.6rem}
+.stage-g{height:960px}
+.fake-app{position:absolute;inset:0;padding:1rem;display:flex;flex-direction:column;gap:.8rem}
+.fake-head{height:3.2rem;border-radius:1.2rem;background:linear-gradient(120deg,#f9a8d4,#fbcfe8 55%,#fde68a)}
+.fake-card{display:flex;align-items:center;gap:.6rem;border-radius:1.2rem;background:var(--surface-container-lowest);border:1px solid var(--outline-variant);padding:.9rem 1rem}
+.fake-bar{width:.45rem;height:2.6rem;border-radius:999px;flex-shrink:0}
+.fake-line{height:.8rem;border-radius:999px;background:var(--surface-container-high)}
+.ovl-m{position:absolute;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center}
+@keyframes detailPop { from { transform: scale(.94) translateY(14px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+.dlg-card-x{
+  background:var(--surface-container-high);
+  border-radius:1.75rem;
+  border:1px solid var(--outline-variant);
+  width:100%; max-width:24rem;
+  display:flex; flex-direction:column;
+  margin-top:14px; height:calc(100% - 14px);
+}
+.dlg-card-x.anim{animation:detailPop .38s cubic-bezier(.32,1.16,.3,1)}
+.dlg-card-x.noanim{animation:none}
+.pad-s{padding:1.25rem;padding-top:1.75rem}
+
+/* ===== 本番部品の実物コピー ===== */
+/* Beer 素 button の既定値リセット＋押下フィードバック（本番 components.css の実物） */
+button {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  gap: .35rem;
+  min-inline-size: 0;
+  block-size: auto;
+  color: inherit;
+  background: none;
+  transition: transform .35s cubic-bezier(.32,1.16,.3,1);
+}
+button:active { transform: scale(.965); }
+/* .fld（本番実物） */
+.fld {
+  width: 100%; padding: .75rem .9rem; border-radius: 1.1rem;
+  background: var(--surface-container-highest);
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface);
+  font-size: .75rem; font-weight: 600;
+  outline: none; transition: border-color .2s, box-shadow .2s;
+  box-sizing: border-box; appearance: none;
+}
+.fld::placeholder { color: var(--on-surface-variant); opacity: .75; font-weight: 500; }
+.fld-wrap{position:relative}
+.fld-ic{position:absolute;left:.875rem;top:50%;transform:translateY(-50%);color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));font-size:.75rem}
+/* .seg-bar / .seg-btn / .seg-ind（本番実物。ピルは offset 方式で同期） */
+.seg-bar {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .25rem; margin-top: .8rem; padding: .3rem;
+  background: color-mix(in srgb, var(--primary-container) 55%, var(--surface-container-lowest));
+  border-radius: 9999px;
+  position: relative;
+}
+.seg-btn {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; gap: .3rem; padding: .5rem .25rem; border: none; background: transparent; cursor: pointer;
+  border-radius: 9999px; font-size: .72rem; font-weight: 700; white-space: nowrap;
+  color: var(--on-surface-variant);
+  transition: all .3s cubic-bezier(.32,1.16,.3,1);
+  position: relative; z-index: 1;
+}
+.seg-btn.on { background: transparent; box-shadow: none; color: var(--on-primary); }
+.seg-ind {
+  position: absolute; z-index: 0; border-radius: 9999px; background: var(--primary);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 38%, transparent);
+  pointer-events: none;
+  transition: left .5s cubic-bezier(.32,1.16,.3,1), top .5s cubic-bezier(.32,1.16,.3,1), width .5s cubic-bezier(.32,1.16,.3,1), height .5s cubic-bezier(.32,1.16,.3,1);
+}
+.seg-ind.no-anim { transition: none; }
+/* 共演検索トグル（本番の実効値） */
+.co-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;background:color-mix(in srgb, var(--primary-container) 40%, transparent);border:1px solid color-mix(in srgb, var(--primary-container) 70%, transparent);border-radius:1rem;padding:.625rem .875rem;text-align:left;cursor:pointer}
+.co-toggle-t{font-size:11px;font-weight:700;color:color-mix(in srgb, var(--on-surface) 72%, var(--background))}
+.chips{display:flex;flex-wrap:wrap;gap:.375rem;margin-bottom:.5rem}
+.chips:empty{margin-bottom:.5rem}
+.gchip {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .45rem .8rem; border-radius: 9999px; cursor: pointer;
+  font-size: .7rem; font-weight: 700; border: 1px solid var(--outline-variant);
+  background: var(--surface-container-lowest); color: var(--on-surface-variant);
+}
+.note-s{font-size:10px;color:var(--on-surface-variant);line-height:1.6;padding:0 .25rem;margin:0}
+.x-round{width:2.25rem;height:2.25rem;border-radius:9999px;background:var(--surface-container-low);color:var(--on-surface-variant);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+
+/* ===== 対象：共演検索リストのコンテナ＋行（本番実物コピー） ===== */
+/* #search-co-list: class="overflow-y-auto space-y-1.5 pr-1" style="max-height:11rem" */
+.colist{overflow-y:auto;max-height:11rem;padding-right:.25rem}
+.colist>:not([hidden])~:not([hidden]){margin-top:.375rem}
+.co-row {
+  --co-bg: var(--surface-container-high);
+  display: block; width: 100%; padding: 2px; border: none; border-radius: 1rem; cursor: pointer; text-align: left;
+  background: linear-gradient(var(--co-bg), var(--co-bg)) content-box, linear-gradient(var(--outline-variant), var(--outline-variant)) border-box;
+}
+.co-row-in {
+  display: flex; align-items: center; gap: .625rem;
+  padding: .75rem; border-radius: calc(1rem - 2px); overflow: hidden;
+}
+.dot{width:.625rem;height:.625rem;border-radius:9999px;flex-shrink:0}
+.rname{font-size:.75rem;line-height:1rem;font-weight:700;color:var(--on-surface);flex:1 1 0%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcount{font-size:10px;font-weight:600;color:var(--on-surface-variant);flex-shrink:0}
+.rplus{font-size:.75rem;color:color-mix(in srgb, var(--on-surface-variant) 55%, var(--background));flex-shrink:0}
+
+/* ===== バリアント（変えるのは各案1要素だけ） ===== */
+/* B: コンテナに padding-top 2px */
+.colist.vB{padding-top:2px}
+/* C: コンテナに padding-top .375rem（行間と同じ） */
+.colist.vC{padding-top:.375rem}
+/* D: 行の枠を実物の border 2px に（背景グラデーションをやめる） */
+.colist.vD .co-row{border:2px solid var(--outline-variant);background:var(--co-bg);padding:0}
+/* E: 行に translateZ(0) */
+.colist.vE .co-row{transform:translateZ(0)}
+/* G: コンテナのスクロールをやめる */
+.colist.vG{overflow-y:visible;max-height:none}
+/* H: 内側の overflow:hidden を外す */
+.colist.vH .co-row-in{overflow:visible}
+</style>
+</head>
+
+<body class="dark">
+  <div class="t-controls">
+    <span>共演検索リスト先頭行の上辺 切り分けテスト⑩</span>
+    <button class="t-toggle" id="theme-toggle" type="button">🌙 ダーク／ライト切替</button>
+  </div>
+  <div class="t-col">
+    <section>
+      <h2 class="t-h">これは何のテスト？</h2>
+      <p class="t-note">⑧（行）・⑨（プリセットチップ）では実機で欠けが再現しませんでした。そのあと岩崎が本番のスクリーンショットを送ってくれて、対象が確定しました（2026-12-07 10:57）。<strong>欠けるのは、予定検索「グループで共演検索」のグループリストの先頭行（anemoreel）だけ</strong>で、上辺の枠線が消えて上角が開いています。2行目（feelNEO）・3行目（MAGICAL SPEC）の行は枠が完全に出ています。</p>
+      <p class="t-note">つまり行そのものの作りではなく、<strong>「スクロール領域の一番上に来た行」だけに出る現象</strong>という見立てです。⑧が再現しなかったのは、行を単体に近い形で置いて、この「コンテナの上端に接する」という文脈を再現できていなかったためと考えています。そこで⑩では、<strong>パネル→スクロール領域→行という本番の構造ごと</strong>（モーダルの開くアニメーション、入力欄、切り替えバーまで）再現し、要因候補を1つずつ変えた A〜H を並べました。</p>
+      <p class="t-note"><strong>判定ポイント：</strong>(1) まず A（現行）で、先頭行 anemoreel の上辺の欠けが再現するか。(2) どの案なら先頭行の上辺が端から端まで出るか。(3) 各リストは本番どおりスクロールできます。<strong>少しスクロールして、別の行が上端に来たときも同じく欠けるか</strong>も見てください（逆に、上端から離れた行は本番でも無事でした）。(4) F 以外の案には「開く動きを再生」ボタンがあります。本番はモーダルを開いてからパネルを開くので、開いた直後の見え方でも確認できます。初期表示はスクショと同じダークモードです。</p>
+      <p class="t-note">答え方は「⑩は ○」の形でお願いします。</p>
+    </section>
+  </div>
+
+  <div class="sec-label">
+    <h2 class="t-h">A: 現行そのまま（対照）</h2>
+    <p class="t-note">本番と完全に同じ作り：スクロール領域に上の余白なし／行の枠は背景グラデーションの二重構造（2px）／モーダルの開くアニメーションあり。<strong>まずこの案で、先頭行（anemoreel）の上辺の欠けが再現するか</strong>を見てください。</p>
+    <button class="t-toggle replay" type="button" onclick="replayPop(this)">開く動きを再生</button>
+  </div>
+  <div class="t-col" style="padding-top:0">
+    <div class="stage ">
+      <div class="fake-app">
+        <div class="fake-head"></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#f9a8d4"></span><div class="fake-line" style="width:55%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#fde68a"></span><div class="fake-line" style="width:70%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#a5b4fc"></span><div class="fake-line" style="width:45%"></div></div>
+      </div>
+      <div class="ovl-m">
+        <div class="dlg-card-x pad-s anim">
+          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+            <div class="fld-wrap" style="flex:1 1 0%">
+              <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+              <input class="fld" style="padding-left:2.3rem" placeholder="タイトル・グループ・会場で検索">
+            </div>
+            <button type="button" class="x-round"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div style="margin-bottom:.75rem">
+            <button type="button" class="co-toggle">
+              <span class="co-toggle-t"><i class="fa-solid fa-users" style="color:#f472b6;margin-right:.25rem"></i>グループで共演検索</span>
+              <i class="fa-solid fa-chevron-up" style="font-size:10px;color:var(--on-surface-variant)"></i>
+            </button>
+            <div style="margin-top:.5rem">
+              <div class="chips"></div>
+              <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+                <span class="seg-ind no-anim"></span>
+                <button type="button" class="seg-btn on">全組出演</button>
+                <button type="button" class="seg-btn">どれか出演</button>
+              </div>
+              <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+              <div class="fld-wrap" style="margin-bottom:.5rem">
+                <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+                <input class="fld" style="padding-left:2.3rem" placeholder="グループ名で探して追加">
+              </div>
+              <div class="colist ">
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">anemoreel</span><span class="rcount">今後の予定 65件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#10b981"></span><span class="rname">feelNEO</span><span class="rcount">今後の予定 54件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">MAGICAL SPEC</span><span class="rcount">今後の予定 50件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#f59e0b"></span><span class="rname">わーすた</span><span class="rcount">今後の予定 47件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ec4899"></span><span class="rname">Appare!</span><span class="rcount">今後の予定 45件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#3b82f6"></span><span class="rname">iLiFE!</span><span class="rcount">今後の予定 44件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ef4444"></span><span class="rname">のんふぃく！</span><span class="rcount">今後の予定 41件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#06b6d4"></span><span class="rname">TENRIN</span><span class="rcount">今後の予定 38件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="note-s" style="font-weight:700;margin-bottom:.5rem">最近の検索</p>
+            <div class="chips"><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>sel</span><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>「anemoreel - Christmas Eve Special Free Live -」</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-label">
+    <h2 class="t-h">B: スクロール領域の上に 2px の余白</h2>
+    <p class="t-note">変えたのは1つだけ：リストのコンテナに padding-top: 2px を足し、先頭行をコンテナの上端から 2px だけ離しました。行の作りは現行のままです。</p>
+    <button class="t-toggle replay" type="button" onclick="replayPop(this)">開く動きを再生</button>
+  </div>
+  <div class="t-col" style="padding-top:0">
+    <div class="stage ">
+      <div class="fake-app">
+        <div class="fake-head"></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#f9a8d4"></span><div class="fake-line" style="width:55%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#fde68a"></span><div class="fake-line" style="width:70%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#a5b4fc"></span><div class="fake-line" style="width:45%"></div></div>
+      </div>
+      <div class="ovl-m">
+        <div class="dlg-card-x pad-s anim">
+          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+            <div class="fld-wrap" style="flex:1 1 0%">
+              <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+              <input class="fld" style="padding-left:2.3rem" placeholder="タイトル・グループ・会場で検索">
+            </div>
+            <button type="button" class="x-round"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div style="margin-bottom:.75rem">
+            <button type="button" class="co-toggle">
+              <span class="co-toggle-t"><i class="fa-solid fa-users" style="color:#f472b6;margin-right:.25rem"></i>グループで共演検索</span>
+              <i class="fa-solid fa-chevron-up" style="font-size:10px;color:var(--on-surface-variant)"></i>
+            </button>
+            <div style="margin-top:.5rem">
+              <div class="chips"></div>
+              <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+                <span class="seg-ind no-anim"></span>
+                <button type="button" class="seg-btn on">全組出演</button>
+                <button type="button" class="seg-btn">どれか出演</button>
+              </div>
+              <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+              <div class="fld-wrap" style="margin-bottom:.5rem">
+                <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+                <input class="fld" style="padding-left:2.3rem" placeholder="グループ名で探して追加">
+              </div>
+              <div class="colist vB">
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">anemoreel</span><span class="rcount">今後の予定 65件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#10b981"></span><span class="rname">feelNEO</span><span class="rcount">今後の予定 54件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">MAGICAL SPEC</span><span class="rcount">今後の予定 50件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#f59e0b"></span><span class="rname">わーすた</span><span class="rcount">今後の予定 47件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ec4899"></span><span class="rname">Appare!</span><span class="rcount">今後の予定 45件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#3b82f6"></span><span class="rname">iLiFE!</span><span class="rcount">今後の予定 44件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ef4444"></span><span class="rname">のんふぃく！</span><span class="rcount">今後の予定 41件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#06b6d4"></span><span class="rname">TENRIN</span><span class="rcount">今後の予定 38件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="note-s" style="font-weight:700;margin-bottom:.5rem">最近の検索</p>
+            <div class="chips"><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>sel</span><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>「anemoreel - Christmas Eve Special Free Live -」</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-label">
+    <h2 class="t-h">C: スクロール領域の上に 6px の余白</h2>
+    <p class="t-note">変えたのは1つだけ：コンテナの padding-top を行と行の間隔と同じ 6px（0.375rem）にしました。先頭行も他の行と同じ間隔で上端から離れます。</p>
+    <button class="t-toggle replay" type="button" onclick="replayPop(this)">開く動きを再生</button>
+  </div>
+  <div class="t-col" style="padding-top:0">
+    <div class="stage ">
+      <div class="fake-app">
+        <div class="fake-head"></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#f9a8d4"></span><div class="fake-line" style="width:55%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#fde68a"></span><div class="fake-line" style="width:70%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#a5b4fc"></span><div class="fake-line" style="width:45%"></div></div>
+      </div>
+      <div class="ovl-m">
+        <div class="dlg-card-x pad-s anim">
+          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+            <div class="fld-wrap" style="flex:1 1 0%">
+              <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+              <input class="fld" style="padding-left:2.3rem" placeholder="タイトル・グループ・会場で検索">
+            </div>
+            <button type="button" class="x-round"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div style="margin-bottom:.75rem">
+            <button type="button" class="co-toggle">
+              <span class="co-toggle-t"><i class="fa-solid fa-users" style="color:#f472b6;margin-right:.25rem"></i>グループで共演検索</span>
+              <i class="fa-solid fa-chevron-up" style="font-size:10px;color:var(--on-surface-variant)"></i>
+            </button>
+            <div style="margin-top:.5rem">
+              <div class="chips"></div>
+              <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+                <span class="seg-ind no-anim"></span>
+                <button type="button" class="seg-btn on">全組出演</button>
+                <button type="button" class="seg-btn">どれか出演</button>
+              </div>
+              <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+              <div class="fld-wrap" style="margin-bottom:.5rem">
+                <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+                <input class="fld" style="padding-left:2.3rem" placeholder="グループ名で探して追加">
+              </div>
+              <div class="colist vC">
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">anemoreel</span><span class="rcount">今後の予定 65件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#10b981"></span><span class="rname">feelNEO</span><span class="rcount">今後の予定 54件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">MAGICAL SPEC</span><span class="rcount">今後の予定 50件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#f59e0b"></span><span class="rname">わーすた</span><span class="rcount">今後の予定 47件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ec4899"></span><span class="rname">Appare!</span><span class="rcount">今後の予定 45件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#3b82f6"></span><span class="rname">iLiFE!</span><span class="rcount">今後の予定 44件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ef4444"></span><span class="rname">のんふぃく！</span><span class="rcount">今後の予定 41件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#06b6d4"></span><span class="rname">TENRIN</span><span class="rcount">今後の予定 38件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="note-s" style="font-weight:700;margin-bottom:.5rem">最近の検索</p>
+            <div class="chips"><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>sel</span><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>「anemoreel - Christmas Eve Special Free Live -」</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-label">
+    <h2 class="t-h">D: 行の枠を実物の border 2px で描く</h2>
+    <p class="t-note">変えたのは1つだけ：行の枠を背景グラデーションの二重構造から、実物の border（2px solid）に変えました。コンテナ側は現行のまま（上の余白なし）です。</p>
+    <button class="t-toggle replay" type="button" onclick="replayPop(this)">開く動きを再生</button>
+  </div>
+  <div class="t-col" style="padding-top:0">
+    <div class="stage ">
+      <div class="fake-app">
+        <div class="fake-head"></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#f9a8d4"></span><div class="fake-line" style="width:55%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#fde68a"></span><div class="fake-line" style="width:70%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#a5b4fc"></span><div class="fake-line" style="width:45%"></div></div>
+      </div>
+      <div class="ovl-m">
+        <div class="dlg-card-x pad-s anim">
+          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+            <div class="fld-wrap" style="flex:1 1 0%">
+              <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+              <input class="fld" style="padding-left:2.3rem" placeholder="タイトル・グループ・会場で検索">
+            </div>
+            <button type="button" class="x-round"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div style="margin-bottom:.75rem">
+            <button type="button" class="co-toggle">
+              <span class="co-toggle-t"><i class="fa-solid fa-users" style="color:#f472b6;margin-right:.25rem"></i>グループで共演検索</span>
+              <i class="fa-solid fa-chevron-up" style="font-size:10px;color:var(--on-surface-variant)"></i>
+            </button>
+            <div style="margin-top:.5rem">
+              <div class="chips"></div>
+              <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+                <span class="seg-ind no-anim"></span>
+                <button type="button" class="seg-btn on">全組出演</button>
+                <button type="button" class="seg-btn">どれか出演</button>
+              </div>
+              <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+              <div class="fld-wrap" style="margin-bottom:.5rem">
+                <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+                <input class="fld" style="padding-left:2.3rem" placeholder="グループ名で探して追加">
+              </div>
+              <div class="colist vD">
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">anemoreel</span><span class="rcount">今後の予定 65件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#10b981"></span><span class="rname">feelNEO</span><span class="rcount">今後の予定 54件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">MAGICAL SPEC</span><span class="rcount">今後の予定 50件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#f59e0b"></span><span class="rname">わーすた</span><span class="rcount">今後の予定 47件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ec4899"></span><span class="rname">Appare!</span><span class="rcount">今後の予定 45件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#3b82f6"></span><span class="rname">iLiFE!</span><span class="rcount">今後の予定 44件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ef4444"></span><span class="rname">のんふぃく！</span><span class="rcount">今後の予定 41件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#06b6d4"></span><span class="rname">TENRIN</span><span class="rcount">今後の予定 38件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="note-s" style="font-weight:700;margin-bottom:.5rem">最近の検索</p>
+            <div class="chips"><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>sel</span><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>「anemoreel - Christmas Eve Special Free Live -」</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-label">
+    <h2 class="t-h">E: 行を別レイヤーで描く（translateZ(0)）</h2>
+    <p class="t-note">変えたのは1つだけ：各行に transform: translateZ(0) を付け、行ごとに別の描画レイヤーにしました。コンテナ・枠の作りは現行のままです。</p>
+    <button class="t-toggle replay" type="button" onclick="replayPop(this)">開く動きを再生</button>
+  </div>
+  <div class="t-col" style="padding-top:0">
+    <div class="stage ">
+      <div class="fake-app">
+        <div class="fake-head"></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#f9a8d4"></span><div class="fake-line" style="width:55%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#fde68a"></span><div class="fake-line" style="width:70%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#a5b4fc"></span><div class="fake-line" style="width:45%"></div></div>
+      </div>
+      <div class="ovl-m">
+        <div class="dlg-card-x pad-s anim">
+          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+            <div class="fld-wrap" style="flex:1 1 0%">
+              <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+              <input class="fld" style="padding-left:2.3rem" placeholder="タイトル・グループ・会場で検索">
+            </div>
+            <button type="button" class="x-round"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div style="margin-bottom:.75rem">
+            <button type="button" class="co-toggle">
+              <span class="co-toggle-t"><i class="fa-solid fa-users" style="color:#f472b6;margin-right:.25rem"></i>グループで共演検索</span>
+              <i class="fa-solid fa-chevron-up" style="font-size:10px;color:var(--on-surface-variant)"></i>
+            </button>
+            <div style="margin-top:.5rem">
+              <div class="chips"></div>
+              <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+                <span class="seg-ind no-anim"></span>
+                <button type="button" class="seg-btn on">全組出演</button>
+                <button type="button" class="seg-btn">どれか出演</button>
+              </div>
+              <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+              <div class="fld-wrap" style="margin-bottom:.5rem">
+                <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+                <input class="fld" style="padding-left:2.3rem" placeholder="グループ名で探して追加">
+              </div>
+              <div class="colist vE">
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">anemoreel</span><span class="rcount">今後の予定 65件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#10b981"></span><span class="rname">feelNEO</span><span class="rcount">今後の予定 54件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">MAGICAL SPEC</span><span class="rcount">今後の予定 50件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#f59e0b"></span><span class="rname">わーすた</span><span class="rcount">今後の予定 47件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ec4899"></span><span class="rname">Appare!</span><span class="rcount">今後の予定 45件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#3b82f6"></span><span class="rname">iLiFE!</span><span class="rcount">今後の予定 44件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ef4444"></span><span class="rname">のんふぃく！</span><span class="rcount">今後の予定 41件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#06b6d4"></span><span class="rname">TENRIN</span><span class="rcount">今後の予定 38件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="note-s" style="font-weight:700;margin-bottom:.5rem">最近の検索</p>
+            <div class="chips"><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>sel</span><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>「anemoreel - Christmas Eve Special Free Live -」</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-label">
+    <h2 class="t-h">F: モーダルの開くアニメーションなし</h2>
+    <p class="t-note">変えたのは1つだけ：カードの開くアニメーション（detailPop：scale .94→1 の動き）を無くしました。コンテナ・行は現行のままです。アニメーションの transform が描画に残って欠けるかの切り分けです（この案だけ「開く動きを再生」ボタンはありません）。</p>
+    
+  </div>
+  <div class="t-col" style="padding-top:0">
+    <div class="stage ">
+      <div class="fake-app">
+        <div class="fake-head"></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#f9a8d4"></span><div class="fake-line" style="width:55%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#fde68a"></span><div class="fake-line" style="width:70%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#a5b4fc"></span><div class="fake-line" style="width:45%"></div></div>
+      </div>
+      <div class="ovl-m">
+        <div class="dlg-card-x pad-s noanim">
+          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+            <div class="fld-wrap" style="flex:1 1 0%">
+              <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+              <input class="fld" style="padding-left:2.3rem" placeholder="タイトル・グループ・会場で検索">
+            </div>
+            <button type="button" class="x-round"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div style="margin-bottom:.75rem">
+            <button type="button" class="co-toggle">
+              <span class="co-toggle-t"><i class="fa-solid fa-users" style="color:#f472b6;margin-right:.25rem"></i>グループで共演検索</span>
+              <i class="fa-solid fa-chevron-up" style="font-size:10px;color:var(--on-surface-variant)"></i>
+            </button>
+            <div style="margin-top:.5rem">
+              <div class="chips"></div>
+              <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+                <span class="seg-ind no-anim"></span>
+                <button type="button" class="seg-btn on">全組出演</button>
+                <button type="button" class="seg-btn">どれか出演</button>
+              </div>
+              <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+              <div class="fld-wrap" style="margin-bottom:.5rem">
+                <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+                <input class="fld" style="padding-left:2.3rem" placeholder="グループ名で探して追加">
+              </div>
+              <div class="colist ">
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">anemoreel</span><span class="rcount">今後の予定 65件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#10b981"></span><span class="rname">feelNEO</span><span class="rcount">今後の予定 54件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">MAGICAL SPEC</span><span class="rcount">今後の予定 50件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#f59e0b"></span><span class="rname">わーすた</span><span class="rcount">今後の予定 47件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ec4899"></span><span class="rname">Appare!</span><span class="rcount">今後の予定 45件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#3b82f6"></span><span class="rname">iLiFE!</span><span class="rcount">今後の予定 44件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ef4444"></span><span class="rname">のんふぃく！</span><span class="rcount">今後の予定 41件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#06b6d4"></span><span class="rname">TENRIN</span><span class="rcount">今後の予定 38件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="note-s" style="font-weight:700;margin-bottom:.5rem">最近の検索</p>
+            <div class="chips"><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>sel</span><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>「anemoreel - Christmas Eve Special Free Live -」</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-label">
+    <h2 class="t-h">G: リストのスクロール領域をやめる</h2>
+    <p class="t-note">変えたのは1つだけ：リストの overflow と max-height を外し、全8行を伸ばして表示します（カードが縦に長くなります）。スクロール領域そのものが要因かの切り分けです。この案では「上端に接する行」という条件自体が無くなります。</p>
+    <button class="t-toggle replay" type="button" onclick="replayPop(this)">開く動きを再生</button>
+  </div>
+  <div class="t-col" style="padding-top:0">
+    <div class="stage stage-g">
+      <div class="fake-app">
+        <div class="fake-head"></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#f9a8d4"></span><div class="fake-line" style="width:55%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#fde68a"></span><div class="fake-line" style="width:70%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#a5b4fc"></span><div class="fake-line" style="width:45%"></div></div>
+      </div>
+      <div class="ovl-m">
+        <div class="dlg-card-x pad-s anim">
+          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+            <div class="fld-wrap" style="flex:1 1 0%">
+              <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+              <input class="fld" style="padding-left:2.3rem" placeholder="タイトル・グループ・会場で検索">
+            </div>
+            <button type="button" class="x-round"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div style="margin-bottom:.75rem">
+            <button type="button" class="co-toggle">
+              <span class="co-toggle-t"><i class="fa-solid fa-users" style="color:#f472b6;margin-right:.25rem"></i>グループで共演検索</span>
+              <i class="fa-solid fa-chevron-up" style="font-size:10px;color:var(--on-surface-variant)"></i>
+            </button>
+            <div style="margin-top:.5rem">
+              <div class="chips"></div>
+              <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+                <span class="seg-ind no-anim"></span>
+                <button type="button" class="seg-btn on">全組出演</button>
+                <button type="button" class="seg-btn">どれか出演</button>
+              </div>
+              <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+              <div class="fld-wrap" style="margin-bottom:.5rem">
+                <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+                <input class="fld" style="padding-left:2.3rem" placeholder="グループ名で探して追加">
+              </div>
+              <div class="colist vG">
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">anemoreel</span><span class="rcount">今後の予定 65件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#10b981"></span><span class="rname">feelNEO</span><span class="rcount">今後の予定 54件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">MAGICAL SPEC</span><span class="rcount">今後の予定 50件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#f59e0b"></span><span class="rname">わーすた</span><span class="rcount">今後の予定 47件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ec4899"></span><span class="rname">Appare!</span><span class="rcount">今後の予定 45件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#3b82f6"></span><span class="rname">iLiFE!</span><span class="rcount">今後の予定 44件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ef4444"></span><span class="rname">のんふぃく！</span><span class="rcount">今後の予定 41件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#06b6d4"></span><span class="rname">TENRIN</span><span class="rcount">今後の予定 38件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="note-s" style="font-weight:700;margin-bottom:.5rem">最近の検索</p>
+            <div class="chips"><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>sel</span><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>「anemoreel - Christmas Eve Special Free Live -」</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-label">
+    <h2 class="t-h">H: 行の内側の overflow:hidden を外す</h2>
+    <p class="t-note">変えたのは1つだけ：行の内側（.co-row-in）の overflow: hidden を外しました。コンテナ・枠の作りは現行のままです。</p>
+    <button class="t-toggle replay" type="button" onclick="replayPop(this)">開く動きを再生</button>
+  </div>
+  <div class="t-col" style="padding-top:0">
+    <div class="stage ">
+      <div class="fake-app">
+        <div class="fake-head"></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#f9a8d4"></span><div class="fake-line" style="width:55%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#fde68a"></span><div class="fake-line" style="width:70%"></div></div>
+        <div class="fake-card"><span class="fake-bar" style="background:#a5b4fc"></span><div class="fake-line" style="width:45%"></div></div>
+      </div>
+      <div class="ovl-m">
+        <div class="dlg-card-x pad-s anim">
+          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+            <div class="fld-wrap" style="flex:1 1 0%">
+              <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+              <input class="fld" style="padding-left:2.3rem" placeholder="タイトル・グループ・会場で検索">
+            </div>
+            <button type="button" class="x-round"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div style="margin-bottom:.75rem">
+            <button type="button" class="co-toggle">
+              <span class="co-toggle-t"><i class="fa-solid fa-users" style="color:#f472b6;margin-right:.25rem"></i>グループで共演検索</span>
+              <i class="fa-solid fa-chevron-up" style="font-size:10px;color:var(--on-surface-variant)"></i>
+            </button>
+            <div style="margin-top:.5rem">
+              <div class="chips"></div>
+              <div class="seg-bar" style="margin-top:0;margin-bottom:.35rem">
+                <span class="seg-ind no-anim"></span>
+                <button type="button" class="seg-btn on">全組出演</button>
+                <button type="button" class="seg-btn">どれか出演</button>
+              </div>
+              <p class="note-s" style="margin-bottom:.5rem">「全組出演」は、選んだグループが全組そろって出るライブだけを探します。</p>
+              <div class="fld-wrap" style="margin-bottom:.5rem">
+                <i class="fa-solid fa-magnifying-glass fld-ic"></i>
+                <input class="fld" style="padding-left:2.3rem" placeholder="グループ名で探して追加">
+              </div>
+              <div class="colist vH">
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">anemoreel</span><span class="rcount">今後の予定 65件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#10b981"></span><span class="rname">feelNEO</span><span class="rcount">今後の予定 54件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#a855f7"></span><span class="rname">MAGICAL SPEC</span><span class="rcount">今後の予定 50件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#f59e0b"></span><span class="rname">わーすた</span><span class="rcount">今後の予定 47件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ec4899"></span><span class="rname">Appare!</span><span class="rcount">今後の予定 45件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#3b82f6"></span><span class="rname">iLiFE!</span><span class="rcount">今後の予定 44件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#ef4444"></span><span class="rname">のんふぃく！</span><span class="rcount">今後の予定 41件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+            <button type="button" class="co-row"><span class="co-row-in"><span class="dot" style="background:#06b6d4"></span><span class="rname">TENRIN</span><span class="rcount">今後の予定 38件</span><i class="fa-solid fa-plus rplus"></i></span></button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="note-s" style="font-weight:700;margin-bottom:.5rem">最近の検索</p>
+            <div class="chips"><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>sel</span><span class="gchip"><i class="fa-solid fa-clock-rotate-left"></i>「anemoreel - Christmas Eve Special Free Live -」</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<script>
+document.getElementById('theme-toggle').addEventListener('click', function(){
+  var dark = document.documentElement.classList.toggle('dark');
+  document.body.classList.toggle('dark', dark);
+  try{ ui('mode', dark ? 'dark' : 'light'); }catch(e){}
+  setTimeout(syncInds, 80);
+});
+</script>
+</body>
+</html>
