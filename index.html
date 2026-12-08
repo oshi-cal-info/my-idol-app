@@ -1998,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1620</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1627</div>
             </div>
         </div>
     </div>
@@ -14945,6 +14945,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let authorProfileLoading_ = false;
         const PROFILE_ICON_EDGE_ = 192;            // アイコン圧縮後の長辺の上限 px
         const PROFILE_ICON_MAX_BYTES_ = 40 * 1024; // アイコン1枚の容量の目安
+        // SNS化 段階B：いいね
+        let myLikeIds_ = new Set();      // 自分がいいねした公開レポートの id
+        let likeCheckedIds_ = new Set(); // いいね状態を読み込み済みの id（詳細を開くたびに読み直さない）
+        let likeBusy_ = false;
         const REPORT_ADMIN_UID_ = 'hoskqp4CW3N3dZ1ghsG8wDlrQYD3'; // 管理者（岩崎）の uid。Firestore ルール側の isAdmin と対で使う
         const REPORT_PUB_NOTICE_KEY_ = 'oshi_report_pub_noticed'; // 公開時の注意文を出したか（端末ごと）
         const REPORT_PUB_NOTICE_ = '公開すると、他のユーザーもこのレポートを見られます。メンバーの写真や、他の人が写っている写真は、所属事務所やイベントのルールを確認してから載せてください。写真の公開は、載せた本人の責任になります。個人が特定できる情報（住所・学校・勤務先など）は載せないでください。';
@@ -15600,6 +15604,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     await db.collection('reports').doc(targetId).update(data);
                 } else {
                     data.createdAt = reportTs_();
+                    data.likeCount = 0;
                     const ref = await db.collection('reports').add(data);
                     targetId = ref.id;
                 }
@@ -16152,6 +16157,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             meta.push(`参戦${st.liveCount || 0}本`);
             meta.push(`${st.groupCount || 0}組`);
             if (r.showCheki !== false && st.totalCheki > 0) meta.push(`チェキ${st.totalCheki}枚`);
+            if ((r.likeCount || 0) > 0) meta.push(`<i class="fa-solid fa-heart text-pink-400"></i>${r.likeCount}`);
             return `
             <div class="w-full bg-slate-50 rounded-2xl px-3 py-2.5">
                 <div class="flex items-center space-x-2">
@@ -16201,6 +16207,74 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             `;
         }
 
+        // いいね数の増減（FieldValue.increment が使えない環境では絶対値で代替）
+        function reportIncrement_(n, fallback) {
+            try { return firebase.firestore.FieldValue.increment(n); }
+            catch (e) { return fallback; }
+        }
+
+        function likeButtonClass_(liked) {
+            return liked
+                ? 'px-3.5 py-1.5 rounded-full bg-pink-500 text-white text-[11px] font-bold'
+                : 'px-3.5 py-1.5 rounded-full bg-white border border-pink-200 text-pink-500 text-[11px] font-bold';
+        }
+
+        function likeButtonInner_(item) {
+            const liked = myLikeIds_.has(item.id);
+            return `<i class="${liked ? 'fa-solid' : 'fa-regular'} fa-heart mr-1"></i>いいね ${item.likeCount || 0}`;
+        }
+
+        function refreshLikeButton_(item) {
+            const btn = document.getElementById('report-like-btn');
+            if (!btn || !item) return;
+            btn.className = likeButtonClass_(myLikeIds_.has(item.id));
+            btn.innerHTML = likeButtonInner_(item);
+        }
+
+        // 詳細を開いたときに自分のいいね状態を読む（1レポートにつき1回だけ）
+        async function loadMyLikeState_(reportId) {
+            if (!db || !reportLoggedIn_() || likeCheckedIds_.has(reportId)) return;
+            likeCheckedIds_.add(reportId);
+            try {
+                const doc = await db.collection('reports').doc(reportId).collection('likes').doc(currentUser.uid).get();
+                if (doc.exists) myLikeIds_.add(reportId); else myLikeIds_.delete(reportId);
+                const item = publicReports_.find(r => r.id === reportId);
+                if (item) refreshLikeButton_(item);
+            } catch (e) {
+                console.log('いいね状態の読み込みに失敗:', e);
+            }
+        }
+
+        // いいねの切り替え。記録（reports/{id}/likes/{自分のuid}）と本体の likeCount を対で更新する。
+        // 画面は先に反映し、保存に失敗したら元へ戻す。ルール未公開のときはその旨を出す。
+        async function toggleReportLike_(reportId) {
+            const item = publicReports_.find(r => r.id === reportId);
+            if (!item || likeBusy_) return;
+            if (!reportLoggedIn_()) { setReportStatus_('いいねにはGoogleログインが必要です'); return; }
+            likeBusy_ = true;
+            const liked = myLikeIds_.has(reportId);
+            const prevCount = item.likeCount || 0;
+            if (liked) { myLikeIds_.delete(reportId); item.likeCount = Math.max(0, prevCount - 1); }
+            else { myLikeIds_.add(reportId); item.likeCount = prevCount + 1; }
+            refreshLikeButton_(item);
+            try {
+                const likeRef = db.collection('reports').doc(reportId).collection('likes').doc(currentUser.uid);
+                if (liked) await likeRef.delete();
+                else await likeRef.set({ createdAt: reportTs_() });
+                await db.collection('reports').doc(reportId).update({ likeCount: reportIncrement_(liked ? -1 : 1, item.likeCount) });
+                likeCheckedIds_.add(reportId);
+            } catch (e) {
+                console.log('いいねの保存に失敗:', e);
+                if (liked) myLikeIds_.add(reportId); else myLikeIds_.delete(reportId);
+                item.likeCount = prevCount;
+                refreshLikeButton_(item);
+                setReportStatus_(e && e.code === 'permission-denied'
+                    ? 'いいねを保存できませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。'
+                    : 'いいねを保存できませんでした');
+            }
+            likeBusy_ = false;
+        }
+
         function renderPublicDetailHtml_(item) {
             const ym = (item.period && item.period.ym) || '';
             const mm = ym ? dayjs(ym + '-01') : null;
@@ -16225,6 +16299,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <div class="text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap bg-white border border-slate-100 rounded-2xl px-3 py-2.5 mt-2">${escapeHtml(item.bodyText || '')}</div>
                 ${hlRows ? `<p class="fld-label mt-3">行ったライブ</p><div class="space-y-1.5">${hlRows}</div>` : ''}
                 ${(item.photos && item.photos.length) ? `<div id="public-report-photos"><p class="text-[10px] text-slate-300 mt-2">写真を読み込み中…</p></div>` : ''}
+                <div class="mt-3">
+                    <button id="report-like-btn" onclick="toggleReportLike_('${item.id}')" class="${likeButtonClass_(myLikeIds_.has(item.id))}">${likeButtonInner_(item)}</button>
+                </div>
                 <div class="flex items-center justify-between mt-4">
                     <button onclick="reportReportContent_('${item.id}')" class="text-[10px] font-bold text-slate-300 hover:text-slate-500">このレポートを報告する</button>
                     <button onclick="sharePublicReport_('${item.id}')" class="text-[10px] font-bold text-sky-500 hover:text-sky-600"><i class="fa-solid fa-share-nodes mr-1"></i>シェア</button>
@@ -16371,6 +16448,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (reportViewId_) {
                     const it = publicReports_.find(r => r.id === reportViewId_);
                     if (it && it.photos && it.photos.length) loadPublicReportPhotos_(it);
+                    if (it) loadMyLikeState_(it.id);
                 }
                 return;
             }
