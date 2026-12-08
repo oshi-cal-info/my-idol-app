@@ -1998,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-2047</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-2052</div>
             </div>
         </div>
     </div>
@@ -10771,6 +10771,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 filtersExplicit = false;
                 activeFilters.clear();
             }
+            renderFilterPresets();
             updateFilterSummaryLabel();
             renderFilterGroupList();
             if (currentView === 'list') {
@@ -10788,6 +10789,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function selectNoneFilters() {
             filtersExplicit = true;
             activeFilters.clear();
+            renderFilterPresets();
             updateFilterSummaryLabel();
             renderFilterGroupList();
             if (currentView === 'list') {
@@ -10808,10 +10810,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!box) return;
             let html = '<p class="fld-label" style="margin-bottom:.4rem">プリセット</p><div class="flex flex-wrap gap-1.5">';
             filterPresets.forEach((p, i) => {
-                html += `<button class="preset-chip" onpointerdown="presetPointerDown(${i})" onpointerup="presetPointerEnd()" onpointerleave="presetPointerEnd()" onpointercancel="presetPointerEnd()" oncontextmenu="return false" onclick="presetClick(${i})">${escapeHtml(p.name)}<span class="opacity-50 font-semibold ml-1">${p.groups.length}</span></button>`;
+                html += `<button class="preset-chip${isPresetApplied(i) ? ' preset-on' : ''}" onpointerdown="presetPointerDown(${i})" onpointerup="presetPointerEnd()" onpointerleave="presetPointerEnd()" onpointercancel="presetPointerEnd()" oncontextmenu="return false" onclick="presetClick(${i})">${escapeHtml(p.name)}<span class="opacity-50 font-semibold ml-1">${p.groups.length}</span></button>`;
             });
+            if (filterPresets.some((_, i) => isPresetApplied(i))) {
+                html += `<button class="preset-chip" onclick="unapplyFilterPreset()"><i class="fa-solid fa-xmark mr-1"></i>プリセット解除</button>`;
+            }
             html += `<button class="preset-chip preset-add" onclick="togglePresetSaveRow()"><i class="fa-solid fa-plus mr-1"></i>現在の選択を保存</button></div>`;
-            if (filterPresets.length) html += '<p class="text-[10px] text-slate-400 mt-1.5">タップで適用・長押しで編集</p>';
+            if (filterPresets.length) html += '<p class="text-[10px] text-slate-400 mt-1.5">タップで適用・もう一度タップで解除／長押しで編集</p>';
             box.innerHTML = html;
         }
 
@@ -10830,11 +10835,32 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (presetLongPressed) { presetLongPressed = false; return; }
             applyFilterPreset(i);
         }
+        // プリセットが「いま適用中」かどうかは、選択状態そのものとの一致で判定する（専用の保持変数は持たない）。
+        // 手動でグループを付け外しして選択がプリセットと食い違えば、その時点で適用中ではなくなる。
+        function isPresetApplied(i) {
+            const p = filterPresets[i];
+            if (!p || !filtersExplicit) return false;
+            if (activeFilters.size !== p.groups.length) return false;
+            return p.groups.every(name => activeFilters.has(name));
+        }
         function applyFilterPreset(i) {
             const p = filterPresets[i];
             if (!p) return;
+            if (isPresetApplied(i)) { unapplyFilterPreset(); return; }
             filtersExplicit = true;
             activeFilters = new Set(p.groups);
+            renderFilterPresets();
+            renderFilterGroupList();
+            updateFilterSummaryLabel();
+            render();
+        }
+        // プリセットの適用解除：全グループ名を詰めた明示選択にはせず、選択集合そのものが無い
+        // 未適用の初期状態（filtersExplicit=false かつ activeFilters が空）に戻す。
+        // この状態では後から追加された新規グループも自動で表示対象に入る。
+        function unapplyFilterPreset() {
+            filtersExplicit = false;
+            activeFilters.clear();
+            renderFilterPresets();
             renderFilterGroupList();
             updateFilterSummaryLabel();
             render();
@@ -18428,6 +18454,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function clearFilter() {
             filtersExplicit = false;
             activeFilters.clear();
+            renderFilterPresets();
             render();
         }
 
