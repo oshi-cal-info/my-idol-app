@@ -1984,7 +1984,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-0919</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-0931</div>
             </div>
         </div>
     </div>
@@ -15068,6 +15068,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!reportIsAdmin_() || !db) return;
             if (!confirm('管理者として、この公開レポートを削除しますか？')) return;
             try {
+                await deleteReportPhotos_(id);
                 await db.collection('reports').doc(id).delete();
                 publicReports_ = publicReports_.filter(r => r.id !== id);
                 if (reportDeepLinkDoc_ && reportDeepLinkDoc_.id === id) reportDeepLinkDoc_ = null;
@@ -15271,6 +15272,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 visibility: 'private',
                 photos: []
             };
+            reportPhotoItems_ = [];
             reportDraft_.bodyText = buildReportBody_(reportDraft_);
             renderReportModal_();
         }
@@ -15301,7 +15303,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 visibility: item.visibility === 'public' ? 'public' : 'private',
                 photos: item.photos || []
             };
+            reportPhotoItems_ = [];
             renderReportModal_();
+            loadReportPhotos_(item.id);
         }
 
         function reportToggleHighlight_(idx, checked) {
@@ -15423,14 +15427,212 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!id || !reportLoggedIn_()) return;
             if (!confirm('このレポートを削除しますか？')) return;
             try {
+                await deleteReportPhotos_(id);
                 await db.collection('reports').doc(id).delete();
-                if (reportDraft_ && reportDraft_.reportId === id) reportDraft_ = null;
+                if (reportDraft_ && reportDraft_.reportId === id) { reportDraft_ = null; reportPhotoItems_ = []; }
                 reportList_ = reportList_.filter(r => r.id !== id);
                 renderReportModal_();
                 setReportStatus_('削除しました');
             } catch (e) {
                 console.log('レポートの削除に失敗:', e);
                 setReportStatus_('削除できませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。');
+            }
+        }
+
+        // ==== 参戦レポート 段階3（写真・案A、2026-12-08） ====
+        // 写真は端末側で圧縮して Firestore の reports/{reportId}/photos サブコレクションに
+        // 1枚＝1ドキュメントで保存する（Firebase Storage は Spark で使えないため案A）。
+        // 本体ドキュメントの photos は参照（photoId と caption）だけを持ち、実体は
+        // 編集画面と公開詳細を開いたときだけ読む（一覧には出さない・読まない）。
+        const REPORT_PHOTO_MAX_ = 4;              // 1レポートの上限枚数
+        const REPORT_PHOTO_EDGE_ = 1200;          // 圧縮後の長辺の上限 px
+        const REPORT_PHOTO_MAX_BYTES_ = 160 * 1024; // 1枚の容量の目安（これ以下になるよう品質を下げる）
+        let reportPhotoItems_ = [];   // 編集中レポートの写真実体 [{photoId, data, w, h, bytes}]
+        let reportPhotosLoading_ = false;
+
+        // base64 文字列から元のバイト数の目安を出す（容量表示・上限判定用）
+        function reportPhotoBytes_(dataUrl) {
+            const b64 = String(dataUrl || '').split(',')[1] || '';
+            return Math.floor(b64.length * 3 / 4);
+        }
+
+        // 長辺が上限以下になる寸法を計算する（縮小しない場合はそのまま）
+        function reportPhotoFitSize_(w, h) {
+            const m = Math.max(w, h);
+            if (!m || m <= REPORT_PHOTO_EDGE_) return { w, h };
+            const s = REPORT_PHOTO_EDGE_ / m;
+            return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)) };
+        }
+
+        // 画像ファイルを端末側で圧縮する：長辺1200px以下に縮小し、JPEG で
+        // 160KB以下を目安に品質を段階的に下げる。戻り値は { data, w, h, bytes }
+        async function compressReportPhoto_(file) {
+            const url = URL.createObjectURL(file);
+            try {
+                const img = await new Promise((res, rej) => {
+                    const i = new Image();
+                    i.onload = () => res(i);
+                    i.onerror = rej;
+                    i.src = url;
+                });
+                const size = reportPhotoFitSize_(img.naturalWidth || img.width, img.naturalHeight || img.height);
+                const canvas = document.createElement('canvas');
+                canvas.width = size.w;
+                canvas.height = size.h;
+                canvas.getContext('2d').drawImage(img, 0, 0, size.w, size.h);
+                let quality = 0.72;
+                let data = canvas.toDataURL('image/jpeg', quality);
+                while (reportPhotoBytes_(data) > REPORT_PHOTO_MAX_BYTES_ && quality > 0.3) {
+                    quality = Math.round((quality - 0.12) * 100) / 100;
+                    data = canvas.toDataURL('image/jpeg', quality);
+                }
+                return { data, w: size.w, h: size.h, bytes: reportPhotoBytes_(data) };
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        // 編集画面の写真欄（#report-photos の中身）。未保存の下書きでは追加できない旨だけ出す
+        function reportPhotosHtml_() {
+            const d = reportDraft_;
+            if (!d) return '';
+            if (!d.reportId) {
+                return '<p class="text-[10px] text-slate-400 leading-relaxed">写真は、このレポートをいったん保存すると追加できるようになります。</p>';
+            }
+            if (reportPhotosLoading_) return '<p class="text-[11px] text-slate-400">写真を読み込み中…</p>';
+            const totalKb = Math.round(reportPhotoItems_.reduce((a, p) => a + (p.bytes || 0), 0) / 1024);
+            const thumbs = reportPhotoItems_.map(p => `
+                <div class="relative">
+                    <img src="${p.data}" class="w-full h-24 object-cover rounded-xl border border-slate-100" alt="">
+                    <button onclick="reportDeletePhoto_('${p.photoId}')" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/50 text-white flex items-center justify-center"><span class="fa-solid fa-xmark text-[10px]"></span></button>
+                </div>`).join('');
+            return `
+                ${reportPhotoItems_.length ? `<div class="grid grid-cols-2 gap-1.5">${thumbs}</div>` : '<p class="text-[11px] text-slate-400">まだ写真がありません</p>'}
+                <div class="flex items-center justify-between mt-2">
+                    <p class="text-[10px] text-slate-400">${reportPhotoItems_.length} / ${REPORT_PHOTO_MAX_}枚 ・ 合計 約${totalKb}KB</p>
+                    ${reportPhotoItems_.length < REPORT_PHOTO_MAX_ ? `
+                    <label class="px-3 py-1.5 bg-slate-50 border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px] cursor-pointer">
+                        <span class="fa-solid fa-plus mr-1"></span>写真を追加
+                        <input type="file" accept="image/*" multiple class="hidden" onchange="reportAddPhotoFiles_(this)">
+                    </label>` : '<p class="text-[10px] text-slate-400">上限の4枚です</p>'}
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1 leading-relaxed">写真は端末で小さく圧縮してから保存します（長辺1200px・1枚160KB以下が目安）。</p>
+            `;
+        }
+
+        function refreshReportPhotos_() {
+            const box = document.getElementById('report-photos');
+            if (box) box.innerHTML = reportPhotosHtml_();
+        }
+
+        // 保存済みレポートを開いたときに写真実体を読む。並びは本体の参照順にそろえる
+        async function loadReportPhotos_(reportId) {
+            if (!db || !reportId) return;
+            reportPhotosLoading_ = true;
+            refreshReportPhotos_();
+            try {
+                const snap = await db.collection('reports').doc(reportId).collection('photos').get();
+                const byId = {};
+                snap.docs.forEach(x => {
+                    const v = x.data() || {};
+                    byId[x.id] = { photoId: x.id, data: v.data || '', w: v.w || 0, h: v.h || 0, bytes: reportPhotoBytes_(v.data || '') };
+                });
+                const refs = (reportDraft_ && reportDraft_.reportId === reportId && reportDraft_.photos) || [];
+                const ordered = [];
+                refs.forEach(r => { if (r && byId[r.photoId]) { ordered.push(byId[r.photoId]); delete byId[r.photoId]; } });
+                Object.keys(byId).forEach(k => ordered.push(byId[k]));
+                if (reportDraft_ && reportDraft_.reportId === reportId) {
+                    reportPhotoItems_ = ordered.slice(0, REPORT_PHOTO_MAX_);
+                    reportDraft_.photos = reportPhotoItems_.map(p => ({ photoId: p.photoId, caption: '' }));
+                }
+            } catch (e) {
+                console.log('写真の読み込みに失敗:', e);
+            }
+            reportPhotosLoading_ = false;
+            refreshReportPhotos_();
+        }
+
+        // 本体ドキュメント側の参照（photos）を、現在の写真実体に合わせて保存する
+        async function reportSyncPhotoRefs_() {
+            const d = reportDraft_;
+            if (!d || !d.reportId) return;
+            d.photos = reportPhotoItems_.map(p => ({ photoId: p.photoId, caption: '' }));
+            try {
+                await db.collection('reports').doc(d.reportId).update({ photos: d.photos });
+            } catch (e) {
+                console.log('写真参照の保存に失敗:', e);
+            }
+        }
+
+        // 写真の追加（ファイル選択から）。圧縮→サブコレクションへ保存→参照を同期する
+        async function reportAddPhotoFiles_(input) {
+            const files = input && input.files ? [...input.files] : [];
+            if (input) input.value = '';
+            const d = reportDraft_;
+            if (!d || !d.reportId || !files.length) return;
+            if (!reportLoggedIn_()) { setReportStatus_('写真の追加にはGoogleログインが必要です'); return; }
+            for (const file of files) {
+                if (reportPhotoItems_.length >= REPORT_PHOTO_MAX_) { setReportStatus_('写真は1レポート4枚までです'); break; }
+                if (!/^image\//.test(file.type || '')) continue;
+                setReportStatus_('写真を圧縮しています…');
+                try {
+                    const c = await compressReportPhoto_(file);
+                    const ref = await db.collection('reports').doc(d.reportId).collection('photos').add({ data: c.data, w: c.w, h: c.h, createdAt: reportTs_() });
+                    reportPhotoItems_.push({ photoId: ref.id, data: c.data, w: c.w, h: c.h, bytes: c.bytes });
+                    await reportSyncPhotoRefs_();
+                    refreshReportPhotos_();
+                    setReportStatus_('写真を追加しました');
+                } catch (e) {
+                    console.log('写真の追加に失敗:', e);
+                    setReportStatus_('写真を追加できませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。');
+                }
+            }
+        }
+
+        async function reportDeletePhoto_(photoId) {
+            const d = reportDraft_;
+            if (!d || !d.reportId) return;
+            if (!confirm('この写真を削除しますか？')) return;
+            try {
+                await db.collection('reports').doc(d.reportId).collection('photos').doc(photoId).delete();
+                reportPhotoItems_ = reportPhotoItems_.filter(p => p.photoId !== photoId);
+                await reportSyncPhotoRefs_();
+                refreshReportPhotos_();
+                setReportStatus_('写真を削除しました');
+            } catch (e) {
+                console.log('写真の削除に失敗:', e);
+                setReportStatus_('写真を削除できませんでした');
+            }
+        }
+
+        // レポート削除時に写真ドキュメントもまとめて消す（残すと二度と読めない実体が残る）
+        async function deleteReportPhotos_(reportId) {
+            if (!db || !reportId) return;
+            try {
+                const snap = await db.collection('reports').doc(reportId).collection('photos').get();
+                for (const x of snap.docs) {
+                    try { await x.ref.delete(); } catch (e) { /* 個別の失敗は無視して続ける */ }
+                }
+            } catch (e) {
+                console.log('写真の一括削除に失敗:', e);
+            }
+        }
+
+        // 公開詳細の写真読み込み（参照順に並べて #public-report-photos へ差し込む）
+        async function loadPublicReportPhotos_(item) {
+            const box = document.getElementById('public-report-photos');
+            if (!box || !db || !item) return;
+            const refs = item.photos || [];
+            if (!refs.length) { box.innerHTML = ''; return; }
+            try {
+                const snap = await db.collection('reports').doc(item.id).collection('photos').get();
+                const byId = {};
+                snap.docs.forEach(x => { byId[x.id] = x.data() || {}; });
+                const imgs = refs.map(r => byId[r.photoId]).filter(p => p && p.data);
+                box.innerHTML = imgs.length ? `<div class="grid grid-cols-2 gap-1.5 mt-2">${imgs.map(p => `<img src="${p.data}" class="w-full rounded-xl border border-slate-100" alt="">`).join('')}</div>` : '';
+            } catch (e) {
+                console.log('公開レポートの写真の読み込みに失敗:', e);
+                box.innerHTML = '';
             }
         }
 
@@ -15487,8 +15689,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             await shareReportText_(item.title || '', item.bodyText || '', reportShareUrl_(item.id));
         }
 
-        // みんなのレポート（公開分）の一覧カード＋詳細。本文は取得済みのドキュメントから描き、
-        // 写真（サブコレクション）は段階3までは存在しないので読まない。
+        // みんなのレポート（公開分）の一覧カード＋詳細。本文は取得済みのドキュメントから描く。
+        // 写真（サブコレクション）は一覧では出さず・読まず、詳細を開いたときだけ
+        // loadPublicReportPhotos_ が参照のある分を読む（段階3）。
         function renderPublicReportsHtml_() {
             if (reportViewId_) {
                 const item = publicReports_.find(r => r.id === reportViewId_);
@@ -15537,6 +15740,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <p class="text-[11px] font-bold text-slate-500 mt-2">${nums.join(' ・ ')}</p>
                 <div class="text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap bg-white border border-slate-100 rounded-2xl px-3 py-2.5 mt-2">${escapeHtml(item.bodyText || '')}</div>
                 ${hlRows ? `<p class="fld-label mt-3">行ったライブ</p><div class="space-y-1.5">${hlRows}</div>` : ''}
+                ${(item.photos && item.photos.length) ? `<div id="public-report-photos"><p class="text-[10px] text-slate-300 mt-2">写真を読み込み中…</p></div>` : ''}
                 <div class="flex items-center justify-between mt-4">
                     <button onclick="reportReportContent_('${item.id}')" class="text-[10px] font-bold text-slate-300 hover:text-slate-500">このレポートを報告する</button>
                     <button onclick="sharePublicReport_('${item.id}')" class="text-[10px] font-bold text-sky-500 hover:text-sky-600"><i class="fa-solid fa-share-nodes mr-1"></i>シェア</button>
@@ -15679,6 +15883,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 container.innerHTML = tabsHtml + renderPublicReportsHtml_() + `
                     <p id="report-status" class="text-center text-[11px] font-bold text-pink-500 mt-3"></p>
                 `;
+                // 詳細を開いているときだけ、写真（サブコレクション）を読みにいく（段階3）
+                if (reportViewId_) {
+                    const it = publicReports_.find(r => r.id === reportViewId_);
+                    if (it && it.photos && it.photos.length) loadPublicReportPhotos_(it);
+                }
                 return;
             }
             if (!reportLoggedIn_()) {
@@ -15739,6 +15948,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             <p class="fld-label">本文</p>
                             <textarea id="report-body-text" rows="11" class="fld" oninput="if (reportDraft_) reportDraft_.bodyEdited = true;">${escapeHtml(d.bodyText)}</textarea>
                             <p class="text-[10px] text-slate-400 mt-1 leading-relaxed">行の選択とトグルは「本文を作り直す」で本文に反映されます。本文はそのまま手で編集もできます。</p>
+                        </div>
+                        <div>
+                            <p class="fld-label">写真（最大4枚）</p>
+                            <div id="report-photos">${reportPhotosHtml_()}</div>
                         </div>
                         <div class="flex space-x-2">
                             <button onclick="regenerateReportBody_()" class="flex-1 py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl text-[11px] border border-slate-100">本文を作り直す</button>
