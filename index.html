@@ -1473,7 +1473,9 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
    横方向のスクロールはこの行だけが受け持ち、縦のページスクロールは妨げない。
    同日の岩崎指摘で修正: スライドは幅100%（次カードのチラ見せなし・大画面でも同じ）、
    カードは一番背の高いカードに合わせて伸ばさず自分の高さのままにし、行の高さは
-   initSpecialSwipe_ が表示中カードの高さに合わせて切り替える（transition で滑らかに） --- */
+   initSpecialSwipe_ が表示中カードの高さに合わせて切り替える（transition で滑らかに）。
+   今日の現場バナーは同日の岩崎指示で行から外し、カウントダウンの下に単独で置いて
+   sticky で常時表示する（バナー自身の sticky と fixTodayBannerOffset の top 調整を使う） --- */
 .special-swipe-row {
   display: flex; gap: .75rem; overflow-x: auto; overflow-y: hidden;
   scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
@@ -1485,8 +1487,7 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
   flex: 0 0 100%; min-width: 0; scroll-snap-align: start;
 }
 .special-swipe-row > .swipe-slide > * { width: 100%; min-width: 0; }
-/* 行の中では今日の現場バナーを追従（sticky）させず、行の高さに収める */
-.special-swipe-row .today-live-banner { position: relative; top: auto !important; }
+/* 今日の現場バナーは行の外（カウントダウンの下）に置くので、ここでは行内向けの打ち消しはしない */
 .swipe-dots { display: flex; justify-content: center; gap: 5px; padding-top: 7px; }
 .swipe-dots .swipe-dot {
   width: 6px; height: 6px; border-radius: 9999px; background: #fbcfe8; cursor: pointer;
@@ -1983,7 +1984,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-0900</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-0919</div>
             </div>
         </div>
     </div>
@@ -16597,9 +16598,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             hydrateWeather();
         }
 
-        // 特集カード群（おすすめ・参戦レポート・ハシゴ・ルーレット・ハイライト・今日の現場）を
+        // 特集カード群（おすすめ・参戦レポート・ハシゴ・ルーレット・ハイライト）を
         // 横スワイプの1段にまとめる（2026-12-08、岩崎選択の案A。旧 pairSpecialCards_ の半幅ペアは解消）。
-        // 0枚なら何も出さず、1枚だけなら従来どおり全幅で出す（今日の現場バナーの追従もそのまま効く）。
+        // 0枚なら何も出さず、1枚だけなら従来どおり全幅で出す。
+        // 今日の現場バナーは行に入れず、カウントダウンの下に単独で置いて sticky で常時表示する（2026-12-08 岩崎指示）。
         function specialSwipeRowHtml(cards) {
             const list = cards.filter(h => h && h.trim());
             if (!list.length) return '';
@@ -16682,7 +16684,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <p class="text-xs text-slate-400 font-medium">予定がありません</p>
                     </div>
                 ` : skeletonCardsHtml_(3);
-                container.innerHTML = countdownCardHtml() + specialSwipeRowHtml([recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml(), todayLiveCardHtml()]) + emptyBox;
+                container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + emptyBox;
                 initSpecialSwipe_(container);
                 fixTodayBannerOffset();
                 hydrateWeather();
@@ -16694,7 +16696,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             listSegIdx = 0;
             const firstHtml = takeListSegments_(LIST_CHUNK_CARDS);
             const hasMore = listSegIdx < listSegments.length;
-            container.innerHTML = countdownCardHtml() + specialSwipeRowHtml([recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml(), todayLiveCardHtml()]) + firstHtml
+            container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + firstHtml
                 + (hasMore ? '<div id="list-sentinel" class="py-5 text-center text-[11px] text-slate-300"><i class="fa-solid fa-ellipsis"></i></div>' : '');
             initSpecialSwipe_(container);
             if (hasMore) {
