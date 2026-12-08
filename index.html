@@ -15547,8 +15547,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         // ==== みんなのレポート新着（表側タイムライン） ====
-        // リスト表示の表側（おすすめライブ等のカード列の末尾）に、公開レポートの新着を
-        // 数件だけ出す面。公開が0件のときは面自体を出さない。
+        // リスト表示の表側（スワイプ行の2枚目）に、公開レポートの新着を数件だけ出す面。
+        // 取得成功で公開が0件のときは、案内文と自分のレポートへの導線を出す（2026-12-08 岩崎決定で常時表示に変更）。
+        // 取得前・取得失敗のときは面自体を出さない（timelineLoaded_ で「成功して0件」と区別する）。
         // 取得は公開分を最大30件までに絞り、端末側で新しい順に並べて先頭5件を表示する
         // （visibility+orderBy の複合インデックスをコンソールで作らなくて済むよう、
         // モーダル側の loadPublicReports_ と同じ方式。重い一括取得はしない）。
@@ -15593,7 +15594,22 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         function publicTimelineCardHtml() {
-            if (!timelineReports_.length) return '';
+            // 1件も無い場合: 取得成功（timelineLoaded_）で0件なら案内カード、
+            // 取得前・取得失敗ならカード自体を出さない（エラーで空カードを残さない）
+            if (!timelineReports_.length) {
+                if (!timelineLoaded_) return '';
+                return `
+                <div class="xl-span bg-white border-2 border-pink-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-6 h-6 rounded-full bg-pink-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-file-lines badge-ic"></i></span>
+                        <p class="text-xs font-black text-slate-800">みんなの参戦レポート</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">公開された参戦レポートの新着</p>
+                    <p class="text-[11px] text-slate-500 font-semibold ml-8 mt-2.5">まだ公開レポートがありません。自分の月次レポートを公開すると、ここに新着として出ます。</p>
+                    <button onclick="openMyTimelineReport_()" class="w-full mt-1 py-1.5 text-[11px] font-bold text-pink-500 hover:text-pink-600">自分のレポートを開く</button>
+                </div>
+            `;
+            }
             const rows = timelineReports_.slice(0, TIMELINE_SHOW_COUNT_).map((r, i) => {
                 const ym = (r.period && r.period.ym) || '';
                 const mm = ym ? dayjs(ym + '-01') : null;
@@ -15634,6 +15650,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!publicReports_.some(r => r.id === item.id)) publicReports_.push(item);
             reportTab_ = 'all';
             reportViewId_ = item.id;
+            openReportModal();
+        }
+
+        // 0件時の案内カードのボタン：参戦レポートモーダルを「自分のレポート」タブで開く
+        function openMyTimelineReport_() {
+            reportTab_ = 'mine';
+            reportViewId_ = null;
             openReportModal();
         }
 
@@ -16611,8 +16634,29 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return `<div class="special-swipe xl-span"><div class="special-swipe-row">${slides}</div><div class="swipe-dots">${dots}</div></div>`;
         }
 
+        // スワイプ行の高さが切り替わった直後は、下の予定リストが上にずれて誤タップしやすい。
+        // その時間帯だけリスト側のタップを受け付けないガード（スワイプ行・カウントダウン・
+        // 今日の現場バナーは高さ変化でずれないので対象外。スクロール自体は妨げない）
+        let swipeTapGuardUntil_ = 0;
+        let swipeTapGuardInstalled_ = false;
+        function installSwipeTapGuard_() {
+            if (swipeTapGuardInstalled_) return;
+            swipeTapGuardInstalled_ = true;
+            document.addEventListener('click', (e) => {
+                if (Date.now() > swipeTapGuardUntil_) return;
+                const list = document.getElementById('view-list');
+                if (!list || !list.contains(e.target)) return;
+                if (e.target.closest && e.target.closest('.special-swipe, .cd-card, .today-live-banner')) return;
+                e.preventDefault();
+                e.stopPropagation();
+            }, true);
+        }
+
         // スワイプ行のドット追従・ドットタップでの移動と、行の高さの表示中カードへの追従を付ける
-        // （renderListView の描画後に呼ぶ）。高さの切り替えは CSS の transition で滑らかに行う
+        // （renderListView の描画後に呼ぶ）。高さの切り替えは CSS の transition で滑らかに行う。
+        // 高さはスワイプの最中には変えず、スクロールが止まってスナップが確定してから合わせる
+        // （途中で変えると下のリストがずれて誤タップの原因になる。2026-12-08 岩崎指摘）。
+        // 高さが実際に変わったら、その直後の短い間は下のリストのタップをガードする。
         function initSpecialSwipe_(container) {
             const row = container.querySelector('.special-swipe-row');
             if (!row) return;
@@ -16620,20 +16664,38 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const dots = container.querySelectorAll('.swipe-dots .swipe-dot');
             if (!slides.length || !dots.length) return;
             const step = () => slides[0].offsetWidth + 12;
-            let curIdx = 0;
-            // 行の高さを表示中スライドの高さ（＋行の上下パディング）に合わせる
-            const fitHeight = () => {
-                const s = slides[curIdx];
+            let curIdx = 0;     // ドット表示の現在位置（スクロール中に追従）
+            let heightIdx = 0;  // 行の高さが合っているスライド
+            let settleTimer = null;
+            // 行の高さを表示中スライドの高さ（＋行の上下パディング）に合わせる。
+            // 実際に高さが変わったときだけ、誤タップ防止ガードを短時間かける
+            const fitHeight = (idx, armGuard) => {
+                const s = slides[idx];
                 if (!s) return;
                 const cs = window.getComputedStyle(row);
                 const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-                row.style.height = (s.offsetHeight + pad) + 'px';
+                const h = (s.offsetHeight + pad) + 'px';
+                if (row.style.height !== h) {
+                    row.style.height = h;
+                    if (armGuard) {
+                        installSwipeTapGuard_();
+                        swipeTapGuardUntil_ = Date.now() + 350;
+                    }
+                }
+                heightIdx = idx;
             };
             const update = () => {
                 let idx = step() > 0 ? Math.round(row.scrollLeft / step()) : 0;
                 idx = Math.max(0, Math.min(slides.length - 1, idx));
                 dots.forEach((d, i) => d.classList.toggle('on', i === idx));
-                if (idx !== curIdx) { curIdx = idx; fitHeight(); }
+                curIdx = idx;
+                // 高さはスクロールが止まってから合わせる（スワイプ中は変えない）
+                if (settleTimer) clearTimeout(settleTimer);
+                settleTimer = setTimeout(() => {
+                    settleTimer = null;
+                    if (!row.isConnected) return;
+                    if (curIdx !== heightIdx) fitHeight(curIdx, true);
+                }, 120);
             };
             let ticking = false;
             row.addEventListener('scroll', () => {
@@ -16644,19 +16706,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             dots.forEach((d, i) => d.addEventListener('click', () => {
                 row.scrollTo({ left: i * step(), behavior: 'smooth' });
             }));
-            fitHeight();
-            // スライドの中身の高さ変化（ルーレットの結果表示など）でも表示中カードぶんを合わせ直す。
+            fitHeight(0, false);
+            // 表示中スライドの中身の高さ変化（ルーレットの結果表示など）でも合わせ直す。
             // 再描画で DOM から外れた行のオブザーバ・リスナは自分で止める
             if (typeof ResizeObserver !== 'undefined') {
-                const ro = new ResizeObserver(() => {
+                const ro = new ResizeObserver((entries) => {
                     if (!row.isConnected) { ro.disconnect(); return; }
-                    fitHeight();
+                    if (entries.some(en => en.target === slides[heightIdx])) fitHeight(heightIdx, true);
                 });
                 for (const s of slides) ro.observe(s);
             }
             const onResize = () => {
                 if (!row.isConnected) { window.removeEventListener('resize', onResize); return; }
-                fitHeight();
+                fitHeight(heightIdx, false);
             };
             window.addEventListener('resize', onResize);
             update();
