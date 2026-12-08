@@ -3292,6 +3292,205 @@
     "https://rad.radcreation.jp/hall/radhall/"
    ],
    "checked": "2026-12"
+  },
+  "kyotomuse": {
+   "checked": "2026-12",
+   "drink": "¥700",
+   "drinkNote": "公式スケジュールで大半の公演が「1D別¥700」。2026年12月1日に¥600→¥700へ改定（改定前に告知された一部公演は¥600表記のまま）。支払い方法は公式に明記なし",
+   "lockers": [
+    {
+     "detail": "コインロッカーなし（公式Accessに明記。駅のコインロッカー利用を案内）。クロークは公式に明記なし",
+     "where": "会場内"
+    }
+   ],
+   "name": "KYOTO MUSE",
+   "sources": [
+    "http://www.muse-live.com/kyoto/access.html",
+    "http://www.muse-live.com/kyoto/liveschedule.html",
+    "https://www2.city.kyoto.lg.jp/kotsu/webguide/files/locker/locker_karasuma.pdf"
+   ],
+   "station": {
+    "detail": "地下鉄四条駅（北改札改札外）：S¥500×75口／M¥600×42口／L¥800×14口／L（IC）¥1,000×12口（京都市交通局公式、口数は概数）。阪急烏丸駅も西改札口改札外にロッカーあり（料金は公式に明記なし）",
+    "name": "地下鉄四条駅／阪急烏丸駅"
+   }
+  },
+  "nagoyarenylimited": {
+   "checked": "2026-12",
+   "drink": "¥700",
+   "drinkNote": "会場公式Xの公演案内にドリンク代¥700と明記（2025年7月1日に¥600から改定）。公式サイトには明記なし",
+   "drinkPay": "cashless",
+   "drinkPayNote": "現金またはPayPay",
+   "lockers": [
+    {
+     "detail": "コインロッカー¥300（開場後に利用可。個数は公式に明記なし）",
+     "where": "会場内"
+    },
+    {
+     "detail": "¥500（会場公式Xの公演案内による）",
+     "where": "クローク"
+    }
+   ],
+   "name": "NAGOYA ReNY limited",
+   "sources": [
+    "https://x.com/nagoya_reny",
+    "https://ruido.org/nagoya_reny/"
+   ],
+   "station": null
+  },
+  "zeppnagoya": {
+   "checked": "2026-12",
+   "drink": "¥600",
+   "drinkNote": "Zepp公式FAQ：入場時にドリンク代¥600を支払いドリンクコインと交換（表記の公演は支払いなし）。Zepp Nagoya公式の公演案内にも同額の明記あり",
+   "drinkPay": "cash",
+   "lockers": [
+    {
+     "detail": "¥500×435個（縦29×横24×奥行42）。開場前は催事により開放しない場合あり",
+     "where": "建物外"
+    },
+    {
+     "detail": "¥500×495個／¥800×40個。開場前は使用不可。建物外と合わせて合計970個",
+     "where": "建物内"
+    }
+   ],
+   "name": "Zepp Nagoya",
+   "sources": [
+    "https://www.zepp.co.jp/hall/nagoya/",
+    "https://www.zepp.co.jp/faq/147/",
+    "https://www.zepp.co.jp/faq/120/",
+    "https://www.zepp.co.jp/hall/nagoya/schedule/single/?rid=116924",
+    "https://www.nsk-eki.com/nagoya/coinlocker/"
+   ],
+   "station": {
+    "detail": "JR名古屋駅にコインロッカー12か所（名古屋ステーション開発公式案内）。サイズは特大・大・中・小（場所により異なる）、支払いは電子マネー／現金併用。料金は公式ページに明記なし",
+    "name": "名古屋駅"
+   }
+  },
+  "zeppsapporo": {
+   "checked": "2026-12",
+   "drink": "¥600",
+   "drinkNote": "Zepp公式FAQ：入場時にドリンク代¥600を支払いドリンクコインと交換（表記の公演は支払いなし）。Zepp Sapporo公式の公演案内にも同額の明記あり",
+   "drinkPay": "cash",
+   "lockers": [
+    {
+     "detail": "¥500×330個・¥800×40個。開場前は催事により開放しない場合あり",
+     "where": "建物外"
+    },
+    {
+     "detail": "¥500×150個・¥800×20個。開場前は使用不可。合計540個",
+     "where": "建物内"
+    }
+   ],
+   "name": "Zepp Sapporo",
+   "sources": [
+    "https://www.zepp.co.jp/hall/sapporo/",
+    "https://www.zepp.co.jp/faq/147/",
+    "https://www.zepp.co.jp/faq/120/",
+    "https://www.zepp.co.jp/hall/sapporo/schedule/single/?rid=141129",
+    "https://www.stsp.or.jp/business/subway/coinlocker/"
+   ],
+   "station": {
+    "detail": "1番出口付近コンコースにコインロッカー16口（小12・中2・大2）。料金は運営者（札幌市交通事業振興公社）公式の一覧で全駅共通の幅表示（小型¥300〜500／中型¥400〜600／大型¥500〜700、12時間ごと）のみで、駅別の明記なし",
+    "name": "中島公園駅"
+   }
+  },
+  "日本武道館": {
+   "checked": "2026-12",
+   "drink": null,
+   "drinkNote": null,
+   "lockers": [
+    {
+     "detail": "コインロッカーなし（公式Q&Aに明記）。クロークの有無は公式に明記なし",
+     "where": "館内"
+    }
+   ],
+   "name": "日本武道館",
+   "sources": [
+    "https://www.nipponbudokan.or.jp/qa",
+    "https://www.tokyometro.jp/station/kudanshita/shop/coinlocker.html",
+    "https://www.metocan.co.jp/locker/"
+   ],
+   "station": {
+    "detail": "東京メトロ公式：半蔵門線九段下方面改札付近・6番出入口付近・靖国神社／武道館方面改札外など3か所、計75口。小¥600／中¥800／大¥1,000／特大¥1,600（場所により取扱サイズは異なる）",
+    "name": "九段下駅"
+   }
+  },
+  "西川口hearts": {
+   "checked": "2026-12",
+   "drink": "¥600",
+   "drinkNote": "公式Systemページ：入場時にチケット料金＋ドリンク代¥600（1ドリンクオーダー制、特に記載がない公演）。支払い方法は公式に明記なし",
+   "lockers": [],
+   "name": "西川口Hearts",
+   "sources": [
+    "https://hearts-web.net/hearts/information/system/",
+    "https://www.jreast.co.jp/estation/stations/1153.html",
+    "https://multiecube.com/station/222/"
+   ],
+   "station": {
+    "detail": "JR西川口駅にマルチエキューブ（多機能ロッカー）の設置あり（公式）。設置場所・料金の明細は公式ページに記載なし",
+    "name": "西川口駅"
+   }
+  },
+  "renylimited": {
+   "checked": "2026-12",
+   "drink": "¥700",
+   "drinkNote": "会場公式Xの公演案内にドリンク代¥700と明記（2025年7月1日に¥600から改定）。公式サイトには明記なし",
+   "drinkPay": "cashless",
+   "drinkPayNote": "現金またはPayPay",
+   "lockers": [
+    {
+     "detail": "コインロッカー¥300（開場後に利用可。個数は公式に明記なし）",
+     "where": "会場内"
+    },
+    {
+     "detail": "¥500（会場公式Xの公演案内による）",
+     "where": "クローク"
+    }
+   ],
+   "name": "NAGOYA ReNY limited",
+   "sources": [
+    "https://x.com/nagoya_reny",
+    "https://ruido.org/nagoya_reny/"
+   ],
+   "station": null
+  },
+  "名古屋renylimited": {
+   "checked": "2026-12",
+   "drink": "¥700",
+   "drinkNote": "会場公式Xの公演案内にドリンク代¥700と明記（2025年7月1日に¥600から改定）。公式サイトには明記なし",
+   "drinkPay": "cashless",
+   "drinkPayNote": "現金またはPayPay",
+   "lockers": [
+    {
+     "detail": "コインロッカー¥300（開場後に利用可。個数は公式に明記なし）",
+     "where": "会場内"
+    },
+    {
+     "detail": "¥500（会場公式Xの公演案内による）",
+     "where": "クローク"
+    }
+   ],
+   "name": "NAGOYA ReNY limited",
+   "sources": [
+    "https://x.com/nagoya_reny",
+    "https://ruido.org/nagoya_reny/"
+   ],
+   "station": null
+  },
+  "西川口livehousehearts": {
+   "checked": "2026-12",
+   "drink": "¥600",
+   "drinkNote": "公式Systemページ：入場時にチケット料金＋ドリンク代¥600（1ドリンクオーダー制、特に記載がない公演）。支払い方法は公式に明記なし",
+   "lockers": [],
+   "name": "西川口Hearts",
+   "sources": [
+    "https://hearts-web.net/hearts/information/system/",
+    "https://www.jreast.co.jp/estation/stations/1153.html",
+    "https://multiecube.com/station/222/"
+   ],
+   "station": {
+    "detail": "JR西川口駅にマルチエキューブ（多機能ロッカー）の設置あり（公式）。設置場所・料金の明細は公式ページに記載なし",
+    "name": "西川口駅"
+   }
   }
  }
 }
