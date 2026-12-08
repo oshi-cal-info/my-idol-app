@@ -1998,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1503</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1511</div>
             </div>
         </div>
     </div>
@@ -17142,21 +17142,51 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 高さはスワイプの最中には変えず、スクロールが止まってスナップが確定してから合わせる
         // （途中で変えると下のリストがずれて誤タップの原因になる。2026-12-08 岩崎指摘）。
         // 高さが実際に変わったら、その直後の短い間は下のリストのタップをガードする。
+        // ループ（無限スワイプ、2026-12-08 岩崎要望）: 2枚以上なら両端にクローン
+        // （先頭に末尾のコピー、末尾に先頭のコピー）を置き、クローンで静止したら対応する
+        // 実スライドへアニメーションなしで位置を戻す。ドット・高さ・アクティブ判定は
+        // クローン位置でも対応する実スライドとして扱い、ドットの総数は実スライド数だけ。
+        // クローンは高さ降順ソート後の並びを基準に作り、初期化のたびに作り直す
+        // （残留・増殖しないよう、作る前に既存クローンを外す）。
         function initSpecialSwipe_(container) {
             const row = container.querySelector('.special-swipe-row');
             if (!row) return;
+            row.querySelectorAll('.swipe-slide[data-clone]').forEach(c => c.remove());
             sortSpecialSlidesByHeight_(row);
-            const slides = row.children;
+            const realSlides = Array.from(row.children);
             const dots = container.querySelectorAll('.swipe-dots .swipe-dot');
-            if (!slides.length || !dots.length) return;
-            const step = () => slides[0].offsetWidth + 12;
-            let curIdx = 0;     // ドット表示の現在位置（スクロール中に追従）
-            let heightIdx = 0;  // 行の高さが合っているスライド
+            if (!realSlides.length || !dots.length) return;
+            const N = realSlides.length;
+            const loop = N >= 2;
+            if (loop) {
+                const head = realSlides[N - 1].cloneNode(true);
+                const tail = realSlides[0].cloneNode(true);
+                for (const c of [head, tail]) {
+                    c.setAttribute('data-clone', '1');
+                    c.setAttribute('aria-hidden', 'true');
+                    // クローン内の id は外す（getElementById が実物でなくクローンを拾わないように）
+                    c.removeAttribute('id');
+                    c.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+                }
+                row.insertBefore(head, row.firstChild);
+                row.appendChild(tail);
+            }
+            const slides = Array.from(row.children); // クローン込み（位置計算用）
+            const step = () => realSlides[0].offsetWidth + 12;
+            // DOM上の位置（クローン込み）→ 実スライドの番号。ループ無しならそのまま
+            const realIdxOf = (domIdx) => loop ? (((domIdx - 1) % N) + N) % N : domIdx;
+            const domIdxFromScroll = () => {
+                let pos = step() > 0 ? Math.round(row.scrollLeft / step()) : 0;
+                return Math.max(0, Math.min(slides.length - 1, pos));
+            };
+            let curDom = loop ? 1 : 0;     // 現在位置（DOM上。スクロール中に追従）
+            let heightDom = curDom;        // 行の高さが合っている位置（DOM上）
             let settleTimer = null;
             // 行の高さを表示中スライドの高さ（＋行の上下パディング）に合わせる。
+            // 測るのは常に対応する実スライド（クローン位置でも実物として扱う）。
             // 実際に高さが変わったときだけ、誤タップ防止ガードを短時間かける
-            const fitHeight = (idx, armGuard) => {
-                const s = slides[idx];
+            const fitHeight = (domIdx, armGuard) => {
+                const s = realSlides[realIdxOf(domIdx)];
                 if (!s) return;
                 const cs = window.getComputedStyle(row);
                 const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
@@ -17168,19 +17198,24 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         swipeTapGuardUntil_ = Date.now() + 350;
                     }
                 }
-                heightIdx = idx;
+                heightDom = domIdx;
             };
             const update = () => {
-                let idx = step() > 0 ? Math.round(row.scrollLeft / step()) : 0;
-                idx = Math.max(0, Math.min(slides.length - 1, idx));
-                dots.forEach((d, i) => d.classList.toggle('on', i === idx));
-                curIdx = idx;
+                const domIdx = domIdxFromScroll();
+                const rIdx = realIdxOf(domIdx);
+                dots.forEach((d, i) => d.classList.toggle('on', i === rIdx));
+                curDom = domIdx;
                 // 高さはスクロールが止まってから合わせる（スワイプ中は変えない）
                 if (settleTimer) clearTimeout(settleTimer);
                 settleTimer = setTimeout(() => {
                     settleTimer = null;
                     if (!row.isConnected) return;
-                    if (curIdx !== heightIdx) fitHeight(curIdx, true);
+                    let dIdx = domIdxFromScroll();
+                    // クローンで静止したら、対応する実スライドへ瞬時に戻す（見た目は同じ）
+                    if (loop && dIdx === 0) { row.scrollLeft = N * step(); dIdx = N; }
+                    else if (loop && dIdx === slides.length - 1) { row.scrollLeft = step(); dIdx = 1; }
+                    curDom = dIdx;
+                    if (dIdx !== heightDom) fitHeight(dIdx, true);
                 }, 120);
             };
             let ticking = false;
@@ -17190,21 +17225,22 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 requestAnimationFrame(() => { ticking = false; update(); });
             }, { passive: true });
             dots.forEach((d, i) => d.addEventListener('click', () => {
-                row.scrollTo({ left: i * step(), behavior: 'smooth' });
+                row.scrollTo({ left: (loop ? i + 1 : i) * step(), behavior: 'smooth' });
             }));
-            fitHeight(0, false);
+            if (loop) row.scrollLeft = step();
+            fitHeight(curDom, false);
             // 表示中スライドの中身の高さ変化（ルーレットの結果表示など）でも合わせ直す。
             // 再描画で DOM から外れた行のオブザーバ・リスナは自分で止める
             if (typeof ResizeObserver !== 'undefined') {
                 const ro = new ResizeObserver((entries) => {
                     if (!row.isConnected) { ro.disconnect(); return; }
-                    if (entries.some(en => en.target === slides[heightIdx])) fitHeight(heightIdx, true);
+                    if (entries.some(en => en.target === slides[heightDom])) fitHeight(heightDom, true);
                 });
                 for (const s of slides) ro.observe(s);
             }
             const onResize = () => {
                 if (!row.isConnected) { window.removeEventListener('resize', onResize); return; }
-                fitHeight(heightIdx, false);
+                fitHeight(heightDom, false);
             };
             window.addEventListener('resize', onResize);
             update();
