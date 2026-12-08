@@ -1998,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1627</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1633</div>
             </div>
         </div>
     </div>
@@ -14945,6 +14945,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let authorProfileLoading_ = false;
         const PROFILE_ICON_EDGE_ = 192;            // アイコン圧縮後の長辺の上限 px
         const PROFILE_ICON_MAX_BYTES_ = 40 * 1024; // アイコン1枚の容量の目安
+        // SNS化 段階C：ハッシュタグと検索
+        let reportTag_ = null;           // タグ一覧を開いているときのタグ
+        let reportSearchQuery_ = '';     // みんなのレポートの検索語
         // SNS化 段階B：いいね
         let myLikeIds_ = new Set();      // 自分がいいねした公開レポートの id
         let likeCheckedIds_ = new Set(); // いいね状態を読み込み済みの id（詳細を開くたびに読み直さない）
@@ -14991,6 +14994,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             reportTab_ = tab;
             reportViewId_ = null;
             reportProfileUid_ = null;
+            reportTag_ = null;
             renderReportModal_();
             if (tab === 'all' && !publicLoaded_ && !publicLoading_) loadPublicReports_();
         }
@@ -15180,6 +15184,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         function reportBackToList_() {
             reportProfileUid_ = null;
+            reportTag_ = null;
             reportViewId_ = null;
             renderReportModal_();
         }
@@ -15574,6 +15579,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 period: { type: 'month', ym: d.ym },
                 title: d.title || (dayjs(d.ym + '-01').format('YYYY年M月') + 'の参戦レポート'),
                 bodyText: d.bodyText || '',
+                tags: reportExtractTags_(d.bodyText || ''),
                 stats: {
                     liveCount: s.liveCount,
                     groupCount: s.groupCount,
@@ -16171,6 +16177,73 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             </div>`;
         }
 
+        // 本文からハッシュタグを拾う（保存時に本体へ tags として持たせる）。
+        // 旧レポート（tags 無し）は表示時に本文から抽出して代替する。
+        function reportExtractTags_(text) {
+            const out = [];
+            const seen = new Set();
+            const re = /[#＃]([^\s#＃]+)/g;
+            let m;
+            while ((m = re.exec(String(text || ''))) !== null) {
+                const tag = m[1].replace(/[。、・！!？?，,．.）)】」』>＞]+$/g, '').slice(0, 30);
+                if (tag && !seen.has(tag)) { seen.add(tag); out.push(tag); if (out.length >= 10) break; }
+            }
+            return out;
+        }
+
+        function reportTagsOf_(r) {
+            if (r && Array.isArray(r.tags) && r.tags.length) return r.tags;
+            return reportExtractTags_((r && r.bodyText) || '');
+        }
+
+        function openReportTag_(tag) {
+            reportTag_ = tag;
+            reportViewId_ = null;
+            reportProfileUid_ = null;
+            renderReportModal_();
+        }
+
+        // タグが付いた公開レポートの一覧
+        function renderTagReportsHtml_() {
+            const hits = publicReports_.filter(r => reportTagsOf_(r).includes(reportTag_));
+            const cards = hits.map(r => renderPublicCardHtml_(r)).join('');
+            return `
+                <button onclick="reportBackToList_()" class="text-[11px] font-bold text-slate-400 hover:text-slate-600 mb-2"><i class="fa-solid fa-chevron-left mr-1"></i>一覧に戻る</button>
+                <p class="text-sm font-black text-slate-800">#${escapeHtml(reportTag_)}</p>
+                <p class="text-[10px] text-slate-400 mt-0.5 mb-2">${hits.length}件の公開レポート</p>
+                <div class="space-y-1.5">${cards || '<p class="text-[11px] text-slate-400 px-1 py-3 text-center">このタグの公開レポートはありません</p>'}</div>
+            `;
+        }
+
+        // 検索：取得済みの公開レポートを端末側で絞る（グループ名・会場・公演名・
+        // 本文・表示名・タグが対象。Firestore に全文検索は無い前提の規模向け）
+        function reportMatchesSearch_(r, q) {
+            const parts = [r.title || '', r.bodyText || '', r.authorName || ''];
+            (r.highlights || []).forEach(h => { parts.push(h.group || '', h.venue || '', h.title || ''); });
+            reportTagsOf_(r).forEach(t => { parts.push('#' + t); parts.push(t); });
+            const hay = parts.join('\n').toLowerCase();
+            return q.split(/\s+/).filter(Boolean).every(w => hay.includes(w.replace(/^#/, '')));
+        }
+
+        function setReportSearchQuery_(v) {
+            reportSearchQuery_ = v || '';
+            publicShowCount_ = 10;
+            const box = document.getElementById('report-list-results');
+            if (box) box.innerHTML = renderPublicListResultsHtml_();
+        }
+
+        // みんなのレポート一覧の結果部分（検索欄と分けて、入力中に欄ごと描き直さない）
+        function renderPublicListResultsHtml_() {
+            const q = reportSearchQuery_.trim().toLowerCase();
+            const list = q ? publicReports_.filter(r => reportMatchesSearch_(r, q)) : publicReports_;
+            if (!list.length) return `<p class="text-[11px] text-slate-400 px-1 py-4 text-center">${q ? '見つかりませんでした' : 'まだ公開されたレポートはありません'}</p>`;
+            const cards = list.slice(0, publicShowCount_).map(r => renderPublicCardHtml_(r)).join('');
+            return `
+                <div class="space-y-1.5">${cards}</div>
+                ${list.length > publicShowCount_ ? `<button onclick="publicShowMore_()" class="w-full mt-2 py-2 text-[11px] font-bold text-slate-400 hover:text-slate-600">もっと見る（あと${list.length - publicShowCount_}件）</button>` : ''}
+            `;
+        }
+
         function renderPublicReportsHtml_() {
             if (reportViewId_) {
                 const item = publicReports_.find(r => r.id === reportViewId_);
@@ -16178,12 +16251,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 reportViewId_ = null;
             }
             if (reportProfileUid_) return renderAuthorProfileHtml_();
+            if (reportTag_) return renderTagReportsHtml_();
             if (!publicLoaded_) return '<p class="text-[11px] text-slate-400 px-1 py-4 text-center">読み込み中…</p>';
-            if (!publicReports_.length) return '<p class="text-[11px] text-slate-400 px-1 py-4 text-center">まだ公開されたレポートはありません</p>';
-            const cards = publicReports_.slice(0, publicShowCount_).map(r => renderPublicCardHtml_(r)).join('');
             return `
-                <div class="space-y-1.5">${cards}</div>
-                ${publicReports_.length > publicShowCount_ ? `<button onclick="publicShowMore_()" class="w-full mt-2 py-2 text-[11px] font-bold text-slate-400 hover:text-slate-600">もっと見る（あと${publicReports_.length - publicShowCount_}件）</button>` : ''}
+                <div class="mb-3">
+                    <input id="report-search-input" type="search" class="fld" placeholder="グループ名・会場・本文・#タグで検索" value="${escapeHtml(reportSearchQuery_)}" oninput="setReportSearchQuery_(this.value)">
+                </div>
+                <div id="report-list-results">${renderPublicListResultsHtml_()}</div>
             `;
         }
 
@@ -16297,6 +16371,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </div>
                 <p class="text-[11px] font-bold text-slate-500 mt-2">${nums.join(' ・ ')}</p>
                 <div class="text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap bg-white border border-slate-100 rounded-2xl px-3 py-2.5 mt-2">${escapeHtml(item.bodyText || '')}</div>
+                ${reportTagsOf_(item).length ? `<div class="flex flex-wrap gap-1.5 mt-2">${reportTagsOf_(item).map(t => `<button onclick="openReportTag_(decodeURIComponent('${encodeURIComponent(t).replace(/'/g, '%27')}'))" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-600 text-[10px] font-bold">#${escapeHtml(t)}</button>`).join('')}</div>` : ''}
                 ${hlRows ? `<p class="fld-label mt-3">行ったライブ</p><div class="space-y-1.5">${hlRows}</div>` : ''}
                 ${(item.photos && item.photos.length) ? `<div id="public-report-photos"><p class="text-[10px] text-slate-300 mt-2">写真を読み込み中…</p></div>` : ''}
                 <div class="mt-3">
