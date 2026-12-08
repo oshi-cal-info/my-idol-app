@@ -1998,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-2011</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-2047</div>
             </div>
         </div>
     </div>
@@ -16799,13 +16799,26 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return 2 * R * Math.asin(Math.sqrt(s));
         }
 
+        // 遠征判定専用の会場座標引き。まず会場文字列の全体で辞書を引き（現行どおり）、
+        // 引けなければ複数会場表記の先頭の会場で引く（venueAreaOf の「先頭の会場で判定」と
+        // 同じ考え方。2026-12-08 岩崎の決定）。先頭の会場も辞書に無ければ判定しない。
+        // 天気など他の機能は共有の venueCoords のまま変えない。
+        function tripVenueCoords_(loc) {
+            if (!loc) return null;
+            const whole = venueCoords(loc);
+            if (whole) return whole;
+            const parts = splitVenues(String(loc).replace(/／/g, '/'));
+            if (parts.length >= 2) return venueCoords(parts[0]);
+            return null;
+        }
+
         // 公演の会場まで、自宅最寄りからの直線距離（km）。判定できなければ null。
         function tripEventKm_(e) {
             const home = tripHome_();
             if (!home || !e) return null;
             const loc = effectiveLocation(e);
             if (!loc) return null;
-            const c = venueCoords(loc);
+            const c = tripVenueCoords_(loc);
             if (!c) return null;
             return tripDistanceKm_(home, c);
         }
@@ -16849,7 +16862,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!loc) return '';
             const area = venueAreaOf(loc);
             if (area && TRIP_AREA_PREF_[area]) return TRIP_AREA_PREF_[area];
-            const c = venueCoords(loc);
+            const c = tripVenueCoords_(loc);
             if (!c) return '';
             let best = '', bd = Infinity;
             for (const p of TRIP_PREF_CAPITALS_) {
