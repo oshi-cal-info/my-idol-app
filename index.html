@@ -1998,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1511</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1620</div>
             </div>
         </div>
     </div>
@@ -14935,6 +14935,16 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let publicShowCount_ = 10;    // みんなのレポートの表示件数（もっと見るで +10）
         let reportViewId_ = null;     // みんなのレポート詳細を開いているときのレポート id
         let reportDeepLinkDoc_ = null; // ?report= で直接開いた公開レポート（一覧の取得結果に無くても保持する）
+        // SNS化 段階A：プロフィール
+        let myProfile_ = null;        // 自分のプロフィール { name, icon }（未読込は null）
+        let myProfileLoaded_ = false;
+        let profileEditOpen_ = false; // プロフィール編集欄を開いているか
+        let profileIconDraft_ = null; // 編集中のアイコン（null=未変更 / ''=消す / 文字列=新しいアイコン）
+        let reportProfileUid_ = null; // みんなのレポートで他人のプロフィール画面を開いているときの uid
+        let authorProfile_ = null;    // プロフィール画面表示中の相手 { uid, name, icon }
+        let authorProfileLoading_ = false;
+        const PROFILE_ICON_EDGE_ = 192;            // アイコン圧縮後の長辺の上限 px
+        const PROFILE_ICON_MAX_BYTES_ = 40 * 1024; // アイコン1枚の容量の目安
         const REPORT_ADMIN_UID_ = 'hoskqp4CW3N3dZ1ghsG8wDlrQYD3'; // 管理者（岩崎）の uid。Firestore ルール側の isAdmin と対で使う
         const REPORT_PUB_NOTICE_KEY_ = 'oshi_report_pub_noticed'; // 公開時の注意文を出したか（端末ごと）
         const REPORT_PUB_NOTICE_ = '公開すると、他のユーザーもこのレポートを見られます。メンバーの写真や、他の人が写っている写真は、所属事務所やイベントのルールを確認してから載せてください。写真の公開は、載せた本人の責任になります。個人が特定できる情報（住所・学校・勤務先など）は載せないでください。';
@@ -14968,6 +14978,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (!publicLoaded_ && !publicLoading_) loadPublicReports_();
             } else if (reportLoggedIn_()) {
                 if (!reportListLoaded_) { loadReportList_(); loadReportAuthorName_(); }
+                else if (!myProfileLoaded_) loadMyProfile_().then(() => renderReportModal_());
             }
         }
 
@@ -14975,18 +14986,198 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (reportTab_ === tab) return;
             reportTab_ = tab;
             reportViewId_ = null;
+            reportProfileUid_ = null;
             renderReportModal_();
             if (tab === 'all' && !publicLoaded_ && !publicLoading_) loadPublicReports_();
         }
 
         async function loadReportAuthorName_() {
+            // 表示名の読み順：profiles（SNS化の正本）→ users.reportName（従来分）→ Google の表示名
+            await loadMyProfile_();
             try {
                 const doc = await db.collection('users').doc(currentUser.uid).get();
-                reportAuthorName_ = (doc.exists && doc.data().reportName) || currentUser.displayName || '';
+                if (!reportAuthorName_) reportAuthorName_ = (doc.exists && doc.data().reportName) || currentUser.displayName || '';
             } catch (e) {
-                reportAuthorName_ = currentUser.displayName || '';
+                if (!reportAuthorName_) reportAuthorName_ = currentUser.displayName || '';
             }
             if (reportDraft_ && !reportDraft_.authorName) { reportDraft_.authorName = reportAuthorName_; renderReportModal_(); }
+        }
+
+        // 自分のプロフィール（profiles/{uid}）を読む。無ければ Google の名前・写真を初期値にする。
+        // ルール未公開などで読めない間も、Google の情報で代替して本体は壊さない。
+        async function loadMyProfile_() {
+            if (!currentUser || !db || myProfileLoaded_) return;
+            try {
+                const doc = await db.collection('profiles').doc(currentUser.uid).get();
+                if (doc.exists) {
+                    const d = doc.data();
+                    myProfile_ = { name: d.name || '', icon: d.icon || '' };
+                } else {
+                    myProfile_ = { name: currentUser.displayName || '', icon: currentUser.photoURL || '' };
+                }
+            } catch (e) {
+                myProfile_ = { name: currentUser.displayName || '', icon: currentUser.photoURL || '' };
+            }
+            myProfileLoaded_ = true;
+            if (myProfile_.name) reportAuthorName_ = myProfile_.name;
+            // 下書き編集中の再描画は入力を消すので、下書きが無いときだけプロフィール欄を差し替える
+            if (!reportDraft_ && reportTab_ === 'mine' && document.getElementById('report-body')) renderReportModal_();
+        }
+
+        // プロフィールアイコンの表示部品（画像があれば img、無ければ名前の頭文字の丸）
+        function profileIconHtml_(icon, name, px) {
+            const s = px || 28;
+            if (icon) return `<img src="${escapeHtml(icon)}" alt="" class="rounded-full object-cover flex-shrink-0" style="width:${s}px;height:${s}px;">`;
+            const ch = escapeHtml(String(name || '?').slice(0, 1));
+            return `<span class="rounded-full bg-pink-100 text-pink-500 font-bold flex items-center justify-center flex-shrink-0" style="width:${s}px;height:${s}px;font-size:${Math.max(10, Math.round(s * 0.45))}px;">${ch}</span>`;
+        }
+
+        function toggleProfileEdit_() {
+            profileEditOpen_ = !profileEditOpen_;
+            if (!profileEditOpen_) profileIconDraft_ = null;
+            renderReportModal_();
+        }
+
+        function profileUseGooglePhoto_() {
+            profileIconDraft_ = (currentUser && currentUser.photoURL) || '';
+            refreshProfileIconPreview_();
+        }
+
+        function profileClearIcon_() {
+            profileIconDraft_ = '';
+            refreshProfileIconPreview_();
+        }
+
+        function refreshProfileIconPreview_() {
+            const box = document.getElementById('profile-icon-preview');
+            if (!box) return;
+            const nameEl = document.getElementById('profile-name');
+            box.innerHTML = profileIconHtml_(profileIconDraft_ !== null ? profileIconDraft_ : ((myProfile_ && myProfile_.icon) || ''), nameEl ? nameEl.value : (myProfile_ && myProfile_.name) || '', 36);
+        }
+
+        // アイコン画像を端末側で圧縮する（長辺192px・約40KB以下を目安、写真と同じ作法）
+        async function profileIconFile_(input) {
+            const file = input && input.files && input.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            try {
+                const img = await new Promise((res, rej) => {
+                    const i = new Image();
+                    i.onload = () => res(i);
+                    i.onerror = rej;
+                    i.src = url;
+                });
+                const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+                const m = Math.max(w0, h0) || 1;
+                const sc = m > PROFILE_ICON_EDGE_ ? PROFILE_ICON_EDGE_ / m : 1;
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(w0 * sc));
+                canvas.height = Math.max(1, Math.round(h0 * sc));
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                let quality = 0.82;
+                let data = canvas.toDataURL('image/jpeg', quality);
+                while (reportPhotoBytes_(data) > PROFILE_ICON_MAX_BYTES_ && quality > 0.3) {
+                    quality = Math.round((quality - 0.12) * 100) / 100;
+                    data = canvas.toDataURL('image/jpeg', quality);
+                }
+                profileIconDraft_ = data;
+                refreshProfileIconPreview_();
+            } catch (e) {
+                console.log('アイコン画像の読み込みに失敗:', e);
+                setReportStatus_('画像を選べませんでした');
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        async function saveMyProfile_() {
+            if (!reportLoggedIn_()) { setReportStatus_('プロフィールの保存にはGoogleログインが必要です'); return; }
+            const nameEl = document.getElementById('profile-name');
+            const name = nameEl ? nameEl.value.trim() : ((myProfile_ && myProfile_.name) || '');
+            if (!name) { setReportStatus_('表示名を入れてください'); return; }
+            const icon = profileIconDraft_ !== null ? profileIconDraft_ : ((myProfile_ && myProfile_.icon) || '');
+            try {
+                await db.collection('profiles').doc(currentUser.uid).set({ name, icon, updatedAt: reportTs_() }, { merge: true });
+                myProfile_ = { name, icon };
+                myProfileLoaded_ = true;
+                reportAuthorName_ = name;
+                profileIconDraft_ = null;
+                profileEditOpen_ = false;
+                // 従来の表示名（users.reportName）にも合わせておく（従来経路との整合）
+                db.collection('users').doc(currentUser.uid).set({ reportName: name }, { merge: true }).catch(e => console.log('表示名の保存に失敗:', e));
+                renderReportModal_();
+                setReportStatus_('プロフィールを保存しました');
+            } catch (e) {
+                console.log('プロフィールの保存に失敗:', e);
+                setReportStatus_('プロフィールを保存できませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。');
+            }
+        }
+
+        // 「自分のレポート」タブの先頭に出すプロフィール欄（表示＋編集）
+        function renderMyProfileHtml_() {
+            const p = myProfile_ || { name: reportAuthorName_ || (currentUser && currentUser.displayName) || '', icon: (currentUser && currentUser.photoURL) || '' };
+            let html = `
+                <div class="bg-slate-50 rounded-2xl px-3 py-2.5 mb-4">
+                    <div class="flex items-center space-x-2.5">
+                        <span id="profile-icon-preview">${profileIconHtml_(p.icon, p.name, 36)}</span>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(p.name || '（名前未設定）')}</p>
+                            <p class="text-[10px] text-slate-400">公開レポートに出るプロフィール</p>
+                        </div>
+                        <button onclick="toggleProfileEdit_()" class="px-3 py-1.5 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px] flex-shrink-0">${profileEditOpen_ ? '閉じる' : '編集'}</button>
+                    </div>`;
+            if (profileEditOpen_) {
+                html += `
+                    <div class="mt-3 space-y-2.5">
+                        <div>
+                            <p class="fld-label">表示名</p>
+                            <input id="profile-name" type="text" class="fld" value="${escapeHtml(p.name || '')}" placeholder="名前">
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="profileUseGooglePhoto_()" class="flex-1 py-2 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px]">Googleの写真</button>
+                            <label class="flex-1 py-2 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px] text-center cursor-pointer">画像を選ぶ<input type="file" accept="image/*" class="hidden" onchange="profileIconFile_(this)"></label>
+                            <button onclick="profileClearIcon_()" class="flex-1 py-2 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px]">消す</button>
+                        </div>
+                        <button onclick="saveMyProfile_()" class="w-full py-2.5 bg-pink-500 text-white font-bold rounded-2xl text-[11px]">プロフィールを保存する</button>
+                        <p class="text-[10px] text-slate-400 leading-relaxed">アイコン画像は端末で小さく圧縮して保存します。前に公開したレポートの表示名・アイコンは、その時点のまま変わりません。</p>
+                    </div>`;
+            }
+            return html + '</div>';
+        }
+
+        // 他人のプロフィール画面を開く。まず手元の控え（その人のレポートの表示名・アイコン）で
+        // 即表示し、profiles 本体を読み直して差し替える。
+        function openAuthorProfile_(uid) {
+            if (!uid) return;
+            reportProfileUid_ = uid;
+            reportViewId_ = null;
+            const sample = publicReports_.find(r => r.ownerUid === uid) || timelineReports_.find(r => r.ownerUid === uid);
+            authorProfile_ = { uid, name: (sample && sample.authorName) || '', icon: (sample && sample.authorIcon) || '' };
+            renderReportModal_();
+            loadAuthorProfile_(uid);
+            if (!publicLoaded_ && !publicLoading_) loadPublicReports_();
+        }
+
+        async function loadAuthorProfile_(uid) {
+            if (!db || authorProfileLoading_) return;
+            authorProfileLoading_ = true;
+            try {
+                const doc = await db.collection('profiles').doc(uid).get();
+                if (doc.exists && reportProfileUid_ === uid) {
+                    const d = doc.data();
+                    authorProfile_ = { uid, name: d.name || (authorProfile_ && authorProfile_.name) || '', icon: d.icon || (authorProfile_ && authorProfile_.icon) || '' };
+                    if (reportTab_ === 'all') renderReportModal_();
+                }
+            } catch (e) {
+                console.log('プロフィールの読み込みに失敗:', e);
+            }
+            authorProfileLoading_ = false;
+        }
+
+        function reportBackToList_() {
+            reportProfileUid_ = null;
+            reportViewId_ = null;
+            renderReportModal_();
         }
 
         async function loadReportList_() {
@@ -15375,6 +15566,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const data = {
                 ownerUid: currentUser.uid,
                 authorName: d.authorName || '',
+                authorIcon: (myProfile_ && myProfile_.icon) || currentUser.photoURL || '',
                 period: { type: 'month', ym: d.ym },
                 title: d.title || (dayjs(d.ym + '-01').format('YYYY年M月') + 'の参戦レポート'),
                 bodyText: d.bodyText || '',
@@ -15949,32 +16141,63 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // みんなのレポート（公開分）の一覧カード＋詳細。本文は取得済みのドキュメントから描く。
         // 写真（サブコレクション）は一覧では出さず・読まず、詳細を開いたときだけ
         // loadPublicReportPhotos_ が参照のある分を読む（段階3）。
+        // 公開レポートのカード（みんなのレポート一覧とプロフィール画面で共用）。
+        // 著者のアイコン・名前はプロフィール画面への導線にする。
+        function renderPublicCardHtml_(r) {
+            const ym = (r.period && r.period.ym) || '';
+            const mm = ym ? dayjs(ym + '-01') : null;
+            const st = r.stats || {};
+            const meta = [];
+            if (mm) meta.push(mm.format('YYYY年M月'));
+            meta.push(`参戦${st.liveCount || 0}本`);
+            meta.push(`${st.groupCount || 0}組`);
+            if (r.showCheki !== false && st.totalCheki > 0) meta.push(`チェキ${st.totalCheki}枚`);
+            return `
+            <div class="w-full bg-slate-50 rounded-2xl px-3 py-2.5">
+                <div class="flex items-center space-x-2">
+                    <button onclick="openAuthorProfile_('${r.ownerUid}')" class="flex-shrink-0">${profileIconHtml_(r.authorIcon || '', r.authorName || '', 24)}</button>
+                    <button onclick="openAuthorProfile_('${r.ownerUid}')" class="text-[11px] font-bold text-slate-600 truncate">${escapeHtml(r.authorName || '名前なし')}</button>
+                    <span class="text-[10px] text-slate-400 truncate">${meta.join(' ・ ')}</span>
+                </div>
+                <button onclick="openPublicReport_('${r.id}')" class="w-full text-left mt-1">
+                    <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(r.title || '（無題）')}</p>
+                </button>
+            </div>`;
+        }
+
         function renderPublicReportsHtml_() {
             if (reportViewId_) {
                 const item = publicReports_.find(r => r.id === reportViewId_);
                 if (item) return renderPublicDetailHtml_(item);
                 reportViewId_ = null;
             }
+            if (reportProfileUid_) return renderAuthorProfileHtml_();
             if (!publicLoaded_) return '<p class="text-[11px] text-slate-400 px-1 py-4 text-center">読み込み中…</p>';
             if (!publicReports_.length) return '<p class="text-[11px] text-slate-400 px-1 py-4 text-center">まだ公開されたレポートはありません</p>';
-            const cards = publicReports_.slice(0, publicShowCount_).map(r => {
-                const ym = (r.period && r.period.ym) || '';
-                const mm = ym ? dayjs(ym + '-01') : null;
-                const st = r.stats || {};
-                const meta = [];
-                if (mm) meta.push(mm.format('YYYY年M月'));
-                meta.push(`参戦${st.liveCount || 0}本`);
-                meta.push(`${st.groupCount || 0}組`);
-                if (r.showCheki !== false && st.totalCheki > 0) meta.push(`チェキ${st.totalCheki}枚`);
-                return `
-                <button onclick="openPublicReport_('${r.id}')" class="w-full text-left bg-slate-50 rounded-2xl px-3 py-2.5">
-                    <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(r.title || '（無題）')}</p>
-                    <p class="text-[10px] text-slate-400 truncate">${r.authorName ? escapeHtml(r.authorName) + ' ・ ' : ''}${meta.join(' ・ ')}</p>
-                </button>`;
-            }).join('');
+            const cards = publicReports_.slice(0, publicShowCount_).map(r => renderPublicCardHtml_(r)).join('');
             return `
                 <div class="space-y-1.5">${cards}</div>
                 ${publicReports_.length > publicShowCount_ ? `<button onclick="publicShowMore_()" class="w-full mt-2 py-2 text-[11px] font-bold text-slate-400 hover:text-slate-600">もっと見る（あと${publicReports_.length - publicShowCount_}件）</button>` : ''}
+            `;
+        }
+
+        // 他人のプロフィール画面（その人の公開レポート一覧）。
+        // 一覧は取得済みの公開レポートから端末側で絞る（追加の読み取りは profiles 本体だけ）。
+        function renderAuthorProfileHtml_() {
+            const uid = reportProfileUid_;
+            const prof = (authorProfile_ && authorProfile_.uid === uid) ? authorProfile_ : { name: '', icon: '' };
+            const mine = publicReports_.filter(r => r.ownerUid === uid);
+            const cards = mine.map(r => renderPublicCardHtml_(r)).join('');
+            return `
+                <button onclick="reportBackToList_()" class="text-[11px] font-bold text-slate-400 hover:text-slate-600 mb-2"><i class="fa-solid fa-chevron-left mr-1"></i>一覧に戻る</button>
+                <div class="flex items-center space-x-3 bg-slate-50 rounded-2xl px-3 py-3">
+                    ${profileIconHtml_(prof.icon || '', prof.name || '', 48)}
+                    <div class="min-w-0">
+                        <p class="text-sm font-black text-slate-800 truncate">${escapeHtml(prof.name || '読み込み中…')}</p>
+                        <p class="text-[10px] text-slate-400">公開レポート ${mine.length}件</p>
+                    </div>
+                </div>
+                <div class="space-y-1.5 mt-3">${cards || '<p class="text-[11px] text-slate-400 px-1 py-3 text-center">公開レポートが読み込めていません</p>'}</div>
             `;
         }
 
@@ -15993,7 +16216,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return `
                 <button onclick="reportBackToPublic_()" class="text-[11px] font-bold text-slate-400 hover:text-slate-600 mb-2"><i class="fa-solid fa-chevron-left mr-1"></i>一覧に戻る</button>
                 <p class="text-sm font-black text-slate-800 leading-snug">${escapeHtml(item.title || '（無題）')}</p>
-                <p class="text-[10px] text-slate-400 mt-0.5">${item.authorName ? escapeHtml(item.authorName) + ' ・ ' : ''}${mm ? mm.format('YYYY年M月') : ''}</p>
+                <div class="flex items-center space-x-2 mt-1">
+                    <button onclick="openAuthorProfile_('${item.ownerUid}')" class="flex-shrink-0">${profileIconHtml_(item.authorIcon || '', item.authorName || '', 22)}</button>
+                    <button onclick="openAuthorProfile_('${item.ownerUid}')" class="text-[11px] font-bold text-slate-600 truncate">${escapeHtml(item.authorName || '名前なし')}</button>
+                    <span class="text-[10px] text-slate-400">${mm ? mm.format('YYYY年M月') : ''}</span>
+                </div>
                 <p class="text-[11px] font-bold text-slate-500 mt-2">${nums.join(' ・ ')}</p>
                 <div class="text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap bg-white border border-slate-100 rounded-2xl px-3 py-2.5 mt-2">${escapeHtml(item.bodyText || '')}</div>
                 ${hlRows ? `<p class="fld-label mt-3">行ったライブ</p><div class="space-y-1.5">${hlRows}</div>` : ''}
@@ -16162,7 +16389,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const m = dayjs(reportYm_ + '-01');
             const isCurrentMonth = reportYm_ >= dayjs().format('YYYY-MM');
             const d = reportDraft_;
-            let html = tabsHtml + `
+            let html = tabsHtml + renderMyProfileHtml_() + `
                 <div class="flex items-center justify-between mb-3">
                     <button onclick="reportShiftMonth_(-1)" class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 flex items-center justify-center"><i class="fa-solid fa-chevron-left text-xs"></i></button>
                     <p class="text-sm font-black text-slate-800">${m.format('YYYY年M月')}</p>
