@@ -1729,6 +1729,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 /* --- ドロワー再設計: チップ一覧が潰れないように（2026-11-23） --- */
 .drawer-panel { overflow-y: auto; }
 #group-management-list { flex: 0 0 auto; }
+
+/* --- 参戦レポート写真ビューア: 全画面・ピンチズーム・保存（2026-12-08） --- */
+.photoviewer { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.94); overscroll-behavior: none; }
+.photoviewer-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; }
+.photoviewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; will-change: transform; }
+.photoviewer-stage img.pv-anim { transition: transform .25s ease; }
+.photoviewer-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 14px; background: linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,0)); pointer-events: none; }
+.photoviewer-count { color: #fff; font-size: 13px; font-weight: 700; padding-left: 8px; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.photoviewer-actions { display: flex; gap: 8px; pointer-events: auto; }
+.photoviewer-btn { width: 40px; height: 40px; min-width: 40px; border: none; border-radius: 9999px; background: rgba(255,255,255,.16); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; padding: 0; }
+.photoviewer-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 40px; height: 56px; border: none; border-radius: 12px; background: rgba(255,255,255,.13); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; padding: 0; }
+.photoviewer-prev { left: 8px; }
+.photoviewer-next { right: 8px; }
+.photoviewer-nav.pv-hidden { display: none; }
 </style>
     <!-- Google Analytics (GA4) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-8M7KLCRHDB"></script>
@@ -1984,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1458</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1503</div>
             </div>
         </div>
     </div>
@@ -2387,6 +2401,22 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             </div>
             <div id="report-body"></div>
         </div>
+    </div>
+
+    <!-- 参戦レポート写真ビューア（全画面表示・ピンチズーム・保存。写真タップで開く） -->
+    <div id="photo-viewer" class="photoviewer hidden">
+        <div class="photoviewer-stage" id="photo-viewer-stage">
+            <img id="photo-viewer-img" src="" alt="">
+        </div>
+        <div class="photoviewer-bar">
+            <span class="photoviewer-count" id="photo-viewer-count"></span>
+            <div class="photoviewer-actions">
+                <button class="photoviewer-btn" onclick="savePhotoViewerImage_()" aria-label="写真を保存"><i class="fa-solid fa-download"></i></button>
+                <button class="photoviewer-btn" onclick="closePhotoViewer_()" aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+        <button id="photo-viewer-prev" class="photoviewer-nav photoviewer-prev pv-hidden" onclick="stepPhotoViewer_(-1)" aria-label="前の写真"><i class="fa-solid fa-chevron-left"></i></button>
+        <button id="photo-viewer-next" class="photoviewer-nav photoviewer-next pv-hidden" onclick="stepPhotoViewer_(1)" aria-label="次の写真"><i class="fa-solid fa-chevron-right"></i></button>
     </div>
 
     <!-- 遠征プラン（端末内だけで作る計画シート。公開機能なし） -->
@@ -15501,9 +15531,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
             if (reportPhotosLoading_) return '<p class="text-[11px] text-slate-400">写真を読み込み中…</p>';
             const totalKb = Math.round(reportPhotoItems_.reduce((a, p) => a + (p.bytes || 0), 0) / 1024);
-            const thumbs = reportPhotoItems_.map(p => `
+            const thumbs = reportPhotoItems_.map((p, i) => `
                 <div class="relative">
-                    <img src="${p.data}" class="w-full h-24 object-cover rounded-xl border border-slate-100" alt="">
+                    <img src="${p.data}" onclick="openOwnReportPhoto_(${i})" class="w-full h-24 object-cover rounded-xl border border-slate-100 cursor-pointer" alt="">
                     <button onclick="reportDeletePhoto_('${p.photoId}')" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/50 text-white flex items-center justify-center"><span class="fa-solid fa-xmark text-[10px]"></span></button>
                 </div>`).join('');
             return `
@@ -15629,11 +15659,238 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const byId = {};
                 snap.docs.forEach(x => { byId[x.id] = x.data() || {}; });
                 const imgs = refs.map(r => byId[r.photoId]).filter(p => p && p.data);
-                box.innerHTML = imgs.length ? `<div class="grid grid-cols-2 gap-1.5 mt-2">${imgs.map(p => `<img src="${p.data}" class="w-full rounded-xl border border-slate-100" alt="">`).join('')}</div>` : '';
+                publicPhotoItems_ = imgs;
+                box.innerHTML = imgs.length ? `<div class="grid grid-cols-2 gap-1.5 mt-2">${imgs.map((p, i) => `<img src="${p.data}" onclick="openPublicReportPhoto_(${i})" class="w-full rounded-xl border border-slate-100 cursor-pointer" alt="">`).join('')}</div>` : '';
             } catch (e) {
                 console.log('公開レポートの写真の読み込みに失敗:', e);
                 box.innerHTML = '';
             }
+        }
+
+        // ==== 参戦レポート写真ビューア（全画面・ピンチズーム・保存、2026-12-08） ====
+        // 編集画面のサムネイルと公開詳細の写真の両方から使う共通ビューア。
+        // 写真は保存済みの圧縮JPEG（data URL）をそのまま表示する（元の画質は無い）。
+        let publicPhotoItems_ = [];   // 公開詳細で読み込んだ写真実体 [{data, w, h}]
+        let photoViewer_ = null;      // 表示中の状態 { items, idx, scale, tx, ty }
+        let photoViewerGesturesInit_ = false;
+
+        function openOwnReportPhoto_(i) { openPhotoViewer_(reportPhotoItems_, i); }
+        function openPublicReportPhoto_(i) { openPhotoViewer_(publicPhotoItems_, i); }
+
+        function openPhotoViewer_(items, idx) {
+            const list = (items || []).filter(p => p && p.data);
+            if (!list.length) return;
+            const v = document.getElementById('photo-viewer');
+            if (!v) return;
+            photoViewer_ = { items: list, idx: Math.min(Math.max(idx || 0, 0), list.length - 1), scale: 1, tx: 0, ty: 0 };
+            v.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';   // 背後のスクロールを止める
+            initPhotoViewerGestures_();
+            updatePhotoViewer_();
+        }
+
+        function closePhotoViewer_() {
+            const v = document.getElementById('photo-viewer');
+            if (v) v.classList.add('hidden');
+            document.body.style.overflow = '';
+            photoViewer_ = null;
+        }
+
+        // 表示中の写真・カウンタ・前後ボタンを状態に合わせ、倍率は1倍に戻す
+        function updatePhotoViewer_() {
+            const s = photoViewer_;
+            if (!s) return;
+            const img = document.getElementById('photo-viewer-img');
+            if (img) img.src = s.items[s.idx].data;
+            const count = document.getElementById('photo-viewer-count');
+            if (count) count.textContent = (s.idx + 1) + ' / ' + s.items.length;
+            const prev = document.getElementById('photo-viewer-prev');
+            const next = document.getElementById('photo-viewer-next');
+            if (prev) prev.classList.toggle('pv-hidden', s.idx <= 0);
+            if (next) next.classList.toggle('pv-hidden', s.idx >= s.items.length - 1);
+            s.scale = 1; s.tx = 0; s.ty = 0;
+            applyPhotoViewerTransform_(true);
+        }
+
+        function stepPhotoViewer_(dir) {
+            const s = photoViewer_;
+            if (!s) return;
+            const n = s.idx + (dir || 0);
+            if (n < 0 || n >= s.items.length) return;
+            s.idx = n;
+            updatePhotoViewer_();
+        }
+
+        function applyPhotoViewerTransform_(animate) {
+            const s = photoViewer_;
+            const img = document.getElementById('photo-viewer-img');
+            if (!s || !img) return;
+            img.classList.toggle('pv-anim', !!animate);
+            img.style.transform = 'translate(' + s.tx + 'px,' + s.ty + 'px) scale(' + s.scale + ')';
+        }
+
+        // 拡大時に画像がステージの外へ大きくはみ出し続けないよう、移動量を抑える
+        function clampPhotoViewerPan_() {
+            const s = photoViewer_;
+            const img = document.getElementById('photo-viewer-img');
+            const stage = document.getElementById('photo-viewer-stage');
+            if (!s || !img || !stage) return;
+            const mx = Math.max(0, (img.clientWidth * s.scale - stage.clientWidth) / 2) + 48;
+            const my = Math.max(0, (img.clientHeight * s.scale - stage.clientHeight) / 2) + 48;
+            s.tx = Math.min(mx, Math.max(-mx, s.tx));
+            s.ty = Math.min(my, Math.max(-my, s.ty));
+        }
+
+        // 画面上の点（px, py）が指す中身の位置を保ったまま倍率を変える
+        function zoomPhotoViewerTo_(newScale, px, py, animate) {
+            const s = photoViewer_;
+            const img = document.getElementById('photo-viewer-img');
+            const stage = document.getElementById('photo-viewer-stage');
+            if (!s || !img || !stage) return;
+            const r = stage.getBoundingClientRect();
+            const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            const ns = Math.min(4, Math.max(1, newScale));
+            const k = ns / s.scale;
+            s.tx = (px - cx) - ((px - cx) - s.tx) * k;
+            s.ty = (py - cy) - ((py - cy) - s.ty) * k;
+            s.scale = ns;
+            if (s.scale <= 1.01) { s.scale = 1; s.tx = 0; s.ty = 0; }
+            clampPhotoViewerPan_();
+            applyPhotoViewerTransform_(animate);
+        }
+
+        // 表示中の写真を端末に保存する（data URL → Blob → a[download]。
+        // Android Chrome / PWA でもダウンロードとして保存される方式）
+        function savePhotoViewerImage_() {
+            const s = photoViewer_;
+            if (!s) return;
+            const item = s.items[s.idx];
+            if (!item || !item.data) return;
+            try {
+                const bin = atob(item.data.slice(item.data.indexOf(',') + 1));
+                const arr = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+                const blob = new Blob([arr], { type: 'image/jpeg' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'oshi-cal-report-photo-' + (s.idx + 1) + '.jpg';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+            } catch (e) {
+                console.log('写真の保存に失敗:', e);
+                alert('写真を保存できませんでした');
+            }
+        }
+
+        // ピンチ／ドラッグ／ダブルタップ／ホイールの操作をステージに付ける（初回だけ）
+        function initPhotoViewerGestures_() {
+            if (photoViewerGesturesInit_) return;
+            const stage = document.getElementById('photo-viewer-stage');
+            const img = document.getElementById('photo-viewer-img');
+            if (!stage || !img) return;
+            photoViewerGesturesInit_ = true;
+            const pointers = new Map();
+            let pinchDist = 0;
+            let wasPinch = false;
+            let downX = 0, downY = 0, downTime = 0, downOnImg = false;
+            let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
+
+            stage.addEventListener('pointerdown', e => {
+                if (!photoViewer_) return;
+                e.preventDefault();
+                try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+                pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (pointers.size === 1) {
+                    downX = e.clientX; downY = e.clientY;
+                    downTime = Date.now();
+                    downOnImg = (e.target === img);
+                    wasPinch = false;
+                    img.classList.remove('pv-anim');
+                } else if (pointers.size === 2) {
+                    wasPinch = true;
+                    const pts = [...pointers.values()];
+                    pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                }
+            });
+
+            stage.addEventListener('pointermove', e => {
+                const s = photoViewer_;
+                if (!s || !pointers.has(e.pointerId)) return;
+                const prev = pointers.get(e.pointerId);
+                const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+                pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (pointers.size === 2) {
+                    const pts = [...pointers.values()];
+                    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                    const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+                    if (pinchDist > 0) zoomPhotoViewerTo_(s.scale * dist / pinchDist, mx, my, false);
+                    pinchDist = dist;
+                } else if (pointers.size === 1) {
+                    if (s.scale > 1) {
+                        s.tx += dx; s.ty += dy;
+                        clampPhotoViewerPan_();
+                        applyPhotoViewerTransform_(false);
+                    } else {
+                        // 1倍の横ドラッグは、前後移動の予告として少しだけついてくる
+                        s.tx = (e.clientX - downX) * 0.3;
+                        applyPhotoViewerTransform_(false);
+                    }
+                }
+            });
+
+            const endPointer = e => {
+                const s = photoViewer_;
+                const wasSingle = pointers.size === 1 && pointers.has(e.pointerId);
+                pointers.delete(e.pointerId);
+                if (pointers.size < 2) pinchDist = 0;
+                if (!s) return;
+                if (pointers.size === 1) {
+                    // ピンチから1本指に戻ったら、その指を新しい起点にする（飛び跳ね防止）
+                    const p = [...pointers.values()][0];
+                    downX = p.x; downY = p.y; downTime = Date.now();
+                    return;
+                }
+                if (pointers.size > 0 || !wasSingle || wasPinch) { wasPinch = false; return; }
+                const totalDx = e.clientX - downX, totalDy = e.clientY - downY;
+                const moved = Math.hypot(totalDx, totalDy);
+                const dt = Date.now() - downTime;
+                if (moved < 12 && dt < 400) {
+                    // タップ：画像のダブルタップで拡大／縮小、背景のシングルタップで閉じる
+                    const now = Date.now();
+                    if (downOnImg && now - lastTapTime < 320 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 40) {
+                        lastTapTime = 0;
+                        if (s.scale > 1) { s.scale = 1; s.tx = 0; s.ty = 0; applyPhotoViewerTransform_(true); }
+                        else zoomPhotoViewerTo_(2.5, e.clientX, e.clientY, true);
+                        return;
+                    }
+                    lastTapTime = now; lastTapX = e.clientX; lastTapY = e.clientY;
+                    if (s.scale <= 1) { s.tx = 0; applyPhotoViewerTransform_(true); }
+                    if (!downOnImg && s.scale <= 1) closePhotoViewer_();
+                    return;
+                }
+                if (s.scale > 1) return;
+                // 横スワイプで前後の写真へ
+                s.tx = 0;
+                applyPhotoViewerTransform_(true);
+                if (Math.abs(totalDx) >= 56 && Math.abs(totalDx) > Math.abs(totalDy) * 1.4) {
+                    stepPhotoViewer_(totalDx < 0 ? 1 : -1);
+                }
+            };
+            stage.addEventListener('pointerup', endPointer);
+            stage.addEventListener('pointercancel', endPointer);
+
+            stage.addEventListener('wheel', e => {
+                if (!photoViewer_) return;
+                e.preventDefault();
+                zoomPhotoViewerTo_(photoViewer_.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY, false);
+            }, { passive: false });
+
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && photoViewer_) closePhotoViewer_();
+            });
         }
 
         // レポートの共有URL（アプリへのディープリンク ?report=<id>。?event= / ?group= と同じ流儀）
