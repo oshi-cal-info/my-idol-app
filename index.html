@@ -1470,17 +1470,21 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
 .ovl.flipping { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 /* --- 特集カードの横スワイプ行（2026-12-08、岩崎選択の案A）: カウントダウン以外の特集カードを
    横スクロールの1段にまとめ、予定リストまでの縦スクロールを短くする。
-   横方向のスクロールはこの行だけが受け持ち、縦のページスクロールは妨げない --- */
+   横方向のスクロールはこの行だけが受け持ち、縦のページスクロールは妨げない。
+   同日の岩崎指摘で修正: スライドは幅100%（次カードのチラ見せなし・大画面でも同じ）、
+   カードは一番背の高いカードに合わせて伸ばさず自分の高さのままにし、行の高さは
+   initSpecialSwipe_ が表示中カードの高さに合わせて切り替える（transition で滑らかに） --- */
 .special-swipe-row {
   display: flex; gap: .75rem; overflow-x: auto; overflow-y: hidden;
   scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
   scrollbar-width: none; padding: 3px 1px; margin: -3px -1px;
+  align-items: flex-start; box-sizing: border-box; transition: height .3s ease;
 }
 .special-swipe-row::-webkit-scrollbar { display: none; }
 .special-swipe-row > .swipe-slide {
-  flex: 0 0 88%; min-width: 0; scroll-snap-align: start; display: flex;
+  flex: 0 0 100%; min-width: 0; scroll-snap-align: start;
 }
-.special-swipe-row > .swipe-slide > * { flex: 1 1 auto; width: 100%; min-width: 0; }
+.special-swipe-row > .swipe-slide > * { width: 100%; min-width: 0; }
 /* 行の中では今日の現場バナーを追従（sticky）させず、行の高さに収める */
 .special-swipe-row .today-live-banner { position: relative; top: auto !important; }
 .swipe-dots { display: flex; justify-content: center; gap: 5px; padding-top: 7px; }
@@ -1499,8 +1503,7 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
   #view-list > .swipe-wrap > .event-card, #going-list > .swipe-wrap > .event-card { flex: 1 1 auto; }
   #view-list > *, #going-list > * { margin-top: 0 !important; min-width: 0; }
   #view-list > [data-date], #view-list > .xl-span, #going-list > .xl-span, #list-sentinel { grid-column: 1 / -1; }
-  /* 特集スワイプ行は全幅の1段。大画面ではスライドを約半幅にして2枚＋次の少しが見える形にする */
-  .special-swipe-row > .swipe-slide { flex-basis: 48.5%; }
+  /* 特集スワイプ行は全幅の1段。スライド幅は大画面でも100%×1枚（基本定義のまま） */
   #view-list > * { order: 10; }
   #view-list > .cd-card { order: 1; }
   #view-list > .xl-roulette { order: 2; }
@@ -1980,7 +1983,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-0750</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-0900</div>
             </div>
         </div>
     </div>
@@ -16606,7 +16609,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return `<div class="special-swipe xl-span"><div class="special-swipe-row">${slides}</div><div class="swipe-dots">${dots}</div></div>`;
         }
 
-        // スワイプ行のドット追従と、ドットタップでの移動を付ける（renderListView の描画後に呼ぶ）
+        // スワイプ行のドット追従・ドットタップでの移動と、行の高さの表示中カードへの追従を付ける
+        // （renderListView の描画後に呼ぶ）。高さの切り替えは CSS の transition で滑らかに行う
         function initSpecialSwipe_(container) {
             const row = container.querySelector('.special-swipe-row');
             if (!row) return;
@@ -16614,10 +16618,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const dots = container.querySelectorAll('.swipe-dots .swipe-dot');
             if (!slides.length || !dots.length) return;
             const step = () => slides[0].offsetWidth + 12;
+            let curIdx = 0;
+            // 行の高さを表示中スライドの高さ（＋行の上下パディング）に合わせる
+            const fitHeight = () => {
+                const s = slides[curIdx];
+                if (!s) return;
+                const cs = window.getComputedStyle(row);
+                const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+                row.style.height = (s.offsetHeight + pad) + 'px';
+            };
             const update = () => {
                 let idx = step() > 0 ? Math.round(row.scrollLeft / step()) : 0;
                 idx = Math.max(0, Math.min(slides.length - 1, idx));
                 dots.forEach((d, i) => d.classList.toggle('on', i === idx));
+                if (idx !== curIdx) { curIdx = idx; fitHeight(); }
             };
             let ticking = false;
             row.addEventListener('scroll', () => {
@@ -16628,6 +16642,21 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             dots.forEach((d, i) => d.addEventListener('click', () => {
                 row.scrollTo({ left: i * step(), behavior: 'smooth' });
             }));
+            fitHeight();
+            // スライドの中身の高さ変化（ルーレットの結果表示など）でも表示中カードぶんを合わせ直す。
+            // 再描画で DOM から外れた行のオブザーバ・リスナは自分で止める
+            if (typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(() => {
+                    if (!row.isConnected) { ro.disconnect(); return; }
+                    fitHeight();
+                });
+                for (const s of slides) ro.observe(s);
+            }
+            const onResize = () => {
+                if (!row.isConnected) { window.removeEventListener('resize', onResize); return; }
+                fitHeight();
+            };
+            window.addEventListener('resize', onResize);
             update();
         }
 
