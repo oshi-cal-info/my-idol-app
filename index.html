@@ -1998,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-2102</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-2124</div>
             </div>
         </div>
     </div>
@@ -16923,6 +16923,56 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return !!vp && vp !== hp;
         }
 
+        // 束ねた公演（同じ favGroupKey の行の集まり）用の会場解決。
+        // 代表行（list[0]）の会場が空・未登録でも、他の行に辞書で引ける会場があれば
+        // その座標で判定する（2026-12-08 岩崎の指摘：Appare!CHRISTMAS2026 のように
+        // 会場欄が空の行が多い公演で、判定できる会場が束ねの中にあるのに使われていなかった）。
+        // 引ける会場が複数ある場合は、リストの並び順で最初のものを使う。
+        // どの行の会場も引けない場合だけ null（判定できない）のまま。
+        function tripListCoords_(list) {
+            if (!list || !list.length) return null;
+            for (const e of list) {
+                const loc = effectiveLocation(e);
+                if (!loc) continue;
+                const c = tripVenueCoords_(loc);
+                if (c) return { coords: c, loc };
+            }
+            return null;
+        }
+
+        // 束ねた公演の会場までの直線距離（km）。判定できなければ null。
+        function tripListKm_(list) {
+            const home = tripHome_();
+            if (!home || !list || !list.length) return null;
+            const hit = tripListCoords_(list);
+            if (!hit) return null;
+            return tripDistanceKm_(home, hit.coords);
+        }
+
+        // 束ねた公演の会場の都道府県。距離判定で使った会場（tripListCoords_ の最初の一致）で引く。
+        function tripListVenuePref_(list) {
+            const hit = tripListCoords_(list);
+            if (!hit) return '';
+            const area = venueAreaOf(hit.loc);
+            if (area && TRIP_AREA_PREF_[area]) return TRIP_AREA_PREF_[area];
+            let best = '', bd = Infinity;
+            for (const p of TRIP_PREF_CAPITALS_) {
+                const d = tripDistanceKm_(hit.coords, { lat: p[1], lon: p[2] });
+                if (d < bd) { bd = d; best = p[0]; }
+            }
+            return best;
+        }
+
+        // 束ねた公演版の遠征判定（tripIsFar_ の list 版）
+        function tripIsFarList_(list, km) {
+            if (km === null || km === undefined) return false;
+            if (km >= TRIP_FAR_KM_) return true;
+            const hp = tripHomePref_();
+            if (!hp) return false;
+            const vp = tripListVenuePref_(list);
+            return !!vp && vp !== hp;
+        }
+
         // 今後の行く予定を、遠征／近場／判定不可に分けて返す
         function tripUpcoming_() {
             const todayStr = dayjs().format('YYYY-MM-DD');
@@ -16931,9 +16981,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             getFavoriteLives().forEach(list => {
                 const rep = list[0];
                 if (!rep || rep.date < todayStr) return;
-                const km = tripEventKm_(rep);
+                const km = tripListKm_(list);
                 if (km === null) unknown++;
-                else if (tripIsFar_(rep, km)) far.push({ list, rep, km });
+                else if (tripIsFarList_(list, km)) far.push({ list, rep, km });
                 else near.push({ list, rep, km });
             });
             return { far, near, unknown };
@@ -17062,8 +17112,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const rep = list && list[0];
             if (!rep) return '';
             if (rep.date < dayjs().format('YYYY-MM-DD')) return '';
-            const km = tripEventKm_(rep);
-            if (km === null || !tripIsFar_(rep, km)) return '';
+            const km = tripListKm_(list);
+            if (km === null || !tripIsFarList_(list, km)) return '';
             return `<button onclick="event.stopPropagation(); openTripPlan('${rep.id}')" class="w-full mb-4 flex items-center justify-center space-x-1.5 bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-[11px] font-bold px-3 py-2.5 rounded-2xl shadow-sm shadow-indigo-500/30 hover:opacity-95 transition"><i class="fa-solid fa-route"></i><span>遠征プラン（最寄りから約${Math.round(km)}km）</span></button>`;
         }
 
@@ -17081,8 +17131,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!body) return;
             const rep = list[0];
             const home = tripHome_();
-            const loc = effectiveLocation(rep) || '';
-            const km = tripEventKm_(rep);
+            const locHit_ = tripListCoords_(list);
+            const loc = effectiveLocation(rep) || (locHit_ ? locHit_.loc : '');
+            const km = tripListKm_(list);
             const d = dayjs(rep.date);
             const dateText = d.isValid() ? d.format('M月D日') + `（${REPORT_WD_[d.day()]}）` : rep.date;
             const times = [...new Set(list.map(e => e.time))].sort();
