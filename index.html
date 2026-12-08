@@ -1998,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1633</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-1639</div>
             </div>
         </div>
     </div>
@@ -14945,6 +14945,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let authorProfileLoading_ = false;
         const PROFILE_ICON_EDGE_ = 192;            // アイコン圧縮後の長辺の上限 px
         const PROFILE_ICON_MAX_BYTES_ = 40 * 1024; // アイコン1枚の容量の目安
+        // SNS化 段階D：フォロー
+        let myFollowing_ = null;         // 自分がフォローしている uid の Set（未読込は null）
+        let followCounts_ = {};          // uid -> { following, followers }（プロフィール画面の表示用）
+        let followBusy_ = false;
         // SNS化 段階C：ハッシュタグと検索
         let reportTag_ = null;           // タグ一覧を開いているときのタグ
         let reportSearchQuery_ = '';     // みんなのレポートの検索語
@@ -15153,6 +15157,73 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return html + '</div>';
         }
 
+        // 自分がフォローしている相手の集合を読む（1回だけ）
+        async function loadMyFollowing_() {
+            if (!db || !reportLoggedIn_() || myFollowing_ !== null) return;
+            myFollowing_ = new Set();
+            try {
+                const snap = await db.collection('follows').doc(currentUser.uid).collection('following').get();
+                snap.docs.forEach(x => myFollowing_.add(x.id));
+            } catch (e) {
+                console.log('フォロー一覧の読み込みに失敗:', e);
+            }
+        }
+
+        function followCountsText_(uid) {
+            const c = followCounts_[uid];
+            return `フォロー ${(c && c.following) || 0} ・ フォロワー ${(c && c.followers) || 0}`;
+        }
+
+        // フォロー数・フォロワー数はカウンタを持たず、サブコレクションの件数で数える
+        async function loadFollowCounts_(uid) {
+            if (!db || followCounts_[uid]) return;
+            try {
+                const [ing, ers] = await Promise.all([
+                    db.collection('follows').doc(uid).collection('following').limit(1000).get(),
+                    db.collection('follows').doc(uid).collection('followers').limit(1000).get()
+                ]);
+                followCounts_[uid] = {
+                    following: typeof ing.size === 'number' ? ing.size : ing.docs.length,
+                    followers: typeof ers.size === 'number' ? ers.size : ers.docs.length
+                };
+                if (reportProfileUid_ === uid && reportTab_ === 'all') {
+                    const el = document.getElementById('profile-follow-counts');
+                    if (el) el.textContent = followCountsText_(uid);
+                }
+            } catch (e) {
+                console.log('フォロー数の読み込みに失敗:', e);
+            }
+        }
+
+        // フォローの切り替え。自分の following と相手の followers を対で書く。
+        // 画面は先に反映し、保存に失敗したら元に戻す。ルール未公開のときはその旨を出す。
+        async function toggleFollow_(uid) {
+            if (!uid || followBusy_) return;
+            if (!reportLoggedIn_()) { setReportStatus_('フォローにはGoogleログインが必要です'); return; }
+            if (uid === currentUser.uid) return;
+            if (myFollowing_ === null) await loadMyFollowing_();
+            followBusy_ = true;
+            const following = myFollowing_.has(uid);
+            if (following) myFollowing_.delete(uid); else myFollowing_.add(uid);
+            if (followCounts_[uid]) followCounts_[uid].followers = Math.max(0, followCounts_[uid].followers + (following ? -1 : 1));
+            renderReportModal_();
+            try {
+                const mineRef = db.collection('follows').doc(currentUser.uid).collection('following').doc(uid);
+                const mirrorRef = db.collection('follows').doc(uid).collection('followers').doc(currentUser.uid);
+                if (following) { await mineRef.delete(); await mirrorRef.delete(); }
+                else { await mineRef.set({ createdAt: reportTs_() }); await mirrorRef.set({ createdAt: reportTs_() }); }
+            } catch (e) {
+                console.log('フォローの保存に失敗:', e);
+                if (following) myFollowing_.add(uid); else myFollowing_.delete(uid);
+                if (followCounts_[uid]) followCounts_[uid].followers = Math.max(0, followCounts_[uid].followers + (following ? 1 : -1));
+                renderReportModal_();
+                setReportStatus_(e && e.code === 'permission-denied'
+                    ? 'フォローを保存できませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。'
+                    : 'フォローを保存できませんでした');
+            }
+            followBusy_ = false;
+        }
+
         // 他人のプロフィール画面を開く。まず手元の控え（その人のレポートの表示名・アイコン）で
         // 即表示し、profiles 本体を読み直して差し替える。
         function openAuthorProfile_(uid) {
@@ -15163,6 +15234,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             authorProfile_ = { uid, name: (sample && sample.authorName) || '', icon: (sample && sample.authorIcon) || '' };
             renderReportModal_();
             loadAuthorProfile_(uid);
+            loadFollowCounts_(uid);
+            if (myFollowing_ === null) loadMyFollowing_().then(() => { if (reportProfileUid_ === uid && reportTab_ === 'all') renderReportModal_(); });
             if (!publicLoaded_ && !publicLoading_) loadPublicReports_();
         }
 
@@ -15238,6 +15311,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (reportTab_ === 'all') {
                 renderReportModal_();
                 if (failed) setReportStatus_('公開レポートを読み込めませんでした。通信状態を確認してください。');
+                // フォロー中バッジのため、自分のフォロー集合も読みに行く（SNS化 段階D）
+                if (!failed && myFollowing_ === null && reportLoggedIn_()) loadMyFollowing_().then(() => { if (reportTab_ === 'all') renderReportModal_(); });
             }
         }
 
@@ -16169,6 +16244,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <div class="flex items-center space-x-2">
                     <button onclick="openAuthorProfile_('${r.ownerUid}')" class="flex-shrink-0">${profileIconHtml_(r.authorIcon || '', r.authorName || '', 24)}</button>
                     <button onclick="openAuthorProfile_('${r.ownerUid}')" class="text-[11px] font-bold text-slate-600 truncate">${escapeHtml(r.authorName || '名前なし')}</button>
+                    ${(myFollowing_ && currentUser && r.ownerUid !== currentUser.uid && myFollowing_.has(r.ownerUid)) ? '<span class="text-[9px] font-bold text-pink-500 bg-pink-50 rounded-full px-1.5 py-0.5 flex-shrink-0">フォロー中</span>' : ''}
                     <span class="text-[10px] text-slate-400 truncate">${meta.join(' ・ ')}</span>
                 </div>
                 <button onclick="openPublicReport_('${r.id}')" class="w-full text-left mt-1">
@@ -16268,14 +16344,18 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const prof = (authorProfile_ && authorProfile_.uid === uid) ? authorProfile_ : { name: '', icon: '' };
             const mine = publicReports_.filter(r => r.ownerUid === uid);
             const cards = mine.map(r => renderPublicCardHtml_(r)).join('');
+            const isMe = !!(currentUser && uid === currentUser.uid);
+            const followingNow = !!(myFollowing_ && myFollowing_.has(uid));
             return `
                 <button onclick="reportBackToList_()" class="text-[11px] font-bold text-slate-400 hover:text-slate-600 mb-2"><i class="fa-solid fa-chevron-left mr-1"></i>一覧に戻る</button>
                 <div class="flex items-center space-x-3 bg-slate-50 rounded-2xl px-3 py-3">
                     ${profileIconHtml_(prof.icon || '', prof.name || '', 48)}
-                    <div class="min-w-0">
+                    <div class="flex-1 min-w-0">
                         <p class="text-sm font-black text-slate-800 truncate">${escapeHtml(prof.name || '読み込み中…')}</p>
                         <p class="text-[10px] text-slate-400">公開レポート ${mine.length}件</p>
+                        <p id="profile-follow-counts" class="text-[10px] text-slate-400">${followCountsText_(uid)}</p>
                     </div>
+                    ${isMe ? '' : `<button onclick="toggleFollow_('${uid}')" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold flex-shrink-0 ${followingNow ? 'bg-white border border-pink-300 text-pink-500' : 'bg-pink-500 text-white'}">${followingNow ? 'フォロー中' : 'フォローする'}</button>`}
                 </div>
                 <div class="space-y-1.5 mt-3">${cards || '<p class="text-[11px] text-slate-400 px-1 py-3 text-center">公開レポートが読み込めていません</p>'}</div>
             `;
@@ -16431,6 +16511,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 console.log('公開レポート新着の読み込みに失敗:', e);
             }
             timelineLoading_ = false;
+            // フォロー中の人の新着をタイムラインで先に出すため、自分のフォロー集合も読みに行く
+            if (myFollowing_ === null && reportLoggedIn_()) loadMyFollowing_().then(() => { if (events.length) render(); });
         }
 
         function publicTimelineCardHtml() {
@@ -16450,11 +16532,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </div>
             `;
             }
-            const rows = timelineReports_.slice(0, TIMELINE_SHOW_COUNT_).map((r, i) => {
+            // フォロー中の人のレポートを先に（同グループ内は新しい順のまま）
+            const ordered = timelineReports_.slice().sort((a, b) => {
+                const fa = (myFollowing_ && myFollowing_.has(a.ownerUid)) ? 0 : 1;
+                const fb = (myFollowing_ && myFollowing_.has(b.ownerUid)) ? 0 : 1;
+                if (fa !== fb) return fa - fb;
+                return reportTimeMs_(b) - reportTimeMs_(a);
+            });
+            const rows = ordered.slice(0, TIMELINE_SHOW_COUNT_).map((r, i) => {
                 const ym = (r.period && r.period.ym) || '';
                 const mm = ym ? dayjs(ym + '-01') : null;
                 const st = r.stats || {};
                 const meta = [];
+                if (myFollowing_ && myFollowing_.has(r.ownerUid)) meta.push('フォロー中');
                 if (r.authorName) meta.push(escapeHtml(r.authorName));
                 if (mm) meta.push(mm.format('YYYY年M月'));
                 meta.push(`参戦${st.liveCount || 0}本`);
