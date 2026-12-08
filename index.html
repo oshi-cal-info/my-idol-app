@@ -1998,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-2053</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-2102</div>
             </div>
         </div>
     </div>
@@ -9996,8 +9996,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             t = t.replace(/supported\s*by[\s\S]*$/i, '');
             t = t.split(/\s+in\s+/i)[0];
             t = t.split(/\s+at\s+/i)[0];
+            // 「甲子園in Shibuya」のように in/at の前に空白が無く、和字に直結した形も会場区切りとして扱う
+            t = t.split(/(?<=[^\x00-\x7F])in\s+/i)[0];
+            t = t.split(/(?<=[^\x00-\x7F])at\s+/i)[0];
             // 地域ラベルが題名の前に付いた形（「名古屋『…』」「神田「…」」）はラベルを落とす
             t = t.replace(/^(東京|名古屋|大阪|福岡|札幌|仙台|広島|沖縄|千葉|埼玉|神奈川|愛知|宮城|京都|兵庫|静岡|新潟|北海道|群馬|栃木|茨城|長野|岐阜|三重|奈良|和歌山|岡山|山口|香川|愛媛|高知|佐賀|長崎|熊本|大分|宮崎|鹿児島|渋谷|新宿|西新宿|池袋|秋葉原|品川|神田|中野|原宿|恵比寿|五反田|立川|吉祥寺|下北沢|宇都宮|大宮|川崎|横浜|幕張|豊洲|舞浜|お台場|羽田|高円寺|町田|八王子)(?=[『「【（(])/, '');
+            // 「対バン：渋谷：タイトル」のようなコロン区切りのラベル接頭辞も落とす
+            t = t.replace(/^((対バン|東京|名古屋|大阪|福岡|札幌|仙台|広島|沖縄|千葉|埼玉|神奈川|愛知|宮城|京都|兵庫|静岡|新潟|北海道|群馬|栃木|茨城|長野|岐阜|三重|奈良|和歌山|岡山|山口|香川|愛媛|高知|佐賀|長崎|熊本|大分|宮崎|鹿児島|渋谷|新宿|西新宿|池袋|秋葉原|品川|神田|中野|原宿|恵比寿|五反田|立川|吉祥寺|下北沢|宇都宮|大宮|川崎|横浜|幕張|豊洲|舞浜|お台場|羽田|高円寺|町田|八王子|代々木|新木場)[：:]\s*)+/, '');
             t = t.replace(/[「」『』〝〟《》【】]/g, '');
             // 「東京｜タイトル」の地域ラベルを落とし、残りの｜は繋ぐ（末尾の会場は stripVenueSuffix が処理する）
             t = t.replace(/^[^|]{1,6}\|\s*/, '');
