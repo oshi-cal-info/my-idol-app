@@ -1998,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261209-2159</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261209-2208</div>
             </div>
         </div>
     </div>
@@ -8452,7 +8452,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let activeFilters = new Set(); // 空 & !filtersExplicit = すべてのグループを表示
         let filterPresets = []; // 絞り込みプリセット [{name, groups:[...]}]
         let filtersExplicit = false; // true になると activeFilters の中身がそのまま「選択中のグループ」を表す（空なら0件表示）
-        let filterMatchMode = 'and'; // 共演検索のモード: 'and'=選んだ全グループが出るライブだけ / 'or'=どれか1組でも出るライブ（activeFilters と同じくセッション内のみ保持）
+        let filterMatchMode = 'and'; // 共演検索のモード: 'and'=選んだ全グループが出るライブだけ / 'or'=どれか1組でも出るライブ
+        // activeFilters / filtersExplicit / filterMatchMode の「いまの選択状態」は saveFilterSelection_() で
+        // 専用キーに保存し、起動時に loadUserData() から復元する（2026-12-09 修正：以前はセッション内のみで開き直すと消えていた）
         let personalMemos = {}; // { eventId: memoText } 自分だけのメモ（ローカル保存）
         let attendLogs = {}; // { eventId: { cheki: 枚数, spend: 円 } } 参戦記録（チェキ枚数・使った金額）
         let eventHistory = {}; // { eventId: event } 一度取得した予定を残しておく履歴（ソースから消えても保持）
@@ -8514,6 +8516,52 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             });
             migrateLegacyIds();
             ensureLinkGroups_();
+            restoreFilterSelection_();
+        }
+
+        // ==== 絞り込みの「いまの選択状態」の保存・復元 ====
+        // 適用中プリセットは選択状態そのものとの一致で判定する（isPresetApplied）ので、
+        // 選択状態だけを保存すれば、開き直しても適用中表示と絞り込みがそのまま戻る。
+        // 専用キー＋単独 try にして、本体データ（groups 等）の保存失敗に巻き込まれないようにする。
+        const FILTER_SELECTION_KEY_ = 'oshi_cal_filter_selection';
+        function saveFilterSelection_() {
+            try {
+                localStorage.setItem(FILTER_SELECTION_KEY_, JSON.stringify({
+                    explicit: filtersExplicit,
+                    groups: [...activeFilters],
+                    mode: filterMatchMode
+                }));
+            } catch (e) { /* 容量超過時は保存なしで続行（表示は維持する） */ }
+        }
+        function restoreFilterSelection_() {
+            let s = null;
+            try { s = JSON.parse(localStorage.getItem(FILTER_SELECTION_KEY_) || 'null'); } catch (e) {}
+            if (!s || typeof s !== 'object') return;
+            if (s.mode === 'and' || s.mode === 'or') filterMatchMode = s.mode;
+            if (!Array.isArray(s.groups)) return;
+            if (!s.explicit) {
+                // 未適用（すべて表示）の保存だった場合は、その状態に確定させる
+                filtersExplicit = false;
+                activeFilters = new Set();
+                return;
+            }
+            if (s.groups.length === 0) {
+                // 「すべて外し」の明示選択もそのまま復元する
+                filtersExplicit = true;
+                activeFilters = new Set();
+                return;
+            }
+            // いま存在するグループ名（登録グループ＋プリセット内）に無い名前は落とす
+            const known = new Set(groups.map(g => g.name));
+            filterPresets.forEach(p => (p.groups || []).forEach(n => known.add(n)));
+            const restored = s.groups.map(n => canonGroupName_(n)).filter(n => typeof n === 'string' && known.has(n));
+            if (!restored.length) { // 選択が全部消えた組だった場合は未適用（すべて表示）に戻す
+                filtersExplicit = false;
+                activeFilters = new Set();
+                return;
+            }
+            filtersExplicit = true;
+            activeFilters = new Set(restored);
         }
 
         // 公式リンク登録済みグループは、予定が1件もなくてもグループ一覧に出す（リンク・特典・物販カードを見られるように）
@@ -10776,6 +10824,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 filtersExplicit = false;
                 activeFilters.clear();
             }
+            saveFilterSelection_();
             renderFilterPresets();
             updateFilterSummaryLabel();
             renderFilterGroupList();
@@ -10794,6 +10843,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function selectNoneFilters() {
             filtersExplicit = true;
             activeFilters.clear();
+            saveFilterSelection_();
             renderFilterPresets();
             updateFilterSummaryLabel();
             renderFilterGroupList();
@@ -10854,6 +10904,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (isPresetApplied(i)) { unapplyFilterPreset(); return; }
             filtersExplicit = true;
             activeFilters = new Set(p.groups);
+            saveFilterSelection_();
             renderFilterPresets();
             renderFilterGroupList();
             updateFilterSummaryLabel();
@@ -10865,6 +10916,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function unapplyFilterPreset() {
             filtersExplicit = false;
             activeFilters.clear();
+            saveFilterSelection_();
             renderFilterPresets();
             renderFilterGroupList();
             updateFilterSummaryLabel();
@@ -11283,6 +11335,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (mode !== 'and' && mode !== 'or') return;
             if (filterMatchMode === mode) return;
             filterMatchMode = mode;
+            saveFilterSelection_();
             syncFilterModeSeg_();
             updateFilterSummaryLabel();
             if (currentView === 'list') {
@@ -14388,6 +14441,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 filtersExplicit = true;
                 activeFilters = new Set(sel);
                 saveUserData();
+                saveFilterSelection_();
                 render();
             }
             closeOnboarding_();
@@ -18608,6 +18662,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function clearFilter() {
             filtersExplicit = false;
             activeFilters.clear();
+            saveFilterSelection_();
             renderFilterPresets();
             render();
         }
