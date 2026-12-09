@@ -1998,7 +1998,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261208-2124</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261209-2152</div>
             </div>
         </div>
     </div>
@@ -12949,7 +12949,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         const DETAIL_CHIPS_LIMIT_ = 12; // 出演グループチップの初期表示件数（これを超えたら折りたたむ）
 
         function toggleDetailChips_(btn) {
-            const wrap = document.getElementById('detail-chips-more');
+            const wrap = document.getElementById(btn.dataset.target || 'detail-chips-more');
             if (!wrap) return;
             const willOpen = wrap.style.display === 'none';
             wrap.style.display = willOpen ? 'contents' : 'none';
@@ -12957,6 +12957,75 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (label) label.textContent = willOpen ? '閉じる' : (label.dataset.more || '');
             const ic = btn.querySelector('i');
             if (ic) ic.style.transform = willOpen ? 'rotate(180deg)' : '';
+        }
+
+        // ==== 出演グループのメモ検出（表示のみ・2026-12-09 案A） ====
+        // 自分の予定行を持たない組でも、合同公演のメモ（特典・メモ欄）の出演者リストに
+        // 名前が載っていることがある。詳細を開いたときだけ実行時に照合し、
+        // 「出演（メモから検出）」としてリンクチップを出す。シート・GAS・同期には触らず、
+        // グループ一覧や件数にも混ぜない（詳細の中だけの紐付け）。
+        // 誤検出対策：短い・一般語と紛らわしい名前は照合から外す（下記リスト）。
+        // 照合は長い名前から順に行い、他の名前の一部になっている一致は採用しない。
+        // 出演者リストの文脈（「出演者」「出演：」等）が取れる場合はその範囲だけを緩く照合し、
+        // 取れない場合はメモ全体を厳しめ（前後が単語の続きでないこと＋「さん」等の敬称は許容）に照合する。
+        const LISTED_GROUP_EXCLUDE_ = ['蛍', 'α+', 'O2', 'Ill', 'AQA', 'ギミック', 'ツキナミ', 'セクト'];
+        let listedGroupNamesCache_ = null;
+        function listedGroupNames_() {
+            if (listedGroupNamesCache_) return listedGroupNamesCache_;
+            listedGroupNamesCache_ = Object.keys(OFFICIAL_GROUP_LINKS)
+                .filter(n => !LISTED_GROUP_EXCLUDE_.includes(n))
+                .sort((a, b) => b.length - a.length);
+            return listedGroupNamesCache_;
+        }
+        const LISTED_WORD_CHAR_ = /[ぁ-んァ-ヶ一-龥々a-zA-Z0-9０-９]/;
+        function scanListedGroups_(text, strict) {
+            const found = [];
+            const foundNames = new Set();
+            const claimed = []; // 採用済み範囲 [start, end)
+            for (const name of listedGroupNames_()) {
+                if (foundNames.has(name)) continue;
+                let idx = text.indexOf(name);
+                while (idx >= 0) {
+                    const end = idx + name.length;
+                    if (!claimed.some(([s, e]) => idx < e && end > s)) {
+                        let ok = true;
+                        if (strict) {
+                            const before = idx > 0 ? text[idx - 1] : '';
+                            const after = end < text.length ? text.slice(end, end + 2) : '';
+                            if (before && LISTED_WORD_CHAR_.test(before)) ok = false;
+                            else if (after && LISTED_WORD_CHAR_.test(after[0]) && !/^(さん|ちゃん|様)/.test(after)) ok = false;
+                        }
+                        if (ok) { claimed.push([idx, end]); found.push({ name, pos: idx }); foundNames.add(name); break; }
+                    }
+                    idx = text.indexOf(name, idx + 1);
+                }
+            }
+            return found.sort((a, b) => a.pos - b.pos).map(f => f.name);
+        }
+        function detectListedGroups_(list) {
+            const own = new Set(list.map(e => e.group).filter(Boolean));
+            const text = list.map(e => (e.title || '') + '\n' + stripRegulationHtml(e.regulation || '')).join('\n');
+            const markerRe = /(?:出演者|【出演】|出演[:：]|出演（|出演\(|出演\s)/g;
+            const stopRe = /(?:\n\s*【|\n\s*■|\n\s*◆|特典会|タイムテーブル|チケット料金|入場特典|注意事項|チケット発売|チケット販売|物販)/;
+            const segs = [];
+            let m;
+            while ((m = markerRe.exec(text)) !== null) {
+                let rest = text.slice(m.index + m[0].length, m.index + m[0].length + 2500);
+                const sm = stopRe.exec(rest);
+                if (sm) rest = rest.slice(0, sm.index);
+                segs.push(rest);
+            }
+            let names;
+            if (segs.length) {
+                const seen = new Set();
+                names = [];
+                for (const s of segs) for (const n of scanListedGroups_(s, false)) {
+                    if (!seen.has(n)) { seen.add(n); names.push(n); }
+                }
+            } else {
+                names = scanListedGroups_(text, true);
+            }
+            return names.filter(n => !own.has(n));
         }
 
         let detailEventId = null;
@@ -13019,6 +13088,24 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         + `<button type="button" class="detail-chips-toggle text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer bg-slate-100 text-slate-500" onclick="event.stopPropagation(); toggleDetailChips_(this)"><span class="dc-label" data-more="ほか${list.length - DETAIL_CHIPS_LIMIT_}組を表示">ほか${list.length - DETAIL_CHIPS_LIMIT_}組を表示</span> <i class="fa-solid fa-chevron-down text-[8px]" style="transition:transform .2s"></i></button>`
                     : list.map(chipOf_).join(''))
                 : `<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500"><i class="fa-solid fa-user text-[9px] mr-1"></i>個人の予定</span>`;
+            // メモの出演者リストから検出したグループ（表示のみの紐付け。主行の組は除く）
+            const detectedGroups = rep.group ? detectListedGroups_(list) : [];
+            const detChipOf_ = name => {
+                const go = groups.find(g => g.name === name);
+                const c = go ? go.color : '#ec4899';
+                return `<span onclick="event.stopPropagation(); openGroupLinksModal('${name.replace(/'/g, "\\'")}')" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${c}18; color: ${c};">${escapeHtml(name)}</span>`;
+            };
+            const detectedHtml = detectedGroups.length ? `
+                    <div class="mb-4">
+                        <p class="text-[10px] font-bold text-slate-400 mb-1.5"><i class="fa-solid fa-people-group mr-1 text-[9px]"></i>出演（メモから検出）</p>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${detectedGroups.length > DETAIL_CHIPS_LIMIT_
+                                ? detectedGroups.slice(0, DETAIL_CHIPS_LIMIT_).map(detChipOf_).join('')
+                                    + `<span id="detail-chips-more-detected" style="display:none">${detectedGroups.slice(DETAIL_CHIPS_LIMIT_).map(detChipOf_).join('')}</span>`
+                                    + `<button type="button" data-target="detail-chips-more-detected" class="detail-chips-toggle text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer bg-slate-100 text-slate-500" onclick="event.stopPropagation(); toggleDetailChips_(this)"><span class="dc-label" data-more="ほか${detectedGroups.length - DETAIL_CHIPS_LIMIT_}組を表示">ほか${detectedGroups.length - DETAIL_CHIPS_LIMIT_}組を表示</span> <i class="fa-solid fa-chevron-down text-[8px]" style="transition:transform .2s"></i></button>`
+                                : detectedGroups.map(detChipOf_).join('')}
+                        </div>
+                    </div>` : '';
             const memoSeen_ = new Set();
             const detailsHtml = list.map(e => {
                 const go = groups.find(g => g.name === e.group);
@@ -13073,6 +13160,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         ${!isMulti ? stageBadgeHtml(rep) : ''}
                         ${chipsHtml}
                     </div>
+                    ${detectedHtml}
                     ${tripDetailBtnHtml_(list)}
                     ${midokoroSlotHtml_(list)}
                     ${spotifySectionHtml_(list)}
