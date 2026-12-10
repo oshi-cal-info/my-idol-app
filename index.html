@@ -2025,7 +2025,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1540</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1542</div>
             </div>
         </div>
     </div>
@@ -9094,10 +9094,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         })();
 
         // 未来分は静的ファイル（data/future.csv）を優先して読み、取れなければ従来の
-        // シート直読みに切り戻す（第2段・段2）。opts.force は段3の版チェックで
-        // 「版が同じでも読み直す」ための指定で、呼び出し側だけ先に用意してある。
+        // シート直読みに切り戻す（第2段・段2）。opts.force は「版が同じでも読み直す」
+        // 指定（グループのリセット・手動更新・上書き解除用）。
         async function fetchSheetData(opts) {
-            if (USE_STATIC_FUTURE_ && await fetchStaticFuture_()) return;
+            const force = !!(opts && opts.force);
+            if (USE_STATIC_FUTURE_ && await fetchStaticFuture_(force)) return;
             if (!AUTO_SYNC_CSV_URL) return;
             try {
                 const response = await fetch(AUTO_SYNC_CSV_URL);
@@ -9113,14 +9114,31 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         // 静的ファイルから未来分を読む。成功したら true、取れなければ false（呼び出し側がシート直読みに切り戻す）
-        async function fetchStaticFuture_() {
+        // まず版ファイル（version.json）だけを確認し、表示中の版と同じなら本体は取りに行かない（第2段・段3）。
+        // force のときは、版が同じでも控えのCSVで読み直す（通信は版確認だけ）。
+        async function fetchStaticFuture_(force) {
+            let ver = null;
+            try {
+                const vres = await fetch(STATIC_VERSION_URL, { cache: 'no-store' });
+                if (!vres.ok) return false;
+                ver = await vres.json();
+            } catch (e) { return false; }
+            if (!ver || !ver.version) return false;
+            if (ver.version === futureDataVersion_) {
+                if (!force) return true; // 表示中のデータが最新版なら本体は取り直さない
+                const rec = await idbGetFuture_();
+                if (rec && rec.csv && (rec.version || '') === ver.version) {
+                    try { parseCSV(rec.csv); return true; } catch (e) { /* 控えが壊れていたら本体を取り直す */ }
+                }
+                // 控えが無い・版が違う場合は本体を取り直す
+            }
             try {
                 const response = await fetch(STATIC_FUTURE_CSV_URL, { cache: 'no-cache' });
                 if (!response.ok) return false;
                 const csvText = await response.text();
                 if (!csvText || csvText.length < 100) return false; // 空・異常な内容は切り戻す
-                idbPutFuture_({ csv: csvText, version: '', savedAt: Date.now() });
-                futureDataVersion_ = '';
+                idbPutFuture_({ csv: csvText, version: ver.version, savedAt: Date.now() });
+                futureDataVersion_ = ver.version;
                 parseCSV(csvText);
                 return true;
             } catch (e) {
