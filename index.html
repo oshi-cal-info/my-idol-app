@@ -2035,7 +2035,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-2204</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-2217</div>
             </div>
         </div>
     </div>
@@ -17121,6 +17121,85 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             await shareReportText_(item.title || '', item.bodyText || '', reportShareUrl_(item.id));
         }
 
+        // ==== 参戦レポートの X 投稿（Web Intent 方式・API は使わない） ====
+        // X の文字数は重み付き（日本語などは2、URLは23）で数える。上限280に
+        // 収まるよう、本文の冒頭を切り詰めてから intent に渡す。投稿するか
+        // どうか・文面の最終調整は X 側の画面で本人が決める前提。
+        function xTextWeight_(s) {
+            let w = 0;
+            for (const ch of String(s || '')) w += (ch.codePointAt(0) >= 0x1100 ? 2 : 1);
+            return w;
+        }
+
+        function xTrimToWeight_(s, maxW) {
+            let w = 0, out = '';
+            for (const ch of String(s || '')) {
+                const cw = ch.codePointAt(0) >= 0x1100 ? 2 : 1;
+                if (w + cw > maxW) break;
+                w += cw; out += ch;
+            }
+            return out;
+        }
+
+        // 投稿文＝タイトル＋本文の冒頭1行＋#OshiCal（URL は intent の url 引数で別に渡す）
+        function buildReportXText_(item) {
+            let title = (item && item.title) || '参戦レポート';
+            if (xTextWeight_(title) > 100) title = xTrimToWeight_(title, 98) + '…';
+            let intro = '';
+            const body = (item && item.bodyText) || '';
+            if (body.trim()) intro = body.split('\n').map(s => s.trim()).filter(Boolean)[0] || '';
+            if (!intro && item && item.stats) {
+                const ym = (item.period && item.period.ym) || '';
+                const m = ym ? dayjs(ym + '-01') : null;
+                intro = `${m && m.isValid() ? m.format('M') + '月は' : ''}${item.stats.liveCount || 0}本のライブに行った。観たグループは${item.stats.groupCount || 0}組。`;
+            }
+            const tail = '\n#OshiCal';
+            // URL（23）＋区切り（1）＋タイトル＋改行＋末尾 を引いた残りが本文冒頭の予算
+            let budget = 280 - 24 - xTextWeight_(title) - 1 - xTextWeight_(tail);
+            let text = title;
+            if (intro && budget > 10) {
+                if (xTextWeight_(intro) > budget) intro = xTrimToWeight_(intro, budget - 2) + '…';
+                text += '\n' + intro;
+            }
+            return text + tail;
+        }
+
+        function openXPostIntent_(text, url) {
+            let u = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
+            if (url) u += '&url=' + encodeURIComponent(url);
+            window.open(u, '_blank', 'noopener');
+        }
+
+        // みんなのレポート詳細から X へ投稿（公開分なので常にレポート URL を付ける）
+        function sharePublicReportToX_(id) {
+            const item = publicReports_.find(r => r.id === id);
+            if (!item) return;
+            openXPostIntent_(buildReportXText_(item), reportShareUrl_(item.id));
+        }
+
+        // 保存済みレポートから X へ投稿（開けないリンクを付けないよう、公開中のときだけ URL を付ける）
+        function shareSavedReportToX_(id) {
+            const item = reportList_.find(r => r.id === id);
+            if (!item) return;
+            const url = item.visibility === 'public' ? reportShareUrl_(item.id) : '';
+            openXPostIntent_(buildReportXText_(item), url);
+        }
+
+        // 編集中のレポートから X へ投稿（シェアと同じく、未編集なら本文を作り直してから）
+        function shareReportDraftToX_() {
+            if (!reportDraft_) return;
+            reportReadEditor_();
+            if (!reportDraft_.bodyEdited) {
+                reportDraft_.bodyText = buildReportBody_(reportDraft_);
+                const ta = document.getElementById('report-body-text');
+                if (ta) ta.value = reportDraft_.bodyText;
+            }
+            const d = reportDraft_;
+            const item = { title: d.title, bodyText: d.bodyText, stats: d.stats, period: { ym: d.ym } };
+            const url = (d.reportId && d.visibility === 'public') ? reportShareUrl_(d.reportId) : '';
+            openXPostIntent_(buildReportXText_(item), url);
+        }
+
         // みんなのレポート（公開分）の一覧カード＋詳細。本文は取得済みのドキュメントから描く。
         // 写真（サブコレクション）は一覧では出さず・読まず、詳細を開いたときだけ
         // loadPublicReportPhotos_ が参照のある分を読む（段階3）。
@@ -17358,8 +17437,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </div>
                 <div class="flex items-center justify-between mt-4">
                     <button onclick="reportReportContent_('${item.id}')" class="text-[10px] font-bold text-slate-300 hover:text-slate-500">このレポートを報告する</button>
-                    <button onclick="sharePublicReport_('${item.id}')" class="text-[10px] font-bold text-sky-500 hover:text-sky-600"><i class="fa-solid fa-share-nodes mr-1"></i>シェア</button>
-                    ${isMine ? `<button onclick="unpublishReport_('${item.id}')" class="text-[10px] font-bold text-slate-400 hover:text-slate-600">自分だけに戻す</button>` : ''}
+                    <span class="flex items-center space-x-3">
+                        <button onclick="sharePublicReportToX_('${item.id}')" class="text-[10px] font-bold text-slate-600 hover:text-slate-700"><i class="fa-brands fa-x-twitter mr-1"></i>Xで投稿</button>
+                        <button onclick="sharePublicReport_('${item.id}')" class="text-[10px] font-bold text-sky-500 hover:text-sky-600"><i class="fa-solid fa-share-nodes mr-1"></i>シェア</button>
+                        ${isMine ? `<button onclick="unpublishReport_('${item.id}')" class="text-[10px] font-bold text-slate-400 hover:text-slate-600">自分だけに戻す</button>` : ''}
+                    </span>
                 </div>
                 ${reportIsAdmin_() ? `<button onclick="adminDeleteReport_('${item.id}')" class="w-full mt-2 py-1.5 text-red-400 font-bold hover:text-red-500 transition text-[10px]">管理者として削除する</button>` : ''}
             `;
@@ -17610,6 +17692,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <div class="flex space-x-2">
                             <button onclick="regenerateReportBody_()" class="flex-1 py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl text-[11px] border border-slate-100">本文を作り直す</button>
                             <button onclick="shareReportDraft_()" class="py-2.5 px-3 bg-sky-600 text-white font-bold rounded-2xl text-[11px]"><i class="fa-solid fa-share-nodes mr-1"></i>シェア</button>
+                            <button onclick="shareReportDraftToX_()" class="py-2.5 px-3 bg-slate-800 text-white font-bold rounded-2xl text-[11px]"><i class="fa-brands fa-x-twitter mr-1"></i>Xで投稿</button>
                             <button onclick="saveReportDraft_()" class="flex-1 py-2.5 bg-pink-500 text-white font-bold rounded-2xl text-[11px]">保存する</button>
                         </div>
                         <div class="bg-slate-50 rounded-2xl px-3 py-2.5">
@@ -17637,6 +17720,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <p class="text-[10px] text-slate-400">${mm ? mm.format('YYYY年M月') : ''} ・ 参戦${(r.stats && r.stats.liveCount) || 0}本</p>
                     </button>
                     <button onclick="shareSavedReport_('${r.id}')" title="シェア" class="w-8 h-8 rounded-full text-slate-300 hover:text-slate-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-share-nodes text-xs"></i></button>
+                    <button onclick="shareSavedReportToX_('${r.id}')" title="Xで投稿" class="w-8 h-8 rounded-full text-slate-300 hover:text-slate-700 flex items-center justify-center flex-shrink-0"><i class="fa-brands fa-x-twitter text-xs"></i></button>
                     <button onclick="deleteReport_('${r.id}')" class="w-8 h-8 rounded-full text-slate-300 hover:text-red-400 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-trash-can text-xs"></i></button>
                 </div>`;
             }).join('');
