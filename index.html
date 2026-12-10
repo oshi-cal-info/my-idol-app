@@ -2035,7 +2035,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1954</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-2033</div>
             </div>
         </div>
     </div>
@@ -2701,11 +2701,15 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             location.href = startUrl;
         }
 
-        function xAuthErrorMessage_(kind) {
+        function xAuthErrorMessage_(kind, detail) {
             if (kind === 'cancelled') return 'Xログインはキャンセルされました。';
             if (kind === 'state') return 'Xログインの有効期限が切れました。もう一度試してね。';
             if (kind === 'not_ready' || kind === 'config') return 'Xログインは準備中です（管理者側の設定が終わっていません）。時間をおいてもう一度試してね。';
-            return 'Xログインに失敗しました。時間をおいてもう一度試してね。';
+            if (kind === 'exchange') kind = 'token_exchange';
+            if (kind === 'profile') kind = 'user_fetch';
+            let msg = 'Xログインに失敗しました。時間をおいてもう一度試してね。';
+            if (kind) msg += '（' + kind + (detail ? ': ' + detail : '') + '）';
+            return msg;
         }
 
         // Worker からの戻り（#xauth=<カスタムトークン> / #xauth_error=<種別>）を受ける。
@@ -2718,10 +2722,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             try { params = new URLSearchParams(hash.replace(/^#/, '')); } catch (e) { return; }
             const token = params.get('xauth');
             const errKind = params.get('xauth_error');
+            const errDetail = params.get('xauth_detail');
             if (!token && !errKind) return;
             try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
             if (errKind) {
-                alert(xAuthErrorMessage_(errKind));
+                alert(xAuthErrorMessage_(errKind, errDetail ? String(errDetail).slice(0, 64) : ''));
                 return;
             }
             try {
@@ -2738,7 +2743,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 autofillProfileX_();
             } catch (e) {
                 console.log('Xログインに失敗:', e);
-                alert('Xログインに失敗しました。時間をおいてもう一度試してね。');
+                const signinDetail = (e && e.code) ? String(e.code).replace(/^auth\//, '') : 'unknown';
+                alert(xAuthErrorMessage_('signin', signinDetail));
             }
         }
 
