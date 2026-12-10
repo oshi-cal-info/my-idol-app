@@ -2025,7 +2025,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1709</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1720</div>
             </div>
         </div>
     </div>
@@ -16158,15 +16158,18 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
         }
 
-        // ==== 参戦レポート 段階3（写真・案A、2026-12-08） ====
-        // 写真は端末側で圧縮して Firestore の reports/{reportId}/photos サブコレクションに
-        // 1枚＝1ドキュメントで保存する（Firebase Storage は Spark で使えないため案A）。
-        // 本体ドキュメントの photos は参照（photoId と caption）だけを持ち、実体は
-        // 編集画面と公開詳細を開いたときだけ読む（一覧には出さない・読まない）。
-        const REPORT_PHOTO_MAX_ = 4;              // 1レポートの上限枚数
-        const REPORT_PHOTO_EDGE_ = 1200;          // 圧縮後の長辺の上限 px
-        const REPORT_PHOTO_MAX_BYTES_ = 160 * 1024; // 1枚の容量の目安（これ以下になるよう品質を下げる）
-        let reportPhotoItems_ = [];   // 編集中レポートの写真実体 [{photoId, data, w, h, bytes}]
+        // ==== 参戦レポート 段階3 改（写真・R2 移行、2026-12-10） ====
+        // 写真は端末側で圧縮して Cloudflare R2 へ Worker（photos.oshi-cal.app）経由で保存する。
+        // 本体ドキュメントの photos は参照（photoId と caption、R2 の写真には r2: 1）だけを持ち、
+        // 実体は編集画面と公開詳細を開いたときだけ読む（一覧には出さない・読まない）。
+        // 移行経緯：当初は Firebase Storage が Spark で使えないため Firestore の
+        // reports/{reportId}/photos サブコレクションに 1枚＝1ドキュメントで保存していた（案A）。
+        // 旧方式の写真は所有者が編集画面を開いたときに遅延移行する（migrateLegacyReportPhoto_）。
+        const REPORT_PHOTO_MAX_ = 6;              // 1レポートの上限枚数
+        const REPORT_PHOTO_EDGE_ = 2048;          // 圧縮後の長辺の上限 px
+        const REPORT_PHOTO_MAX_BYTES_ = 2 * 1024 * 1024; // 1枚の容量の目安（これ以下になるよう品質を下げる）
+        const REPORT_PHOTO_API_ = 'https://photos.oshi-cal.app'; // 写真の保存・配信 Worker（R2）
+        let reportPhotoItems_ = [];   // 編集中レポートの写真実体 [{photoId, data, w, h, bytes, r2}]
         let reportPhotosLoading_ = false;
 
         // base64 文字列から元のバイト数の目安を出す（容量表示・上限判定用）
@@ -16183,8 +16186,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)) };
         }
 
-        // 画像ファイルを端末側で圧縮する：長辺1200px以下に縮小し、JPEG で
-        // 160KB以下を目安に品質を段階的に下げる。戻り値は { data, w, h, bytes }
+        // 画像ファイルを端末側で圧縮する：長辺2048px以下に縮小し、JPEG で
+        // 2MB以下を目安に品質を段階的に下げる。戻り値は { data, blob, w, h, bytes }
         async function compressReportPhoto_(file) {
             const url = URL.createObjectURL(file);
             try {
@@ -16199,16 +16202,96 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 canvas.width = size.w;
                 canvas.height = size.h;
                 canvas.getContext('2d').drawImage(img, 0, 0, size.w, size.h);
-                let quality = 0.72;
+                let quality = 0.82;
                 let data = canvas.toDataURL('image/jpeg', quality);
-                while (reportPhotoBytes_(data) > REPORT_PHOTO_MAX_BYTES_ && quality > 0.3) {
-                    quality = Math.round((quality - 0.12) * 100) / 100;
+                while (reportPhotoBytes_(data) > REPORT_PHOTO_MAX_BYTES_ && quality > 0.4) {
+                    quality = Math.round((quality - 0.08) * 100) / 100;
                     data = canvas.toDataURL('image/jpeg', quality);
                 }
-                return { data, w: size.w, h: size.h, bytes: reportPhotoBytes_(data) };
+                const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
+                return { data, blob, w: size.w, h: size.h, bytes: reportPhotoBytes_(data) };
             } finally {
                 URL.revokeObjectURL(url);
             }
+        }
+
+        // 写真 Worker 用に Firebase ID トークンを取る（未ログインなら null）
+        async function reportPhotoToken_() {
+            if (!currentUser) return null;
+            try { return await currentUser.getIdToken(); } catch (e) { return null; }
+        }
+
+        // 圧縮済み JPEG を R2 へアップロードし、photoId を返す
+        async function reportPhotoUpload_(reportId, blob) {
+            const token = await reportPhotoToken_();
+            if (!token) throw new Error('no token');
+            const res = await fetch(REPORT_PHOTO_API_ + '/upload?reportId=' + encodeURIComponent(reportId), {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'image/jpeg' },
+                body: blob
+            });
+            if (!res.ok) throw new Error('upload ' + res.status);
+            const body = await res.json();
+            if (!body.photoId) throw new Error('no photoId');
+            return body.photoId;
+        }
+
+        // R2 の写真を data URL で取得する（編集画面・公開詳細の表示用）
+        async function reportPhotoFetchDataUrl_(reportId, photoId) {
+            const token = await reportPhotoToken_();
+            const headers = {};
+            if (token) headers['Authorization'] = 'Bearer ' + token;
+            const res = await fetch(REPORT_PHOTO_API_ + '/photo/' + encodeURIComponent(reportId) + '/' + encodeURIComponent(photoId), { headers });
+            if (!res.ok) return '';
+            const blob = await res.blob();
+            return await new Promise(res2 => {
+                const fr = new FileReader();
+                fr.onload = () => res2(String(fr.result || ''));
+                fr.onerror = () => res2('');
+                fr.readAsDataURL(blob);
+            });
+        }
+
+        // R2 の写真を削除する
+        async function reportPhotoDeleteRemote_(reportId, photoId) {
+            const token = await reportPhotoToken_();
+            if (!token) return;
+            await fetch(REPORT_PHOTO_API_ + '/photo/' + encodeURIComponent(reportId) + '/' + encodeURIComponent(photoId), {
+                method: 'DELETE',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+        }
+
+        // data URL → Blob
+        function reportDataUrlToBlob_(dataUrl) {
+            const parts = String(dataUrl || '').split(',');
+            const bin = atob(parts[1] || '');
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new Blob([bytes], { type: 'image/jpeg' });
+        }
+
+        // 旧 Firestore 写真を R2 へ移す（所有者が編集画面を開いたときだけ）。
+        // R2 へ上げた実体を取り直してバイト単位で照合し、一致した場合だけ Firestore 側を消す。
+        async function migrateLegacyReportPhoto_(item) {
+            const d = reportDraft_;
+            if (!d || !d.reportId || !item || item.r2 || !item.data) return false;
+            try {
+                const blob = reportDataUrlToBlob_(item.data);
+                const newId = await reportPhotoUpload_(d.reportId, blob);
+                const check = await reportPhotoFetchDataUrl_(d.reportId, newId);
+                if (!check) { await reportPhotoDeleteRemote_(d.reportId, newId); return false; }
+                const a = reportDataUrlToBlob_(item.data), b = reportDataUrlToBlob_(check);
+                if (a.size !== b.size) { await reportPhotoDeleteRemote_(d.reportId, newId); return false; }
+                const [ha, hb] = await Promise.all([crypto.subtle.digest('SHA-256', await a.arrayBuffer()), crypto.subtle.digest('SHA-256', await b.arrayBuffer())]);
+                const same = new Uint8Array(ha).every((v, i) => v === new Uint8Array(hb)[i]);
+                if (!same) { await reportPhotoDeleteRemote_(d.reportId, newId); return false; }
+                const oldId = item.photoId;
+                item.photoId = newId; item.r2 = true;
+                await reportSyncPhotoRefs_();
+                try { await db.collection('reports').doc(d.reportId).collection('photos').doc(oldId).delete(); } catch (e) {}
+                return true;
+            } catch (e) { console.log('写真の移行に失敗（旧保存のまま）:', e); return false; }
         }
 
         // 編集画面の写真欄（#report-photos の中身）。未保存の下書きでは追加できない旨だけ出す
@@ -16233,9 +16316,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <label class="px-3 py-1.5 bg-slate-50 border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px] cursor-pointer">
                         <span class="fa-solid fa-plus mr-1"></span>写真を追加
                         <input type="file" accept="image/*" multiple class="hidden" onchange="reportAddPhotoFiles_(this)">
-                    </label>` : '<p class="text-[10px] text-slate-400">上限の4枚です</p>'}
+                    </label>` : `<p class="text-[10px] text-slate-400">上限の${REPORT_PHOTO_MAX_}枚です</p>`}
                 </div>
-                <p class="text-[10px] text-slate-400 mt-1 leading-relaxed">写真は端末で小さく圧縮してから保存します（長辺1200px・1枚160KB以下が目安）。</p>
+                <p class="text-[10px] text-slate-400 mt-1 leading-relaxed">写真は端末で小さく圧縮してから保存します（長辺2048px・1枚2MB以下が目安）。</p>
             `;
         }
 
@@ -16244,25 +16327,44 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (box) box.innerHTML = reportPhotosHtml_();
         }
 
-        // 保存済みレポートを開いたときに写真実体を読む。並びは本体の参照順にそろえる
+        // 保存済みレポートを開いたときに写真実体を読む。並びは本体の参照順にそろえる。
+        // R2 の写真は Worker 経由で、旧 Firestore 写真はサブコレクションから読む。
+        // 自分が所有者でログイン中なら、旧写真は読み込み後に遅延移行する。
         async function loadReportPhotos_(reportId) {
             if (!db || !reportId) return;
             reportPhotosLoading_ = true;
             refreshReportPhotos_();
             try {
-                const snap = await db.collection('reports').doc(reportId).collection('photos').get();
+                const refs = (reportDraft_ && reportDraft_.reportId === reportId && reportDraft_.photos) || [];
+                const refById = {};
+                refs.forEach(r => { if (r && r.photoId) refById[r.photoId] = r; });
                 const byId = {};
+                // 旧 Firestore 写真（参照に無い分も含めて拾う）
+                const snap = await db.collection('reports').doc(reportId).collection('photos').get();
                 snap.docs.forEach(x => {
                     const v = x.data() || {};
                     byId[x.id] = { photoId: x.id, data: v.data || '', w: v.w || 0, h: v.h || 0, bytes: reportPhotoBytes_(v.data || '') };
                 });
-                const refs = (reportDraft_ && reportDraft_.reportId === reportId && reportDraft_.photos) || [];
+                // R2 写真は参照順に Worker から取得する
+                for (const r of refs) {
+                    if (r && r.r2 && r.photoId && !byId[r.photoId]) {
+                        const data = await reportPhotoFetchDataUrl_(reportId, r.photoId);
+                        if (data) byId[r.photoId] = { photoId: r.photoId, data, w: 0, h: 0, bytes: reportPhotoBytes_(data), r2: true };
+                    }
+                }
                 const ordered = [];
                 refs.forEach(r => { if (r && byId[r.photoId]) { ordered.push(byId[r.photoId]); delete byId[r.photoId]; } });
                 Object.keys(byId).forEach(k => ordered.push(byId[k]));
                 if (reportDraft_ && reportDraft_.reportId === reportId) {
                     reportPhotoItems_ = ordered.slice(0, REPORT_PHOTO_MAX_);
-                    reportDraft_.photos = reportPhotoItems_.map(p => ({ photoId: p.photoId, caption: '' }));
+                    reportDraft_.photos = reportPhotoItems_.map(p => { const r = { photoId: p.photoId, caption: '' }; if (p.r2) r.r2 = 1; return r; });
+                    // 遅延移行：所有者本人の旧写真を R2 へ移す（失敗しても旧保存のまま残る）
+                    if (reportLoggedIn_()) {
+                        for (const it of reportPhotoItems_) {
+                            if (!it.r2) await migrateLegacyReportPhoto_(it);
+                        }
+                        refreshReportPhotos_();
+                    }
                 }
             } catch (e) {
                 console.log('写真の読み込みに失敗:', e);
@@ -16275,7 +16377,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         async function reportSyncPhotoRefs_() {
             const d = reportDraft_;
             if (!d || !d.reportId) return;
-            d.photos = reportPhotoItems_.map(p => ({ photoId: p.photoId, caption: '' }));
+            d.photos = reportPhotoItems_.map(p => { const r = { photoId: p.photoId, caption: '' }; if (p.r2) r.r2 = 1; return r; });
             try {
                 await db.collection('reports').doc(d.reportId).update({ photos: d.photos });
             } catch (e) {
@@ -16283,7 +16385,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
         }
 
-        // 写真の追加（ファイル選択から）。圧縮→サブコレクションへ保存→参照を同期する
+        // 写真の追加（ファイル選択から）。圧縮→R2 へアップロード→参照を同期する
         async function reportAddPhotoFiles_(input) {
             const files = input && input.files ? [...input.files] : [];
             if (input) input.value = '';
@@ -16291,19 +16393,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!d || !d.reportId || !files.length) return;
             if (!reportLoggedIn_()) { setReportStatus_('写真の追加にはGoogleログインが必要です'); return; }
             for (const file of files) {
-                if (reportPhotoItems_.length >= REPORT_PHOTO_MAX_) { setReportStatus_('写真は1レポート4枚までです'); break; }
+                if (reportPhotoItems_.length >= REPORT_PHOTO_MAX_) { setReportStatus_(`写真は1レポート${REPORT_PHOTO_MAX_}枚までです`); break; }
                 if (!/^image\//.test(file.type || '')) continue;
                 setReportStatus_('写真を圧縮しています…');
                 try {
                     const c = await compressReportPhoto_(file);
-                    const ref = await db.collection('reports').doc(d.reportId).collection('photos').add({ data: c.data, w: c.w, h: c.h, createdAt: reportTs_() });
-                    reportPhotoItems_.push({ photoId: ref.id, data: c.data, w: c.w, h: c.h, bytes: c.bytes });
+                    if (!c.blob) throw new Error('no blob');
+                    const photoId = await reportPhotoUpload_(d.reportId, c.blob);
+                    reportPhotoItems_.push({ photoId, data: c.data, w: c.w, h: c.h, bytes: c.bytes, r2: true });
                     await reportSyncPhotoRefs_();
                     refreshReportPhotos_();
                     setReportStatus_('写真を追加しました');
                 } catch (e) {
                     console.log('写真の追加に失敗:', e);
-                    setReportStatus_('写真を追加できませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。');
+                    setReportStatus_('写真を追加できませんでした。通信状態を確認してもう一度お試しください。');
                 }
             }
         }
@@ -16313,7 +16416,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!d || !d.reportId) return;
             if (!confirm('この写真を削除しますか？')) return;
             try {
-                await db.collection('reports').doc(d.reportId).collection('photos').doc(photoId).delete();
+                const item = reportPhotoItems_.find(p => p.photoId === photoId);
+                if (item && item.r2) await reportPhotoDeleteRemote_(d.reportId, photoId);
+                else await db.collection('reports').doc(d.reportId).collection('photos').doc(photoId).delete();
                 reportPhotoItems_ = reportPhotoItems_.filter(p => p.photoId !== photoId);
                 await reportSyncPhotoRefs_();
                 refreshReportPhotos_();
@@ -16324,9 +16429,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
         }
 
-        // レポート削除時に写真ドキュメントもまとめて消す（残すと二度と読めない実体が残る）
+        // レポート削除時に写真実体もまとめて消す（残すと二度と読めない実体が残る）
         async function deleteReportPhotos_(reportId) {
             if (!db || !reportId) return;
+            // R2 の写真は本体の参照を見て Worker 経由で消す
+            try {
+                const doc = await db.collection('reports').doc(reportId).get();
+                const refs = (doc.exists && doc.data() && doc.data().photos) || [];
+                for (const r of refs) {
+                    if (r && r.r2 && r.photoId) { try { await reportPhotoDeleteRemote_(reportId, r.photoId); } catch (e) { /* 個別の失敗は無視して続ける */ } }
+                }
+            } catch (e) {
+                console.log('R2写真の一括削除に失敗:', e);
+            }
+            // 旧 Firestore 写真の掃除（移行前の実体が残っていれば消す）
             try {
                 const snap = await db.collection('reports').doc(reportId).collection('photos').get();
                 for (const x of snap.docs) {
@@ -16344,9 +16460,18 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const refs = item.photos || [];
             if (!refs.length) { box.innerHTML = ''; return; }
             try {
-                const snap = await db.collection('reports').doc(item.id).collection('photos').get();
                 const byId = {};
-                snap.docs.forEach(x => { byId[x.id] = x.data() || {}; });
+                const legacyRefs = refs.filter(r => r && !r.r2);
+                if (legacyRefs.length) {
+                    const snap = await db.collection('reports').doc(item.id).collection('photos').get();
+                    snap.docs.forEach(x => { byId[x.id] = x.data() || {}; });
+                }
+                for (const r of refs) {
+                    if (r && r.r2 && r.photoId) {
+                        const data = await reportPhotoFetchDataUrl_(item.id, r.photoId);
+                        if (data) byId[r.photoId] = { data, w: 0, h: 0 };
+                    }
+                }
                 const imgs = refs.map(r => byId[r.photoId]).filter(p => p && p.data);
                 publicPhotoItems_ = imgs;
                 box.innerHTML = imgs.length ? `<div class="grid grid-cols-2 gap-1.5 mt-2">${imgs.map((p, i) => `<img src="${p.data}" onclick="openPublicReportPhoto_(${i})" class="w-full rounded-xl border border-slate-100 cursor-pointer" alt="">`).join('')}</div>` : '';
