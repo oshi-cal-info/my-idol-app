@@ -2025,7 +2025,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1542</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1543</div>
             </div>
         </div>
     </div>
@@ -2556,6 +2556,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 firebase.initializeApp(firebaseConfig);
                 auth = firebase.auth();
                 db = firebase.firestore();
+                // 端末内キャッシュ（オフライン永続化）: 参戦レポートのタイムラインを端末の控えから
+                // 先に出せるようにする（第2段・段4）。非対応環境・失敗時は従来どおり動く。
+                try { db.enablePersistence({ synchronizeTabs: true }).catch(e => console.log('Firestoreの端末内キャッシュを有効化できませんでした:', e)); } catch (e) {}
                 try { messaging = firebase.messaging(); } catch (e) { /* 通知非対応ブラウザは無視 */ }
                 auth.onAuthStateChanged(handleAuthChange);
             } catch (e) {
@@ -16814,6 +16817,16 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     }
                 } catch (e) { /* キャッシュが壊れていても本体は続行 */ }
                 if (timelineReports_.length && events.length) render();
+                // Firestore の端末内キャッシュにも控えがあれば先に出す（localStorage の控えより新しいことがある）
+                try {
+                    const csnap = await db.collection('reports').where('visibility', '==', 'public').limit(TIMELINE_FETCH_LIMIT_).get({ source: 'cache' });
+                    if (csnap && !csnap.empty) {
+                        const citems = csnap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+                        citems.sort((a, b) => reportTimeMs_(b) - reportTimeMs_(a));
+                        timelineReports_ = citems;
+                        if (events.length) render();
+                    }
+                } catch (e) { /* 控えが無い・永続化が無効なときは従来どおりサーバー取得のみ */ }
             }
             timelineLoading_ = true;
             try {
