@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#fdf2f7" />
 <link rel="icon" href="data:," />
 <title>Oshi-Cal — 推し活カレンダー | アイドルのライブ予定、ぜんぶひとつに</title>
-<meta name="description" content="443のアイドルグループに対応し、230を超えるグループのライブ・イベント予定を自動で集約。新着プッシュ通知、チケット締切アラート、おすすめライブ、推し活まとめまで。Oshi-Calの紹介ページ。" />
+<meta name="description" content="443のアイドルグループに対応し、425グループのライブ・イベント予定を自動で集約。新着プッシュ通知、チケット締切アラート、おすすめライブ、推し活まとめまで。Oshi-Calの紹介ページ。" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Oshi-Cal" />
 <meta property="og:title" content="Oshi-Cal — 推し活カレンダー | アイドルのライブ予定、ぜんぶひとつに" />
-<meta property="og:description" content="443のアイドルグループに対応し、230を超えるグループのライブ・イベント予定を自動で集約。新着プッシュ通知、チケット締切アラート、おすすめライブ、推し活まとめまで。Oshi-Calの紹介ページ。" />
+<meta property="og:description" content="443のアイドルグループに対応し、425グループのライブ・イベント予定を自動で集約。新着プッシュ通知、チケット締切アラート、おすすめライブ、推し活まとめまで。Oshi-Calの紹介ページ。" />
 <meta property="og:url" content="https://live.oshi-cal.app/lp/" />
 <meta property="og:image" content="https://live.oshi-cal.app/ogp-v4.png" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -22,7 +22,7 @@
   /* ============ Theme tokens ============ */
   :root{
     --seed:#f9a8d4;
-    --seed-deep:#c2437e;
+    --seed-deep:#b2336d;
     --seed-ink:#7c1d4e;
     --seed-soft:#fde7f1;
     --seed-softer:#fdf2f7;
@@ -32,8 +32,8 @@
     --surface-2:#fdf2f7;
     --surface-3:#f7e8f0;
     --ink:#2b1520;
-    --ink-2:#6d5560;
-    --ink-3:#9a7f8b;
+    --ink-2:#59404e;
+    --ink-3:#7a5a68;
     --line:#f0dbe6;
     --lav:#e3defc; --lav-deep:#5a4fb3; --lav-soft:#f0eefc;
     --mint:#cdeeda; --mint-deep:#14684a; --mint-soft:#e9f7ef;
@@ -44,11 +44,11 @@
     --r-xl:36px; --r-lg:28px; --r-md:20px;
     --spring:cubic-bezier(.34,1.56,.44,1);
     --spring-soft:cubic-bezier(.22,1.4,.36,1);
-    --shadow:0 10px 30px rgba(194,67,126,.10);
+    --shadow:0 10px 30px rgba(178,51,109,.10);
   }
   html[data-theme="dark"]{
     --bg:#171017; --surface:#241722; --surface-2:#2c1c2a; --surface-3:#382434;
-    --ink:#fbeef5; --ink-2:#cdb0bf; --ink-3:#9d7f90; --line:#3d2838;
+    --ink:#fbeef5; --ink-2:#cdb0bf; --ink-3:#b08fa1; --line:#3d2838;
     --seed-soft:#3a1f31; --seed-softer:#2a1825; --seed-container:#57273f;
     --seed-ink:#f9a8d4; --seed-deep:#f48fc0;
     --lav:#2e2a55; --lav-deep:#c6bdf7; --lav-soft:#262240;
@@ -60,7 +60,7 @@
   @media (prefers-color-scheme: dark){
     html:not([data-theme="light"]){
       --bg:#171017; --surface:#241722; --surface-2:#2c1c2a; --surface-3:#382434;
-      --ink:#fbeef5; --ink-2:#cdb0bf; --ink-3:#9d7f90; --line:#3d2838;
+      --ink:#fbeef5; --ink-2:#cdb0bf; --ink-3:#b08fa1; --line:#3d2838;
       --seed-soft:#3a1f31; --seed-softer:#2a1825; --seed-container:#57273f;
       --seed-ink:#f9a8d4; --seed-deep:#f48fc0;
       --lav:#2e2a55; --lav-deep:#c6bdf7; --lav-soft:#262240;
@@ -122,11 +122,11 @@
     border-radius:999px; font-weight:800; text-decoration:none; border:none;
     padding:.8rem 1.6rem; font-size:1rem; min-height:3.25rem;
   }
-  .btn-primary{background:var(--seed-deep); color:#fff; box-shadow:0 8px 22px rgba(194,67,126,.28)}
+  .btn-primary{background:var(--seed-deep); color:#fff; box-shadow:0 8px 22px rgba(178,51,109,.28)}
   .btn-primary:hover{background:var(--seed-ink)}
   html[data-theme="dark"] .btn-primary{color:#2b0f1e}
   .btn-tonal{background:var(--seed-container); color:var(--seed-ink)}
-  .btn-outline{background:transparent; color:var(--ink); box-shadow:inset 0 0 0 2px var(--line)}
+  .btn-outline{background:var(--surface); color:var(--ink); box-shadow:inset 0 0 0 2px var(--seed-deep)}
   .btn-outline:hover{box-shadow:inset 0 0 0 2px var(--seed)}
 
   main{max-width:1180px; margin:0 auto; padding:0 clamp(.8rem,3vw,1.6rem) 4rem}
@@ -147,20 +147,20 @@
   .hero-chip .dot{width:9px;height:9px;border-radius:50%;background:var(--seed-deep); animation:pulse 1.8s infinite}
   @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.5)}}
   .hero h1{
-    margin:0; font-size:clamp(2.6rem,7.2vw,4.6rem); line-height:1.12; font-weight:900; letter-spacing:.005em;
+    margin:0; font-size:clamp(2.6rem,7.2vw,4.6rem); line-height:1.12; font-weight:900; letter-spacing:.005em; color:var(--ink);
   }
-  .hero h1 .hl{color:var(--seed-deep); position:relative; white-space:nowrap}
+  .hero h1 .hl{color:var(--seed-ink); position:relative; white-space:nowrap}
   .hero-sub{margin:0; font-size:clamp(1rem,2.4vw,1.2rem); line-height:1.85; color:var(--ink-2); font-weight:500; max-width:34em}
   .hero-cta{display:flex; flex-wrap:wrap; gap:.7rem; align-items:center}
   .split{display:inline-flex; gap:3px}
   .split .btn-primary{border-radius:999px 14px 14px 999px; padding-right:1.2rem}
   .split .btn-arrow{
     background:var(--seed-deep); color:#fff; border-radius:14px 999px 999px 14px;
-    width:52px; display:grid; place-items:center; box-shadow:0 8px 22px rgba(194,67,126,.28);
+    width:52px; display:grid; place-items:center; box-shadow:0 8px 22px rgba(178,51,109,.28);
   }
   html[data-theme="dark"] .split .btn-arrow{color:#2b0f1e}
   .hero-stats{display:flex; gap:1.6rem; flex-wrap:wrap; margin-top:.4rem}
-  .hero-stats div b{display:block; font-size:1.55rem; font-weight:900; line-height:1.1}
+  .hero-stats div b{display:block; font-size:1.55rem; font-weight:900; line-height:1.1; color:var(--ink)}
   .hero-stats div span{font-size:.82rem; color:var(--ink-2); font-weight:700}
 
   /* phone collage */
@@ -199,7 +199,7 @@
   .phone-head .bell{margin-left:auto; position:relative; color:var(--ink-2)}
   .phone-head .bell i{position:absolute; top:-5px; right:-7px; background:#e8871e; color:#fff; font-style:normal; font-size:.6rem; font-weight:900; border-radius:999px; padding:.05rem .32rem}
   .count-card{background:var(--plum); color:#ffeef7; border-radius:26px; padding:1rem 1.1rem; margin-bottom:.7rem}
-  .count-card small{font-weight:700; opacity:.75; font-size:.72rem; letter-spacing:.06em}
+  .count-card small{font-weight:700; opacity:.88; font-size:.72rem; letter-spacing:.06em}
   .count-card .big{font-size:1.9rem; font-weight:900; line-height:1.25}
   .count-card .big span{color:var(--seed)}
   .count-card p{margin:.15rem 0 0; font-size:.8rem; opacity:.85; font-weight:500}
@@ -273,54 +273,6 @@
   .share-card .r{display:flex; justify-content:space-between; font-weight:800; font-size:.9rem; padding:.35rem 0; border-bottom:1px dashed rgba(255,255,255,.25)}
   .share-card .r:last-child{border:none}
 
-  /* ============ Playground ============ */
-  .play{background:var(--plum); color:#fdf0f7; border-radius:var(--r-xl); padding:clamp(1.6rem,4.5vw,3rem); position:relative; overflow:hidden}
-  .play::before{content:""; position:absolute; width:340px;height:340px; right:-120px; top:-120px; background:var(--seed); opacity:.16; animation:morph 10s ease-in-out infinite}
-  .play h2{margin:0 0 .7rem; font-size:clamp(1.8rem,4.6vw,2.7rem); font-weight:900; line-height:1.3; position:relative}
-  .play>p{margin:0 0 2rem; color:#e8c9da; line-height:1.85; font-weight:500; max-width:40em; position:relative}
-  .play-grid{display:grid; gap:1rem; grid-template-columns:1fr; position:relative}
-  @media(min-width:860px){.play-grid{grid-template-columns:1fr 1fr}}
-  .play-box{background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.14); border-radius:var(--r-lg); padding:1.4rem}
-  .play-box h3{margin:0 0 .4rem; font-size:1.05rem; font-weight:900}
-  .play-box p{margin:0 0 1.1rem; font-size:.88rem; color:#dfb9cf; line-height:1.7; font-weight:500}
-  /* button group that bumps */
-  .bgroup{display:flex; gap:4px; background:rgba(255,255,255,.1); padding:5px; border-radius:999px}
-  .bgroup button{
-    flex:1; border-radius:999px; padding:.7rem .4rem; font-weight:800; font-size:.92rem; color:#f3d7e6;
-    display:inline-flex; align-items:center; justify-content:center; gap:.35rem; min-height:3rem;
-  }
-  .bgroup button.sel{background:var(--seed); color:#40142a; flex:1.45}
-  .viewpane{margin-top:1.1rem; background:rgba(0,0,0,.22); border-radius:20px; padding:1rem; min-height:118px}
-  .viewpane .vp-row{display:flex; justify-content:space-between; align-items:center; padding:.42rem .2rem; font-size:.88rem; font-weight:700; border-bottom:1px dashed rgba(255,255,255,.14)}
-  .viewpane .vp-row:last-child{border:none}
-  .viewpane .vp-row span{min-width:0}
-  .viewpane .vp-row time{color:var(--seed); font-weight:900; white-space:nowrap; margin-left:.9rem; flex:none}
-  .vp-week{display:grid; grid-template-columns:repeat(7,1fr); gap:.35rem; text-align:center}
-  .vp-week div{background:rgba(255,255,255,.09); border-radius:14px; padding:.55rem 0; font-size:.75rem; font-weight:800}
-  .vp-week div b{display:block; font-size:1rem; margin-top:.15rem}
-  .vp-week div.hot{background:var(--seed); color:#40142a}
-  .vp-month{display:grid; grid-template-columns:repeat(7,1fr); gap:.3rem}
-  .vp-month span{aspect-ratio:1.25; display:grid; place-items:center; font-size:.72rem; font-weight:800; border-radius:9px; background:rgba(255,255,255,.07)}
-  .vp-month span.has{background:var(--seed); color:#40142a}
-  /* wavy progress */
-  .wave-wrap{margin-top:.4rem}
-  .wave-num{font-size:2rem; font-weight:900}
-  .wave-num small{font-size:.9rem; color:#dfb9cf; font-weight:700}
-  .wave-svg{width:100%; height:44px; display:block; margin-top:.5rem}
-  .wave-track{stroke:rgba(255,255,255,.18); stroke-width:7; fill:none; stroke-linecap:round}
-  .wave-fill{stroke:var(--seed); stroke-width:7; fill:none; stroke-linecap:round; stroke-dasharray:600; stroke-dashoffset:600; transition:stroke-dashoffset 1.2s var(--spring-soft)}
-  /* seed picker */
-  .seeds{display:flex; gap:.7rem; flex-wrap:wrap}
-  .seed-dot{width:52px;height:52px;border-radius:50%; background:var(--c); position:relative; flex:none; box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
-  .seed-dot.sel{box-shadow:0 0 0 3px var(--plum),0 0 0 6px #fff}
-  .seed-dot:active{transform:scale(.9)}
-  .seed-name{font-size:.85rem; font-weight:800; color:#f3d7e6; margin-top:.8rem}
-  /* shape playground */
-  .shapes{display:flex; gap:1rem; align-items:center; flex-wrap:wrap}
-  .morph-shape{width:86px;height:86px; background:var(--seed); cursor:pointer; transition:border-radius .8s var(--spring),background .4s, transform .35s var(--spring); border:none; padding:0}
-  .morph-shape:active{transform:scale(.92)}
-  .shape-note{font-size:.85rem; color:#dfb9cf; font-weight:700}
-
   /* ============ Dark feature band ============ */
   .band{display:grid; gap:1rem; grid-template-columns:1fr}
   @media(min-width:860px){.band{grid-template-columns:1.2fr .8fr}}
@@ -393,7 +345,6 @@
   </a>
   <nav class="topnav" aria-label="ページ内メニュー">
     <a class="link" href="#features">できること</a>
-    <a class="link" href="#playground">触ってみる</a>
     <a class="link" href="#views">4つの表示</a>
     <a class="link" href="#start">はじめ方</a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="ダーク／ライト切り替え">
@@ -418,7 +369,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
         </span>
-        <a class="btn btn-outline" href="#playground">まず触ってみる</a>
+        <a class="btn btn-outline" href="#features">できることを見る</a>
       </div>
       <div class="hero-stats">
         <div><b>443</b><span>対応グループ</span></div>
@@ -480,7 +431,7 @@
         </div>
         <div class="body">
           <h3>予定は自動で集まる</h3>
-          <p>公式サイト・Lit.Link・TimeTree・Googleカレンダーなど、グループごとに違う公開方法を横断して収集。230を超えるグループ分の予定が、開くだけで最新になっています。告知文の中の開演・特典会の時間や料金も、AIが読み取って表示します。</p>
+          <p>公式サイト・Lit.Link・TimeTree・Googleカレンダーなど、グループごとに違う公開方法を横断して収集。425グループ分の予定が、開くだけで最新になっています。告知文の中の開演・特典会の時間や料金も、AIが読み取って表示します。公演の詳細文に名前のある共演グループも拾って、出演者として表示します。</p>
         </div>
       </article>
       <article class="card reveal">
@@ -492,7 +443,7 @@
         </div>
         <div class="body">
           <h3>新着・変更をプッシュ通知</h3>
-          <p>新規ライブの追加や、日時・会場の変更があったら通知。グループごとに通知のオン／オフも切り替えられます。深夜は静かになる設計です。</p>
+          <p>新規ライブの追加や、日時・会場の変更があったら通知。グループごとに通知のオン／オフも切り替えられます。ログインなしでも通知をオンにできて、通知をタップするとその公演の詳細が開きます。深夜は静かになる設計です。</p>
         </div>
       </article>
       <article class="card reveal">
@@ -509,11 +460,24 @@
       </article>
       <article class="card reveal">
         <div class="viz viz-lav">
+          <div class="mini-list">
+            <div class="mini-row"><i style="--c:#ec4899"></i>14:00 公演 ＠ 渋谷<time>1公演目</time></div>
+            <div class="mini-row"><i style="--c:#6366f1"></i>18:30 公演 ＠ 新宿<time>回れる</time></div>
+            <div class="mini-row"><i style="--c:#10b981"></i>移動は約30分<time>提案中</time></div>
+          </div>
+        </div>
+        <div class="body">
+          <h3>同日ハシゴの提案</h3>
+          <p>同じ日に行ける公演が重なったら、開始時間の間隔と会場の近さから「この組み合わせなら回れる」を提案します。行く予定や推しグループ同士が対象で、1日に2公演回したい日に役立ちます。</p>
+        </div>
+      </article>
+      <article class="card reveal">
+        <div class="viz viz-lav">
           <div class="cal-mini" id="calMini"></div>
         </div>
         <div class="body">
           <h3>見方は4つ、気分で切替</h3>
-          <p>リスト／行く予定／週表示／月表示。週表示は日曜はじまりの帯で1週間の件数と誕生日・周年バッジが一目瞭然。詳しくは下の「触ってみる」で。</p>
+          <p>リスト／行く予定／週表示／月表示。週表示は日曜はじまりの帯で1週間の件数と誕生日・周年バッジが一目瞭然。詳しくは下の「4つの表示」で。</p>
         </div>
       </article>
       <article class="card reveal">
@@ -528,6 +492,46 @@
         <div class="body">
           <h3>会場マップ＆乗換リンク</h3>
           <p>よく行く会場を地図にピン表示して、今後のイベント件数まで。イベント詳細からは地図と電車の乗換検索へそのまま飛べます。</p>
+        </div>
+      </article>
+      <article class="card reveal">
+        <div class="viz viz-peach">
+          <div class="mini-list">
+            <div class="mini-row"><i style="--c:#f59e0b"></i>ドリンク代<time>¥700</time></div>
+            <div class="mini-row"><i style="--c:#ec4899"></i>会場内ロッカー<time>あり</time></div>
+            <div class="mini-row"><i style="--c:#38bdf8"></i>最寄り駅のロッカー<time>あり</time></div>
+          </div>
+        </div>
+        <div class="body">
+          <h3>会場メモ</h3>
+          <p>180を超える会場について、ドリンク代、会場内のロッカー・クローク、最寄り駅のロッカーをまとめました。公演詳細の会場名の下に出るので、出かける前にそのまま確認できます。</p>
+        </div>
+      </article>
+      <article class="card reveal">
+        <div class="viz viz-mint">
+          <div class="mini-list">
+            <div class="mini-row"><i style="--c:#1db954"></i>♪ 青春イマージュ<time>代表曲</time></div>
+            <div class="mini-row"><i style="--c:#1db954"></i>♪ ホワイトイノセンス<time>代表曲</time></div>
+            <div class="mini-row"><i style="--c:#1db954"></i>♪ アイラブユーを急いで！<time>代表曲</time></div>
+          </div>
+        </div>
+        <div class="body">
+          <h3>予習曲リスト</h3>
+          <p>公演ごとに、出演グループの代表曲をリストで表示します。曲名をタップするとSpotifyで開くので、はじめて見るグループも当日までに予習できます。</p>
+        </div>
+      </article>
+      <article class="card reveal">
+        <div class="viz viz-sky">
+          <div class="share-card" style="background:var(--sky); color:var(--sky-deep)">
+            <small>公演当日の天気</small>
+            <div class="r"><span>12/24 ＠ Zepp Shinjuku</span><span>晴れ</span></div>
+            <div class="r"><span>最高気温</span><span>11℃</span></div>
+            <div class="r"><span>降水確率</span><span>10%</span></div>
+          </div>
+        </div>
+        <div class="body">
+          <h3>当日の天気も一緒に</h3>
+          <p>公演の詳細で、その日の天気と24時間予報が見られます。会場の場所をもとに予報を取るので、雨や雪の日は出かける前に気づけます。公演カードの中では、天気に合わせた小さな演出も出ます。</p>
         </div>
       </article>
       <article class="card reveal">
@@ -585,66 +589,32 @@
           <p>はじめての人向けの特典（新規特典）や、物販の値段・ルールをグループごとに表示。現場で「いくら持っていけばいい？」「どう並ぶの？」と焦らなくて済みます。</p>
         </div>
       </article>
-    </div>
-  </section>
-
-  <!-- ================= PLAYGROUND ================= -->
-  <section id="playground">
-    <div class="play reveal">
-      <h2 class="display">さわって、<br />ためしてみよう。</h2>
-      <p>色ひとつでページ全体の雰囲気が変わって、ボタンは押し合って、形はもにょっと変わる。Oshi-Calの「触ってて楽しい」感覚を、このページでもそのまま体験できます。</p>
-      <div class="play-grid">
-        <div class="play-box">
-          <h3>ボタン群は、押し合う</h3>
-          <p>選んだボタンがふわっと広がって、隣を押しのける。本物のアプリの表示切替と同じ動きです。</p>
-          <div class="bgroup" role="tablist" aria-label="表示切替デモ">
-            <button type="button" class="sel" data-view="list" role="tab" aria-selected="true">✓ リスト</button>
-            <button type="button" data-view="week" role="tab" aria-selected="false">週表示</button>
-            <button type="button" data-view="month" role="tab" aria-selected="false">月表示</button>
-          </div>
-          <div class="viewpane" id="viewpane"></div>
-        </div>
-        <div class="play-box">
-          <h3>波打つカウントダウン</h3>
-          <p>次の推しライブまでの進み具合は、波のプログレスで。ちょっと楽しい、残り時間の表示です。</p>
-          <div class="wave-wrap">
-            <div class="wave-num"><span id="waveDays">—</span> <small>日後にライブ ／ 12月24日 YON PIECE</small></div>
-            <svg class="wave-svg" viewBox="0 0 600 44" preserveAspectRatio="none" aria-hidden="true">
-              <path class="wave-track" d="M4 22 Q 40 6, 76 22 T 148 22 T 220 22 T 292 22 T 364 22 T 436 22 T 508 22 T 580 22 T 596 22"/>
-              <path class="wave-fill" id="waveFill" d="M4 22 Q 40 6, 76 22 T 148 22 T 220 22 T 292 22 T 364 22 T 436 22 T 508 22 T 580 22 T 596 22"/>
-            </svg>
-          </div>
-          <h3 style="margin-top:1.6rem">テーマカラーを変える</h3>
-          <p>色ひとつ選ぶだけで、ページ全体の色がその色に合わせて生まれ変わります。アプリの色の決まり方と、同じ仕組みです。</p>
-          <div class="seeds" id="seeds">
-            <button type="button" class="seed-dot sel" data-seed="pink" style="--c:#f9a8d4; background:#f9a8d4" aria-label="淡いピンク"></button>
-            <button type="button" class="seed-dot" data-seed="lav" style="--c:#b7a6f5; background:#b7a6f5" aria-label="ラベンダー"></button>
-            <button type="button" class="seed-dot" data-seed="mint" style="--c:#6fd3a7; background:#6fd3a7" aria-label="ミント"></button>
-            <button type="button" class="seed-dot" data-seed="peach" style="--c:#ffb877; background:#ffb877" aria-label="ピーチ"></button>
-            <button type="button" class="seed-dot" data-seed="sky" style="--c:#7cc0f2; background:#7cc0f2" aria-label="スカイ"></button>
-          </div>
-          <div class="seed-name" id="seedName">いまのテーマカラー：淡いピンク（アプリと同じ色）</div>
-        </div>
-        <div class="play-box">
-          <h3>形は、もにょっと変わる</h3>
-          <p>タップすると形がもにょっと変わります。カードもボタンも、ただ丸いだけじゃないところがポイントです。</p>
-          <div class="shapes">
-            <button type="button" class="morph-shape" id="morphShape" aria-label="形を変える"></button>
-            <span class="shape-note" id="shapeNote">いまの形：まんまる</span>
+      <article class="card reveal">
+        <div class="viz viz-pink">
+          <div class="push-bubble">
+            <b>✨ 見どころ</b>
+            <p>東名阪ツアーの東京公演がEX THEATER ROPPONGIで開催。開演19:00、料金はS前方4000円から案内されています。</p>
           </div>
         </div>
-        <div class="play-box">
-          <h3>ハートも、ぶわん。</h3>
-          <p>お気に入り（＝行く予定）のハート。控えめなスプリングで、全ボタン共通の押し心地になっています。</p>
-          <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap">
-            <button type="button" id="favBtn" aria-pressed="false" style="display:inline-flex; align-items:center; gap:.55rem; background:var(--seed); color:#40142a; font-weight:900; padding:.85rem 1.5rem; border-radius:999px; font-size:1rem; min-height:3.2rem">
-              <svg id="favHeart" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 20.7C6 16.6 3 13.3 3 9.6 3 7 5 5 7.5 5c1.7 0 3.4 1 4.5 2.6C13.1 6 14.8 5 16.5 5 19 5 21 7 21 9.6c0 3.7-3 7-9 11.1z"/></svg>
-              行く予定 <span id="favCount" style="background:rgba(255,255,255,.65); border-radius:999px; padding:.1rem .55rem; font-size:.85rem">0</span>
-            </button>
-            <span class="shape-note" id="favNote">タップしてみて</span>
+        <div class="body">
+          <h3>見どころメモ</h3>
+          <p>公演ごとに、見どころを短いメモで添えます。公演情報をもとにAIが作るので、初めて知る公演でも、どんなライブかをつかめます。</p>
+        </div>
+      </article>
+      <article class="card reveal">
+        <div class="viz viz-lav">
+          <div class="share-card">
+            <small>参戦レポート</small>
+            <div class="r"><span>12/24 YON PIECE</span><span>Zepp Shinjuku</span></div>
+            <div class="r"><span>チェキ</span><span>3枚</span></div>
+            <div class="r"><span>感想</span><span>公開中</span></div>
           </div>
         </div>
-      </div>
+        <div class="body">
+          <h3>参戦レポート</h3>
+          <p>行ったライブの記録をレポートにして公開できます。みんなのレポートはタイムラインで見られて、自分の参戦の振り返りにもなります。</p>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -707,7 +677,7 @@
     <div class="band">
       <div class="band-main reveal">
         <h3 class="display">端末を変えても、<br />推し活はそのまま。</h3>
-        <p>ログインすれば、お気に入り・メモ・グループ設定が端末間で同期されます。予定には自分だけのメモや手動イベントも追加できて、Googleカレンダーへの購読（ICS）で新規ライブが自動で並ぶ使い方も。トップには「今週のハイライト」が出て、週の注目ライブがひと目で分かります。グループごとの個別ページもあるので、推しの名前で検索してたどり着くことも。ブラウザで開くだけのPWAだから、インストールもアプリストアも要りません。</p>
+        <p>ログインすれば、お気に入り・メモ・グループ設定が端末間で同期されます。予定には自分だけのメモや手動イベントも追加できて、Googleカレンダーへの購読（ICS）で新規ライブが自動で並ぶ使い方も。トップには「今週のハイライト」が出て、週の注目ライブがひと目で分かります。グループごとの個別ページもあるので、推しの名前で検索してたどり着くことも。ブラウザで開くだけのPWAだから、インストールもアプリストアも要りません。予定データの読み込みも軽くなって、開いてすぐ表示されます。</p>
       </div>
       <div class="band-side reveal">
         <h3>家計にも、やさしく。</h3>
@@ -761,7 +731,7 @@
     <a href="https://live.oshi-cal.app/" target="_blank" rel="noopener">アプリ本体</a>
     <a href="https://live.oshi-cal.app/groups/" target="_blank" rel="noopener">グループ一覧ページ</a>
   </nav>
-  <p style="font-size:11px;line-height:1.8;opacity:.7;max-width:640px;margin:10px auto 0">Oshi-Calは非公式のファンツールです。掲載している予定は各公式情報を自動で集約したもので、正確な内容は公式サイトでもご確認ください。掲載に関するお問い合わせ・削除のご希望は<a href="https://x.com/onelove221218" target="_blank" rel="noopener" style="text-decoration:underline">X（@onelove221218）</a>までお願いします。 ／ <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" style="text-decoration:underline">プライバシーポリシー</a></p>
+  <p style="font-size:11px;line-height:1.8;opacity:.9;max-width:640px;margin:10px auto 0">Oshi-Calは非公式のファンツールです。掲載している予定は各公式情報を自動で集約したもので、正確な内容は公式サイトでもご確認ください。掲載に関するお問い合わせ・削除のご希望は<a href="https://x.com/onelove221218" target="_blank" rel="noopener" style="text-decoration:underline">X（@onelove221218）</a>までお願いします。 ／ <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" style="text-decoration:underline">プライバシーポリシー</a></p>
 </footer>
 
 <script>
@@ -815,100 +785,6 @@
     if (fill) fill.style.strokeDashoffset = String(600 - 600*p);
   }
   tick(); setInterval(tick, 60000);
-
-  /* ---- button group demo ---- */
-  var panes = {
-    list:
-      '<div class="vp-row"><span>12/24 YON PIECE ＠ Zepp Shinjuku</span><time>17:45</time></div>' +
-      '<div class="vp-row"><span>12/26 SP 4MAN LIVE『TETRA!!』</span><time>ほか</time></div>' +
-      '<div class="vp-row"><span>12/28 わーすた大感謝祭 ＠ 竹芝</span><time>開演前</time></div>',
-    week:
-      '<div class="vp-week"><div>日<b>2</b></div><div>月<b>0</b></div><div>火<b>1</b></div><div class="hot">水<b>3</b></div><div>木<b>1</b></div><div>金<b>4</b></div><div>土<b>5</b></div></div>' +
-      '<p style="margin:.8rem 0 0; font-size:.82rem; color:#dfb9cf; font-weight:700">🎂 誕生日バッジ・周年バッジもここに出ます</p>',
-    month:
-      '<div class="vp-month">' + (function(){
-        var s="", has={3:1,7:1,12:1,13:1,19:1,24:1,26:1,28:1};
-        for (var d=1; d<=28; d++) s += '<span class="'+(has[d]?"has":"")+'">'+d+'</span>';
-        return s;
-      })() + '</div>'
-  };
-  var pane = document.getElementById("viewpane");
-  pane.innerHTML = panes.list;
-  var bgBtns = document.querySelectorAll(".bgroup button");
-  bgBtns.forEach(function(btn){
-    btn.addEventListener("click", function(){
-      bgBtns.forEach(function(b){
-        b.classList.remove("sel"); b.setAttribute("aria-selected","false");
-        b.textContent = b.textContent.replace("✓ ","");
-      });
-      btn.classList.add("sel"); btn.setAttribute("aria-selected","true");
-      btn.textContent = "✓ " + btn.textContent;
-      pane.innerHTML = panes[btn.getAttribute("data-view")];
-    });
-  });
-
-  /* ---- theme color picker ---- */
-  var seeds = {
-    pink:  {seed:"#f9a8d4", deep:"#c2437e", ink:"#7c1d4e", soft:"#fde7f1", softer:"#fdf2f7", cont:"#fbd3e6", name:"淡いピンク（アプリと同じ色）"},
-    lav:   {seed:"#b7a6f5", deep:"#6a54c9", ink:"#46348f", soft:"#ece7fd", softer:"#f4f1fe", cont:"#ddd2fb", name:"ラベンダー"},
-    mint:  {seed:"#6fd3a7", deep:"#1c8a5f", ink:"#0f5c3e", soft:"#ddf5e9", softer:"#edfaf3", cont:"#c2ecd7", name:"ミント"},
-    peach: {seed:"#ffb877", deep:"#c05f14", ink:"#7e3c08", soft:"#ffe9d6", softer:"#fff5ec", cont:"#ffd9b8", name:"ピーチ"},
-    sky:   {seed:"#7cc0f2", deep:"#2470ad", ink:"#174e7c", soft:"#e0f0fc", softer:"#eef7fd", cont:"#c6e3f9", name:"スカイ"}
-  };
-  var root = document.documentElement;
-  var seedName = document.getElementById("seedName");
-  document.querySelectorAll(".seed-dot").forEach(function(dot){
-    dot.addEventListener("click", function(){
-      document.querySelectorAll(".seed-dot").forEach(function(d){ d.classList.remove("sel"); });
-      dot.classList.add("sel");
-      var s = seeds[dot.getAttribute("data-seed")];
-      root.style.setProperty("--seed", s.seed);
-      root.style.setProperty("--seed-deep", s.deep);
-      root.style.setProperty("--seed-ink", s.ink);
-      root.style.setProperty("--seed-soft", s.soft);
-      root.style.setProperty("--seed-softer", s.softer);
-      root.style.setProperty("--seed-container", s.cont);
-      seedName.textContent = "いまのテーマカラー：" + s.name;
-    });
-  });
-
-  /* ---- shape morph playground ---- */
-  var shapes = [
-    {r:"50%", n:"まんまる"},
-    {r:"38% 62% 60% 40% / 45% 42% 58% 55%", n:"ぶらぶらした丸（アプリのロゴと同じ）"},
-    {r:"30% 70% 70% 30% / 30% 30% 70% 70%", n:"ゆがんだ雫"},
-    {r:"18px", n:"角丸スクエア"},
-    {r:"70% 30% 46% 54% / 60% 42% 58% 40%", n:"うねうねブロブ"},
-    {r:"50% 50% 18px 18px", n:"ドーム型"}
-  ];
-  var si = 0;
-  var ms = document.getElementById("morphShape");
-  var sn = document.getElementById("shapeNote");
-  ms.style.borderRadius = shapes[0].r;
-  ms.addEventListener("click", function(){
-    si = (si+1) % shapes.length;
-    ms.style.borderRadius = shapes[si].r;
-    sn.textContent = "いまの形：" + shapes[si].n;
-  });
-
-  /* ---- favorite demo ---- */
-  var favOn = false, favN = 0;
-  var favBtn = document.getElementById("favBtn");
-  var favHeart = document.getElementById("favHeart");
-  var favCount = document.getElementById("favCount");
-  var favNote = document.getElementById("favNote");
-  favBtn.addEventListener("click", function(){
-    favOn = !favOn;
-    favN = favOn ? favN+1 : Math.max(0, favN-1);
-    favBtn.setAttribute("aria-pressed", String(favOn));
-    favHeart.setAttribute("fill", favOn ? "currentColor" : "none");
-    favCount.textContent = favN;
-    favNote.textContent = favOn ? "行く予定に入ったよ" : "タップしてみて";
-    favBtn.animate(
-      [{transform:"scale(1)"},{transform:"scale(1.07)"},{transform:"scale(.98)"},{transform:"scale(1)"}],
-      {duration:420, easing:"cubic-bezier(.34,1.56,.44,1)"}
-    );
-  });
 
   /* ---- theme toggle ---- */
   var themeBtn = document.getElementById("themeBtn");
