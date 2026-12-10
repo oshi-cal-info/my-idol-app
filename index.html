@@ -2025,7 +2025,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1625</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1655</div>
             </div>
         </div>
     </div>
@@ -15285,15 +15285,16 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let reportViewId_ = null;     // みんなのレポート詳細を開いているときのレポート id
         let reportDeepLinkDoc_ = null; // ?report= で直接開いた公開レポート（一覧の取得結果に無くても保持する）
         // SNS化 段階A：プロフィール
-        let myProfile_ = null;        // 自分のプロフィール { name, icon }（未読込は null）
+        let myProfile_ = null;        // 自分のプロフィール { name, icon, bio, x, instagram }（未読込は null）
         let myProfileLoaded_ = false;
         let profileEditOpen_ = false; // プロフィール編集欄を開いているか
         let profileIconDraft_ = null; // 編集中のアイコン（null=未変更 / ''=消す / 文字列=新しいアイコン）
         let reportProfileUid_ = null; // みんなのレポートで他人のプロフィール画面を開いているときの uid
-        let authorProfile_ = null;    // プロフィール画面表示中の相手 { uid, name, icon }
+        let authorProfile_ = null;    // プロフィール画面表示中の相手 { uid, name, icon, bio, x, instagram }
         let authorProfileLoading_ = false;
         const PROFILE_ICON_EDGE_ = 192;            // アイコン圧縮後の長辺の上限 px
         const PROFILE_ICON_MAX_BYTES_ = 40 * 1024; // アイコン1枚の容量の目安
+        const PROFILE_BIO_MAX_ = 140;              // 自己紹介の文字数上限
         // SNS化 段階D：フォロー
         let myFollowing_ = null;         // 自分がフォローしている uid の Set（未読込は null）
         let followCounts_ = {};          // uid -> { following, followers }（プロフィール画面の表示用）
@@ -15372,12 +15373,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const doc = await db.collection('profiles').doc(currentUser.uid).get();
                 if (doc.exists) {
                     const d = doc.data();
-                    myProfile_ = { name: d.name || '', icon: d.icon || '' };
+                    myProfile_ = { name: d.name || '', icon: d.icon || '', bio: d.bio || '', x: d.x || '', instagram: d.instagram || '' };
                 } else {
-                    myProfile_ = { name: currentUser.displayName || '', icon: currentUser.photoURL || '' };
+                    myProfile_ = { name: currentUser.displayName || '', icon: currentUser.photoURL || '', bio: '', x: '', instagram: '' };
                 }
             } catch (e) {
-                myProfile_ = { name: currentUser.displayName || '', icon: currentUser.photoURL || '' };
+                myProfile_ = { name: currentUser.displayName || '', icon: currentUser.photoURL || '', bio: '', x: '', instagram: '' };
             }
             myProfileLoaded_ = true;
             if (myProfile_.name) reportAuthorName_ = myProfile_.name;
@@ -15391,6 +15392,30 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (icon) return `<img src="${escapeHtml(icon)}" alt="" class="rounded-full object-cover flex-shrink-0" style="width:${s}px;height:${s}px;">`;
             const ch = escapeHtml(String(name || '?').slice(0, 1));
             return `<span class="rounded-full bg-pink-100 text-pink-500 font-bold flex items-center justify-center flex-shrink-0" style="width:${s}px;height:${s}px;font-size:${Math.max(10, Math.round(s * 0.45))}px;">${ch}</span>`;
+        }
+
+        // SNS の入力をユーザー名だけに正規化する。ユーザー名そのもの・@付き・
+        // プロフィール URL のどれで入れてもユーザー名を取り出す。空欄は ''、
+        // ユーザー名として不正な形は null（保存させない）。
+        function profileSnsNormalize_(raw, kind) {
+            let s = String(raw || '').trim();
+            if (!s) return '';
+            s = s.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
+            if (kind === 'x') s = s.replace(/^(x\.com|twitter\.com)\//i, '');
+            else s = s.replace(/^instagram\.com\//i, '');
+            s = s.split(/[/?#]/)[0].replace(/^@+/, '');
+            if (kind === 'x') return /^[A-Za-z0-9_]{1,15}$/.test(s) ? s : null;
+            return (/^[A-Za-z0-9._]{1,30}$/.test(s) && s.charAt(0) !== '.' && s.charAt(s.length - 1) !== '.') ? s : null;
+        }
+
+        // プロフィールの SNS リンク部品。保存時にユーザー名として検証済みだが、
+        // 表示時もエスケープし、リンクは別タブ＋ rel=noopener noreferrer で開く。
+        // URL はユーザー名から組み立てるので、任意の URL は入らない。
+        function profileSnsLinksHtml_(prof) {
+            const chips = [];
+            if (prof && prof.x) chips.push(`<a href="https://x.com/${escapeHtml(prof.x)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-white border border-slate-200 text-slate-600 font-bold rounded-full text-[10px]"><i class="fa-brands fa-x-twitter mr-1"></i>@${escapeHtml(prof.x)}</a>`);
+            if (prof && prof.instagram) chips.push(`<a href="https://www.instagram.com/${escapeHtml(prof.instagram)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-white border border-slate-200 text-slate-600 font-bold rounded-full text-[10px]"><i class="fa-brands fa-instagram mr-1"></i>@${escapeHtml(prof.instagram)}</a>`);
+            return chips.length ? `<div class="flex flex-wrap gap-1.5 mt-2">${chips.join('')}</div>` : '';
         }
 
         function toggleProfileEdit_() {
@@ -15457,9 +15482,30 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const name = nameEl ? nameEl.value.trim() : ((myProfile_ && myProfile_.name) || '');
             if (!name) { setReportStatus_('表示名を入れてください'); return; }
             const icon = profileIconDraft_ !== null ? profileIconDraft_ : ((myProfile_ && myProfile_.icon) || '');
+            const bioEl = document.getElementById('profile-bio');
+            const bio = bioEl ? bioEl.value.trim() : ((myProfile_ && myProfile_.bio) || '');
+            if (Array.from(bio).length > PROFILE_BIO_MAX_) { setReportStatus_(`自己紹介は${PROFILE_BIO_MAX_}字までです`); return; }
+            const xEl = document.getElementById('profile-x');
+            const x = profileSnsNormalize_(xEl ? xEl.value : ((myProfile_ && myProfile_.x) || ''), 'x');
+            if (x === null) { setReportStatus_('X のユーザー名の形が正しくありません（半角英数字と _ で15字まで）'); return; }
+            const igEl = document.getElementById('profile-instagram');
+            const instagram = profileSnsNormalize_(igEl ? igEl.value : ((myProfile_ && myProfile_.instagram) || ''), 'instagram');
+            if (instagram === null) { setReportStatus_('Instagram のユーザー名の形が正しくありません（半角英数字と . と _ で30字まで）'); return; }
+            const ref = db.collection('profiles').doc(currentUser.uid);
             try {
-                await db.collection('profiles').doc(currentUser.uid).set({ name, icon, updatedAt: reportTs_() }, { merge: true });
-                myProfile_ = { name, icon };
+                let snsSaved = true;
+                try {
+                    await ref.set({ name, icon, bio, x, instagram, updatedAt: reportTs_() }, { merge: true });
+                } catch (e1) {
+                    if (!(e1 && e1.code === 'permission-denied')) throw e1;
+                    // Firestore ルールが未更新の間は従来分（名前・アイコン）だけを保存し、
+                    // 自己紹介と SNS は保留にする（プロフィール編集自体は止めない）
+                    await ref.set({ name, icon, updatedAt: reportTs_() }, { merge: true });
+                    snsSaved = false;
+                }
+                myProfile_ = snsSaved
+                    ? { name, icon, bio, x, instagram }
+                    : { name, icon, bio: (myProfile_ && myProfile_.bio) || '', x: (myProfile_ && myProfile_.x) || '', instagram: (myProfile_ && myProfile_.instagram) || '' };
                 myProfileLoaded_ = true;
                 reportAuthorName_ = name;
                 profileIconDraft_ = null;
@@ -15467,7 +15513,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 // 従来の表示名（users.reportName）にも合わせておく（従来経路との整合）
                 db.collection('users').doc(currentUser.uid).set({ reportName: name }, { merge: true }).catch(e => console.log('表示名の保存に失敗:', e));
                 renderReportModal_();
-                setReportStatus_('プロフィールを保存しました');
+                setReportStatus_(snsSaved
+                    ? 'プロフィールを保存しました'
+                    : 'プロフィールを保存しました（自己紹介とSNSリンクは、管理者側の設定が終わるまで保存されません）');
             } catch (e) {
                 console.log('プロフィールの保存に失敗:', e);
                 setReportStatus_('プロフィールを保存できませんでした。管理者側の設定（Firestoreルール）が終わっていない可能性があります。');
@@ -15487,6 +15535,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         </div>
                         <button onclick="toggleProfileEdit_()" class="px-3 py-1.5 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px] flex-shrink-0">${profileEditOpen_ ? '閉じる' : '編集'}</button>
                     </div>`;
+            if (p.bio) html += `<p class="text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap mt-2">${escapeHtml(p.bio)}</p>`;
+            html += profileSnsLinksHtml_(p);
             if (profileEditOpen_) {
                 html += `
                     <div class="mt-3 space-y-2.5">
@@ -15494,13 +15544,25 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             <p class="fld-label">表示名</p>
                             <input id="profile-name" type="text" class="fld" value="${escapeHtml(p.name || '')}" placeholder="名前">
                         </div>
+                        <div>
+                            <p class="fld-label">自己紹介（${PROFILE_BIO_MAX_}字まで）</p>
+                            <textarea id="profile-bio" class="fld" rows="3" maxlength="${PROFILE_BIO_MAX_}" placeholder="好きなグループや参戦スタイルなど">${escapeHtml(p.bio || '')}</textarea>
+                        </div>
+                        <div>
+                            <p class="fld-label">X のユーザー名</p>
+                            <input id="profile-x" type="text" class="fld" value="${escapeHtml(p.x || '')}" placeholder="@なしのユーザー名、またはプロフィールのURL" autocomplete="off">
+                        </div>
+                        <div>
+                            <p class="fld-label">Instagram のユーザー名</p>
+                            <input id="profile-instagram" type="text" class="fld" value="${escapeHtml(p.instagram || '')}" placeholder="@なしのユーザー名、またはプロフィールのURL" autocomplete="off">
+                        </div>
                         <div class="flex space-x-2">
                             <button onclick="profileUseGooglePhoto_()" class="flex-1 py-2 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px]">Googleの写真</button>
                             <label class="flex-1 py-2 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px] text-center cursor-pointer">画像を選ぶ<input type="file" accept="image/*" class="hidden" onchange="profileIconFile_(this)"></label>
                             <button onclick="profileClearIcon_()" class="flex-1 py-2 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px]">消す</button>
                         </div>
                         <button onclick="saveMyProfile_()" class="w-full py-2.5 bg-pink-500 text-white font-bold rounded-2xl text-[11px]">プロフィールを保存する</button>
-                        <p class="text-[10px] text-slate-400 leading-relaxed">アイコン画像は端末で小さく圧縮して保存します。前に公開したレポートの表示名・アイコンは、その時点のまま変わりません。</p>
+                        <p class="text-[10px] text-slate-400 leading-relaxed">自己紹介とSNSリンクも公開プロフィールに出ます。アイコン画像は端末で小さく圧縮して保存します。前に公開したレポートの表示名・アイコンは、その時点のまま変わりません。</p>
                     </div>`;
             }
             return html + '</div>';
@@ -15595,7 +15657,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const doc = await db.collection('profiles').doc(uid).get();
                 if (doc.exists && reportProfileUid_ === uid) {
                     const d = doc.data();
-                    authorProfile_ = { uid, name: d.name || (authorProfile_ && authorProfile_.name) || '', icon: d.icon || (authorProfile_ && authorProfile_.icon) || '' };
+                    authorProfile_ = { uid, name: d.name || (authorProfile_ && authorProfile_.name) || '', icon: d.icon || (authorProfile_ && authorProfile_.icon) || '', bio: d.bio || '', x: d.x || '', instagram: d.instagram || '' };
                     if (reportTab_ === 'all') renderReportModal_();
                 }
             } catch (e) {
@@ -16706,6 +16768,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     </div>
                     ${isMe ? '' : `<button onclick="toggleFollow_('${uid}')" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold flex-shrink-0 ${followingNow ? 'bg-white border border-pink-300 text-pink-500' : 'bg-pink-500 text-white'}">${followingNow ? 'フォロー中' : 'フォローする'}</button>`}
                 </div>
+                ${prof.bio ? `<div class="bg-slate-50 rounded-2xl px-3 py-2.5 mt-2"><p class="text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap">${escapeHtml(prof.bio)}</p></div>` : ''}
+                ${profileSnsLinksHtml_(prof)}
                 <div class="space-y-1.5 mt-3">${cards || '<p class="text-[11px] text-slate-400 px-1 py-3 text-center">公開レポートが読み込めていません</p>'}</div>
             `;
         }
