@@ -2025,7 +2025,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1543</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1625</div>
             </div>
         </div>
     </div>
@@ -12360,6 +12360,30 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (lineOtherDate(lineOfMatch(m2.index))) continue; // 別日程の「会場：」は採らない
                 return cleanV(m2[1]);
             }
+            // 「場所：」表記（TimeTree等のメモで多い）も会場として拾う。ただし
+            // ・値が食い違う「場所：」が複数あるメモ（複数ステージの合同告知）は
+            //   どれが当公演の会場か決められないので採らない
+            // ・特典会の行に出てくる「場所：A」のようなブース表記は採らない
+            // ・集合場所は会場そのものとは限らないので採らない
+            // ・「。」を含む文の形をした値は会場名ではないので採らない
+            // （2026-12-10、なみけし東名阪ツアーで「場所：EX THEATER ROPPONGI」
+            // が拾えず、タイトル由来の「東京公演」が会場に出た誤認の防止）。
+            const bashoVals = [];
+            const m2bre = /場所\s*[:：]\s*(.+)/g;
+            let m2b;
+            while ((m2b = m2bre.exec(text)) !== null) {
+                const lineB = lineOfMatch(m2b.index);
+                if (lineOtherDate(lineB)) continue; // 別日程の「場所：」は採らない
+                if (lineB.includes('集合場所')) continue;
+                const posInLine = m2b.index - (text.lastIndexOf('\n', m2b.index) + 1);
+                if (lineB.slice(0, posInLine).includes('特典会')) continue;
+                const vb = cleanV(m2b[1]);
+                if (!vb || vb.length < 2 || vb.length > 60) continue;
+                if (vb.includes('円') || vb.includes('http') || vb.includes('。')) continue;
+                if (/未定|調整中|後日|変更/.test(vb) || /予定$/.test(vb)) continue;
+                if (!bashoVals.includes(vb)) bashoVals.push(vb);
+            }
+            if (bashoVals.length === 1) return bashoVals[0];
             const m3re = /会場\s+(.+)/g;
             let m3;
             while ((m3 = m3re.exec(text)) !== null) {
@@ -12411,6 +12435,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (/^[はがをにへのと]/.test(v) || /\d+年\d+月/.test(v)) return '';
                 if (/\d{1,2}:\d{2}/.test(v)) return '';
                 if (PREFECTURES.includes(v)) return '';
+                // 「東京公演」のような公演区分（ツアーの都市別公演名）は会場ではない
+                // （2026-12-10、タイトル末尾の「…」東京公演 が会場に出た誤認の防止）
+                if (/公演$/.test(v)) return '';
                 if (/^\d/.test(v)) return '';
                 return v;
             };
