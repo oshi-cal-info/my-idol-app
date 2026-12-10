@@ -2035,7 +2035,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-2320</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261211-0016</div>
             </div>
         </div>
     </div>
@@ -10444,12 +10444,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function rebuildGroupKeys(includePast) {
             const map = new Map();
             const clusters = new Map();
+            const soloKeys = new Set();
             const todayStr = dayjs().format('YYYY-MM-DD');
             events.forEach(ev => {
                 // 初回は未来分だけ引き直して軽くする。過去分は必要になった時点で全件引き直す
                 if (!includePast && ev.date && ev.date < todayStr) return;
                 const p = favGroupParts(ev);
-                if (p.solo) { map.set(ev.id, p.solo); return; }
+                if (p.solo) { map.set(ev.id, p.solo); soloKeys.add(p.solo); return; }
                 if (!clusters.has(p.stem)) clusters.set(p.stem, { days: new Set(), items: [] });
                 const c = clusters.get(p.stem);
                 if (p.day) c.days.add(p.day);
@@ -10458,9 +10459,149 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             clusters.forEach((c, stem) => {
                 c.items.forEach(it => map.set(it.id, c.days.size <= 1 ? stem : stem + (it.day || '__nodate__')));
             });
+            mergeClustersByTicketUrl_(map, soloKeys);
             groupKeyCache = map;
             groupKeyCacheSrc = events;
             groupKeysIncludePast = !!includePast;
+        }
+
+        // メモ内のチケット販売URLを全部返す（正規化済み・完全なものだけ）。
+        // Xの表示省略で「…」や「...」を含む壊れたURLと、pia等の検索URL
+        // （公演ページではない）は証拠に使えないので除く（BUG #97/#98）
+        function ticketUrlsInMemo_(memo) {
+            const s = String(memo || '');
+            const found = new Set();
+            (s.match(/https?:\/\/[^\s<>"'）\)]+/g) || []).forEach(u => {
+                if (TICKET_DOMAINS.some(d => u.includes(d))) found.add(u);
+            });
+            const alt = TICKET_DOMAINS.slice().sort((a, b) => b.length - a.length).map(d => d.replace(/\./g, '\\.')).join('|');
+            const re = new RegExp('(?:^|[^\\w.\\-/])((?:' + alt + ')/[\\w\\-~.?=&%#+/]*)', 'g');
+            let m;
+            while ((m = re.exec(s)) !== null) found.add('https://' + m[1]);
+            return [...found]
+                .map(u => u.replace(/^http:\/\//, 'https://').replace(/&amp;/g, '&').replace(/[.,、。)）」』】]+$/, '').replace(/\/$/, '').toLowerCase())
+                .filter(u => !/…|\.\.\./.test(u) && !u.includes('search'));
+        }
+
+        // 行の「唯一のチケットURL」。完全なチケットURLがちょうど1つだけの行
+        // だけが統合の証拠を持てる（複数URLを列挙する告知メモは、別公演の
+        // ページへのリンクも混ざっていることがあるため）
+        function soleTicketUrl_(e) {
+            const us = ticketUrlsInMemo_(e && e.regulation);
+            return us.length === 1 ? us[0] : '';
+        }
+
+        // タイトル文字集合では別クラスタになるが「同日・同じチケット販売
+        // ページ（完全URLが各行に1つだけ・全データで2日以内にしか現れない）」
+        // を共有するクラスタ同士を統合する（BUG #97: YON PIECE の副題違い）。
+        // 誤統合防止のガード: 会場の両立／DAY1・DAY2の食い違いなし／
+        // 第N部・昼夜の対立なし／Vol.番号の不一致なし／代表タイトルの
+        // 共通接頭辞4文字以上。solo行（タイトル無し・会場名だけ等）は対象外。
+        function mergeClustersByTicketUrl_(map, soloKeys) {
+            const byKey = new Map();
+            events.forEach(ev => {
+                const k = map.get(ev.id);
+                if (k === undefined) return;
+                if (!byKey.has(k)) byKey.set(k, []);
+                byKey.get(k).push(ev);
+            });
+            // ハブURL（複数日程にまたがるアーティストページ等）の判定は
+            // 全イベントでの出現日数で決める（再構築の対象範囲に依らない）
+            const urlDates = new Map();
+            const soleOf = new Map();
+            events.forEach(ev => {
+                const u = soleTicketUrl_(ev);
+                soleOf.set(ev.id, u);
+                if (!u) return;
+                if (!urlDates.has(u)) urlDates.set(u, new Set());
+                urlDates.get(u).add(ev.date);
+            });
+            const byUrl = new Map();
+            byKey.forEach((rows, k) => {
+                if (soloKeys.has(k)) return;
+                rows.forEach(ev => {
+                    const u = soleOf.get(ev.id);
+                    if (!u || urlDates.get(u).size > 2) return;
+                    const gk = ev.date + '|' + u;
+                    if (!byUrl.has(gk)) byUrl.set(gk, new Set());
+                    byUrl.get(gk).add(k);
+                });
+            });
+            const attrCache = new Map();
+            const attrOf = (k) => {
+                if (attrCache.has(k)) return attrCache.get(k);
+                const a = { venues: new Set(), days: new Set(), parts: new Set(), vols: new Set(), title: '', size: 0 };
+                (byKey.get(k) || []).forEach(ev => {
+                    a.size++;
+                    const loc = effectiveLocation(ev);
+                    if (loc) splitVenues(loc).forEach(p => { const vk = venueKey(p); if (vk) a.venues.add(vk); });
+                    const n = normalizeEventTitle(ev.title);
+                    const dm = n.match(/__day([12])$/);
+                    if (dm) a.days.add(dm[1]);
+                    const nb = n.replace(/__day[12]$/, '').replace(/\s+/g, '').toLowerCase();
+                    if (nb.length > a.title.length) a.title = nb;
+                    const t = String(ev.title || '');
+                    let pm;
+                    if ((pm = t.match(/第\s*([12])\s*部/))) a.parts.add(pm[1]);
+                    if ((pm = t.match(/[（(]\s*([12])\s*部\s*[）)]/))) a.parts.add(pm[1]);
+                    if ((pm = t.match(/[（(]([12])[）)]/))) a.parts.add(pm[1]);
+                    if (/昼公演|昼の部/.test(t)) a.parts.add('昼');
+                    if (/夜公演|夜の部/.test(t)) a.parts.add('夜');
+                    const vm = t.match(/vol\.?\s*(\d+)/i);
+                    if (vm) a.vols.add(vm[1]);
+                });
+                attrCache.set(k, a);
+                return a;
+            };
+            const parent = new Map();
+            const find = (x) => {
+                let r = x;
+                while (parent.get(r) !== r) r = parent.get(r);
+                while (parent.get(x) !== r) { const nx = parent.get(x); parent.set(x, r); x = nx; }
+                return r;
+            };
+            const comb = new Map();
+            const combOf = (r) => {
+                if (!comb.has(r)) {
+                    const a = attrOf(r);
+                    comb.set(r, { venues: new Set(a.venues), days: new Set(a.days), parts: new Set(a.parts), vols: new Set(a.vols), title: a.title, size: a.size });
+                }
+                return comb.get(r);
+            };
+            const prefixLen = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; };
+            byUrl.forEach(keys => {
+                if (keys.size < 2) return;
+                const arr = [...keys];
+                arr.forEach(k => { if (!parent.has(k)) parent.set(k, k); });
+                for (let i = 1; i < arr.length; i++) {
+                    const a = find(arr[0]);
+                    const b = find(arr[i]);
+                    if (a === b) continue;
+                    const A = combOf(a);
+                    const B = combOf(b);
+                    const venues = new Set([...A.venues, ...B.venues]);
+                    if (venues.size > 1) continue;
+                    const days = new Set([...A.days, ...B.days]);
+                    if (days.size > 1) continue;
+                    if ((A.days.size === 0) !== (B.days.size === 0)) continue;
+                    const parts = new Set([...A.parts, ...B.parts]);
+                    if ((parts.has('1') && parts.has('2')) || (parts.has('昼') && parts.has('夜'))) continue;
+                    if (A.vols.size && B.vols.size && ![...A.vols].some(v => B.vols.has(v))) continue;
+                    if (prefixLen(A.title, B.title) < 4) continue;
+                    parent.set(b, a);
+                    A.venues = venues;
+                    A.days = days;
+                    A.parts = parts;
+                    A.vols = new Set([...A.vols, ...B.vols]);
+                    A.size += B.size;
+                }
+            });
+            byKey.forEach((rows, k) => {
+                if (!parent.has(k)) return;
+                const root = find(k);
+                if (root === k) return;
+                rows.forEach(ev => map.set(ev.id, root));
+            });
         }
 
         function favGroupKey(e) {
@@ -13076,16 +13217,55 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         const TICKET_DOMAINS = ['tiget.net', 'ticketdive.com', 't-dv.com', 'livepocket.jp', 'eplus.jp', 'ticket.pia.jp', 'w.pia.jp', 't.pia.jp', 'pia.jp', 'l-tike.com', 'passmarket', 'zaiko.io', 'peatix.com', 'confetti-web.com', 'ticket.rakuten.co.jp', 'livefans.jp', 'ticketvillage.jp', 'buzz-ticket.com', 'user.my-th.jp'];
-        function ticketUrl(e) {
-            if (!e || !e.regulation) return '';
-            const memo = String(e.regulation);
-            const urls = memo.match(/https?:\/\/[^\s<>"'）\)]+/g) || [];
-            const hit = urls.find(u => TICKET_DOMAINS.some(d => u.includes(d)));
+        // メモから完全なチケットURLを1つ拾う。Xの表示省略で「…」や「...」で
+        // 切れたURLは存在しないページ（404）になるので候補にしない（BUG #98）
+        function ticketUrlFromMemo_(memo) {
+            if (!memo) return '';
+            const s = String(memo);
+            const urls = s.match(/https?:\/\/[^\s<>"'）\)]+/g) || [];
+            const hit = urls.find(u => !/…|\.\.\./.test(u) && TICKET_DOMAINS.some(d => u.includes(d)));
             if (hit) return hit;
             // https:// 無しで書かれたチケットURL（例: t-dv.com/xxxx、ticketvillage.jp/events/xxxx）も拾う
             const alt = TICKET_DOMAINS.slice().sort((a, b) => b.length - a.length).map(d => d.replace(/\./g, '\\.')).join('|');
-            const m = memo.match(new RegExp('(?:^|[^\\w.\\-/])((?:' + alt + ')/[\\w\\-~.?=&%#+/]*)'));
-            return m ? 'https://' + m[1] : '';
+            const re = new RegExp('(?:^|[^\\w.\\-/])((?:' + alt + ')/[\\w\\-~.?=&%#+/]*)', 'g');
+            let m;
+            while ((m = re.exec(s)) !== null) {
+                const pos = m.index + m[0].length;
+                if (s.charAt(pos) === '…' || s.startsWith('...', pos)) continue;
+                return 'https://' + m[1];
+            }
+            return '';
+        }
+        // メモ内のチケットURLが省略で切れているかどうか
+        function hasTruncatedTicketUrl_(memo) {
+            const s = String(memo || '');
+            const urls = s.match(/https?:\/\/[^\s<>"'）\)]+/g) || [];
+            if (urls.some(u => /…|\.\.\./.test(u) && TICKET_DOMAINS.some(d => u.includes(d)))) return true;
+            const alt = TICKET_DOMAINS.slice().sort((a, b) => b.length - a.length).map(d => d.replace(/\./g, '\\.')).join('|');
+            const re = new RegExp('(?:^|[^\\w.\\-/])((?:' + alt + ')/[\\w\\-~.?=&%#+/]*)', 'g');
+            let m;
+            while ((m = re.exec(s)) !== null) {
+                const pos = m.index + m[0].length;
+                if (s.charAt(pos) === '…' || s.startsWith('...', pos)) return true;
+            }
+            return false;
+        }
+        function ticketUrl(e) {
+            if (!e || !e.regulation) return '';
+            const own = ticketUrlFromMemo_(e.regulation);
+            if (own) return own;
+            // 自分のメモのURLが省略で切れている場合だけ、同じ公演（束ね）の
+            // 他行のメモから完全なURLを借りる。得られなければボタン自体を
+            // 出さない（404に飛ばさない）
+            if (!hasTruncatedTicketUrl_(e.regulation)) return '';
+            if (typeof events === 'undefined' || !e.id) return '';
+            const key = favGroupKey(e);
+            for (const ev of events) {
+                if (!ev || ev.id === e.id || favGroupKey(ev) !== key) continue;
+                const u = ticketUrlFromMemo_(ev.regulation);
+                if (u) return u;
+            }
+            return '';
         }
 
         function venueScheduleHtml(e) {
@@ -13467,7 +13647,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const dateFormatted = dayjs(rep.date).isValid() ? dayjs(rep.date).format('M月D日(dd)') : rep.date;
             const isToday = dayjs(rep.date).isToday();
             const anyFav = list.some(e => favorites.has(e.id));
-            const times = [...new Set(list.map(e => e.time))].sort();
+            // 時刻不明（00:00）の行が混ざっても、判明している時刻を見出しにする
+            const allTimes = [...new Set(list.map(e => e.time))].sort();
+            const knownTimes = allTimes.filter(t => t !== '00:00');
+            const times = knownTimes.length ? knownTimes : allTimes;
             const timeHtml = times.length === 1 ? times[0] : times[0] + '<span class="text-sm font-bold text-slate-400 ml-1">ほか</span>';
             const chipOf_ = e => {
                 const go = groups.find(g => g.name === e.group);
@@ -18990,7 +19173,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     : `<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500"><i class="fa-solid fa-user text-[9px] mr-1"></i>個人の予定</span>`;
 
                 // 時間：グループごとに違う場合はまとめて1つに表示できないので代表の時間を出す
-                const times = [...new Set(list.map(e => e.time))];
+                const allTimes = [...new Set(list.map(e => e.time))];
+                const knownTimes = allTimes.filter(t => t !== '00:00');
+                const times = knownTimes.length ? knownTimes : allTimes;
                 const timeHtml = times.length === 1
                     ? `<span class="text-2xl font-black text-slate-800 tracking-tight">${escapeHtml(times[0])}</span>`
                     : `<span class="text-2xl font-black text-slate-800 tracking-tight">${escapeHtml(times[0])}<span class="text-xs font-bold text-slate-400 ml-1">ほか</span></span>`;
