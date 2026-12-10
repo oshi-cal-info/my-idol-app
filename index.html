@@ -11,12 +11,12 @@
     <meta property="og:site_name" content="Oshi-Cal">
     <meta property="og:title" content="Oshi-Cal - 推し活スケジュール管理">
     <meta property="og:description" content="推しグループのライブ・イベント予定をひとつのカレンダーにまとめて見られる無料Webアプリ。100グループ以上対応、新着ライブやチケット締切はプッシュ通知でお知らせ。">
-    <meta property="og:url" content="https://oshi-cal-info.github.io/my-idol-app/">
-    <meta property="og:image" content="https://oshi-cal-info.github.io/my-idol-app/ogp-v4.png">
+    <meta property="og:url" content="https://live.oshi-cal.app/">
+    <meta property="og:image" content="https://live.oshi-cal.app/ogp-v4.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Oshi-Cal - 推し活スケジュール管理">
     <meta name="twitter:description" content="推しグループのライブ・イベント予定をひとつのカレンダーにまとめて見られる無料Webアプリ。100グループ以上対応、新着ライブやチケット締切はプッシュ通知でお知らせ。">
-    <meta name="twitter:image" content="https://oshi-cal-info.github.io/my-idol-app/ogp-v4.png">
+    <meta name="twitter:image" content="https://live.oshi-cal.app/ogp-v4.png">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%85%3C/text%3E%3C/svg%3E">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -1997,8 +1997,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             <button onclick="resetGroupsToDefault()" class="mt-2 w-full py-1.5 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
-            <a href="https://oshi-cal-info.github.io/my-idol-app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261209-2208</div>
+            <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1437</div>
             </div>
         </div>
     </div>
@@ -2500,7 +2500,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         const AUTO_SYNC_CSV_URL = "https://docs.google.com/spreadsheets/d/1Pl3WUmqOdgE6IHMxNsOiemRu_A-EDk6xmIino4CKaEQ/export?format=csv&gid=1841666453";
         // 全件版（本体シート）。通常読み込みは「未来分」タブの軽量CSVを使い、過去分が必要な場面でのみこちらを取り直す
         const FULL_SYNC_CSV_URL = "https://docs.google.com/spreadsheets/d/1Pl3WUmqOdgE6IHMxNsOiemRu_A-EDk6xmIino4CKaEQ/export?format=csv";
-        const SITE_URL = 'https://oshi-cal-info.github.io/my-idol-app/'; // このサイトのURL（シェア文・画像に入れる）
+        const SITE_URL = 'https://live.oshi-cal.app/'; // このサイトのURL（シェア文・画像に入れる）
 
         // ==== Firebase（ログイン・クラウド同期） ====
         const firebaseConfig = {
@@ -16376,7 +16376,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         // レポートの共有URL（アプリへのディープリンク ?report=<id>。?event= / ?group= と同じ流儀）
         function reportShareUrl_(id) {
-            return 'https://oshi-cal-info.github.io/my-idol-app/?report=' + encodeURIComponent(id || '');
+            return 'https://live.oshi-cal.app/?report=' + encodeURIComponent(id || '');
         }
 
         // レポートのシェア（タイトル＋本文を端末の共有シートへ）。
