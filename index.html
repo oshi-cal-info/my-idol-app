@@ -2035,7 +2035,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-2217</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-2320</div>
             </div>
         </div>
     </div>
@@ -12051,6 +12051,36 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             } catch (e) { /* オフライン時はキャッシュ表示 */ }
         }
 
+        // ==== 公演詳細の補完（「_detail」タブを読み、イベント詳細に開場/開演・料金などを表示） ====
+        // Lit.Link 経由の組について、Muse 側ジョブ（detail-fetch-claude）が TicketDive /
+        // LivePocket / TIGET の公演ページから抽出して _detail に保存した詳細。
+        const DETAIL_CSV_URL = "https://docs.google.com/spreadsheets/d/1Pl3WUmqOdgE6IHMxNsOiemRu_A-EDk6xmIino4CKaEQ/export?format=csv&gid=489228799";
+        let detailById = {};
+
+        function applyDetailCsv_(csvText) {
+            const rows = parseCSVRows(csvText);
+            const map = {};
+            rows.slice(1).forEach(r => {
+                if (r[0] && (r[5] || r[6] || r[9] || r[10] || r[11] || r[12])) map[r[0]] = { platform: r[2] || '', url: r[3] || '', open: r[5] || '', start: r[6] || '', venue: r[7] || '', performers: r[8] || '', timetable: r[9] || '', tokuten: r[10] || '', prices: r[11] || '', salesPeriod: r[12] || '' };
+            });
+            if (Object.keys(map).length > 0) detailById = map;
+        }
+
+        async function loadDetailData() {
+            const cached = localStorage.getItem('oshi_cal_detail_cache');
+            if (cached) { try { applyDetailCsv_(cached); } catch (e) {} }
+            try {
+                const res = await fetch(DETAIL_CSV_URL);
+                if (!res.ok) return;
+                const text = await res.text();
+                // 先に画面へ反映してからキャッシュする（BUGS #74 と同じ順序）
+                applyDetailCsv_(text);
+                try { localStorage.setItem('oshi_cal_detail_cache', text); } catch (e) { /* 容量超過時はキャッシュなしで続行 */ }
+                // 取得が終わった時点で詳細を開いていたら、開いたまま詳細の行を出す
+                if (detailEventId) openEventDetail(detailEventId);
+            } catch (e) { /* オフライン時はキャッシュ表示 */ }
+        }
+
         // ==== 週間ハイライト（GASがGeminiで生成し _highlight タブに保存） ====
         const HL_CSV_URL = "https://docs.google.com/spreadsheets/d/1Pl3WUmqOdgE6IHMxNsOiemRu_A-EDk6xmIino4CKaEQ/export?format=csv&gid=864423644";
         let hlData = null; // { from, to, title, bullets[] }
@@ -12121,6 +12151,23 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 return `<div class="flex items-center space-x-2 bg-rose-50/70 text-rose-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-ticket"></i><span>${escapeHtml(label[s.kind] || s.kind)} ${startTxt}${endTxt}</span></div>`;
             }).join('');
             return rows + `<p class="text-[9px] text-slate-300 font-semibold px-1">販売日程は公式Xの告知から自動で拾っています。詳細は公式で確認してね。</p>`;
+        }
+
+        // 詳細モーダル用：チケット販売ページ（TicketDive 等）から補完した公演詳細の行（あれば）
+        // _ai の料金・特典会や _sales の受付日程と重なる項目は、そちらを優先して出さない
+        function detailInfoHtml(e) {
+            const d = detailById[e.id];
+            if (!d) return '';
+            const ai = aiById[e.id];
+            const hasSales = salesById[e.id] && salesById[e.id].length;
+            let rows = '';
+            if (d.open || d.start) rows += `<div class="flex items-center space-x-2 bg-indigo-50/70 text-indigo-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-clock"></i><span>${d.open ? '開場 ' + escapeHtml(d.open) : ''}${d.open && d.start ? ' ／ ' : ''}${d.start ? '開演 ' + escapeHtml(d.start) : ''}</span></div>`;
+            if (d.prices && !(ai && ai.price)) rows += `<div class="flex items-center space-x-2 bg-amber-50/70 text-amber-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-ticket"></i><span>料金 ${escapeHtml(d.prices)}</span></div>`;
+            if (d.tokuten && !(ai && ai.tokutenStart)) rows += `<div class="flex items-center space-x-2 bg-sky-50/70 text-sky-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-camera"></i><span>${escapeHtml(d.tokuten)}</span></div>`;
+            if (d.salesPeriod && !hasSales) rows += `<div class="flex items-center space-x-2 bg-rose-50/70 text-rose-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-ticket"></i><span>受付 ${escapeHtml(d.salesPeriod)}</span></div>`;
+            if (d.timetable) rows += `<div class="flex items-start space-x-2 bg-slate-50 text-slate-500 text-[10px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-list mt-0.5"></i><span>${escapeHtml(d.timetable)}</span></div>`;
+            if (!rows) return '';
+            return rows + `<p class="text-[9px] text-slate-300 font-semibold px-1">公演詳細は${escapeHtml(d.platform || 'チケットページ')}のページから自動で取得しています。最新は公式で確認してね。</p>`;
         }
 
         function tokutenCardHtml(groupName) {
@@ -13476,6 +13523,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         ${stageTimeHtml(e)}
                         ${aiInfoHtml(e)}
                         ${salesInfoHtml(e)}
+                        ${detailInfoHtml(e)}
                         ${unconfirmedNoteHtml(e)}
                         ${venueScheduleHtml(e)}
                         ${renderRegulationHtml(e)}
@@ -19989,6 +20037,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             loadTokutenData(); // 特典データは軽いので本体データと並行して先に読み始める
             loadAiData(); // AI構造化データも並行して読み始める
             loadSalesData(); // チケット販売日程（_sales）も並行して読み始める
+            loadDetailData(); // 公演詳細の補完（_detail）も並行して読み始める
             loadHighlightData(); // 週間ハイライトも並行して読み始める
             loadPublicTimeline_(); // みんなのレポート新着（表側タイムライン）も並行して読み始める
             updateCalLinkUI();
