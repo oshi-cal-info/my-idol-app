@@ -2025,7 +2025,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1720</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1732</div>
             </div>
         </div>
     </div>
@@ -15327,7 +15327,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const modal = document.getElementById('report-modal');
             if (!modal) return;
             if (modal.classList.contains('hidden')) openReportModal();
-            else modal.classList.add('hidden');
+            else { saveReportLocalDraft_(); modal.classList.add('hidden'); }
         }
 
         async function openReportModal() {
@@ -15786,6 +15786,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             try {
                 await deleteReportPhotos_(id);
                 await db.collection('reports').doc(id).delete();
+                clearReportLocalDraft_('edit:' + id);
                 publicReports_ = publicReports_.filter(r => r.id !== id);
                 if (reportDeepLinkDoc_ && reportDeepLinkDoc_.id === id) reportDeepLinkDoc_ = null;
                 reportList_ = reportList_.filter(r => r.id !== id);
@@ -15828,11 +15829,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         function reportShiftMonth_(dir) {
-            if (reportDraft_ && !confirm('編集中の下書きは破棄されます。月を切り替えますか？')) return;
             const next = dayjs(reportYm_ + '-01').add(dir, 'month');
             if (next.isAfter(dayjs().startOf('month'))) return;
+            // 下書きは端末に自動保存されているので、月を切り替えても消えない（その月へ戻れば復元できる）
+            saveReportLocalDraft_();
             reportYm_ = next.format('YYYY-MM');
             reportDraft_ = null;
+            reportDraftRestoredAt_ = null;
             renderReportModal_();
         }
 
@@ -15990,7 +15993,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             };
             reportPhotoItems_ = [];
             reportDraft_.bodyText = buildReportBody_(reportDraft_);
+            reportDraftRestoredAt_ = null;
             renderReportModal_();
+            saveReportLocalDraft_();
         }
 
         function openSavedReport_(id) {
@@ -16020,12 +16025,16 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 photos: item.photos || []
             };
             reportPhotoItems_ = [];
+            reportDraftRestoredAt_ = null;
+            const restoredLocal = applyReportLocalDraft_();
             renderReportModal_();
+            if (restoredLocal) setReportStatus_('前回の下書きを復元しました');
             loadReportPhotos_(item.id);
         }
 
         function reportToggleHighlight_(idx, checked) {
             if (reportDraft_) reportDraft_.highlights[idx].include = !!checked;
+            scheduleReportDraftSave_();
         }
 
         function reportReadEditor_() {
@@ -16050,7 +16059,168 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             reportDraft_.bodyEdited = false;
             renderReportModal_();
             setReportStatus_('本文を作り直しました');
+            scheduleReportDraftSave_();
         }
+
+
+        // ==== 参戦レポート：下書きの端末内自動保存（2026-12-10） ====
+        // 編集中の内容（reportDraft_）を、入力のたびに端末の localStorage へ自動保存する。
+        // アプリを閉じて開き直しても、編集画面を開けば前回の下書きを復元できる。
+        // ・保存先は専用キー＋単独 try（本体キャッシュと同枠にしない。容量超過で本体側を巻き込まない）
+        // ・キーはログインユーザー × 対象（新規＝対象月／既存＝レポートID）で分ける
+        // ・写真は追加した時点で R2 と Firestore の参照へ保存済みなので、下書きには参照だけを持つ。
+        //   復元時は保存済みレポート側の参照から実体を読み直す（loadReportPhotos_）
+        // ・保存済みレポートの編集では、復元はフォームへの反映だけに留める
+        //   （サーバー側の保存内容は、本人が「保存する」を押すまで変わらない）
+        const REPORT_DRAFT_KEY_PREFIX_ = 'oshi_report_draft_v1_';
+        let reportDraftRestoredAt_ = null; // 復元した下書きの保存時刻（ms）。復元していないときは null
+        let reportDraftSaveTimer_ = null;
+
+        function reportDraftOwner_() {
+            return (currentUser && currentUser.uid) ? currentUser.uid : 'guest';
+        }
+
+        function reportDraftTarget_(d) {
+            if (!d) return null;
+            return d.reportId ? 'edit:' + d.reportId : 'new:' + d.ym;
+        }
+
+        function reportDraftKey_(target) {
+            return REPORT_DRAFT_KEY_PREFIX_ + reportDraftOwner_() + ':' + target;
+        }
+
+        function reportDraftSavedAtLabel_(ms) {
+            return dayjs(ms || Date.now()).format('M月D日 H:mm');
+        }
+
+        // 入力のたびに呼ばれる自動保存（600ms に間引く）
+        function scheduleReportDraftSave_() {
+            if (!reportDraft_) return;
+            if (reportDraftSaveTimer_) clearTimeout(reportDraftSaveTimer_);
+            reportDraftSaveTimer_ = setTimeout(saveReportLocalDraft_, 600);
+        }
+
+        // いまの編集内容を端末へ保存する（フォームの値を reportDraft_ へ寄せてから直列化する）
+        function saveReportLocalDraft_() {
+            if (reportDraftSaveTimer_) { clearTimeout(reportDraftSaveTimer_); reportDraftSaveTimer_ = null; }
+            if (!reportDraft_) return;
+            reportReadEditor_();
+            const d = reportDraft_;
+            const snap = {
+                v: 1,
+                savedAt: Date.now(),
+                reportId: d.reportId || null,
+                ym: d.ym,
+                title: d.title || '',
+                authorName: d.authorName || '',
+                showSpend: !!d.showSpend,
+                showCheki: !!d.showCheki,
+                bodyText: d.bodyText || '',
+                bodyEdited: !!d.bodyEdited,
+                visibility: d.visibility === 'public' ? 'public' : 'private',
+                stats: d.stats || null,
+                highlights: (d.highlights || []).map(h => ({
+                    eventId: h.eventId, date: h.date, title: h.title, group: h.group,
+                    venue: h.venue, cheki: (h.cheki == null ? null : h.cheki), include: !!h.include
+                })),
+                photos: (d.photos || []).map(r => {
+                    const o = { photoId: r.photoId, caption: r.caption || '' };
+                    if (r.r2) o.r2 = 1;
+                    return o;
+                })
+            };
+            try { localStorage.setItem(reportDraftKey_(reportDraftTarget_(d)), JSON.stringify(snap)); } catch (e) { /* 容量超過時は保存なしで続行 */ }
+            const note = document.getElementById('report-draft-note');
+            if (note) note.textContent = '下書きを自動保存しました（' + reportDraftSavedAtLabel_(snap.savedAt) + '）';
+        }
+
+        function loadReportLocalDraft_(target) {
+            let s = null;
+            try { s = JSON.parse(localStorage.getItem(reportDraftKey_(target)) || 'null'); } catch (e) {}
+            if (!s || s.v !== 1 || !s.ym) return null;
+            return s;
+        }
+
+        function clearReportLocalDraft_(target) {
+            try { localStorage.removeItem(reportDraftKey_(target)); } catch (e) {}
+        }
+
+        // 保存済みレポートを開いた直後に、端末の下書きがあればフォーム側へ重ねる。
+        // サーバー保存は行わない（本人が「保存する」を押すまでサーバー側は変わらない）。
+        function applyReportLocalDraft_() {
+            const d = reportDraft_;
+            if (!d || !d.reportId) return false;
+            const s = loadReportLocalDraft_('edit:' + d.reportId);
+            if (!s) return false;
+            if (typeof s.title === 'string') d.title = s.title;
+            if (typeof s.authorName === 'string') d.authorName = s.authorName;
+            d.showSpend = !!s.showSpend;
+            d.showCheki = s.showCheki !== false;
+            if (typeof s.bodyText === 'string') d.bodyText = s.bodyText;
+            d.bodyEdited = true;
+            if (s.visibility) d.visibility = s.visibility === 'public' ? 'public' : 'private';
+            if (s.stats) d.stats = s.stats;
+            if (Array.isArray(s.highlights) && s.highlights.length) d.highlights = s.highlights;
+            if (Array.isArray(s.photos)) d.photos = s.photos;
+            reportDraftRestoredAt_ = s.savedAt || Date.now();
+            return true;
+        }
+
+        // バナーからの復元（新規作成分）
+        function restoreReportLocalDraft_() {
+            const s = loadReportLocalDraft_('new:' + reportYm_);
+            if (!s) { renderReportModal_(); return; }
+            reportDraft_ = {
+                reportId: null,
+                ym: s.ym,
+                title: s.title || '',
+                authorName: s.authorName || '',
+                showSpend: !!s.showSpend,
+                showCheki: s.showCheki !== false,
+                stats: s.stats || { liveCount: 0, groupCount: 0, totalCheki: 0, totalSpend: 0, topGroups: [], topVenues: [] },
+                highlights: Array.isArray(s.highlights) ? s.highlights : [],
+                bodyText: s.bodyText || '',
+                bodyEdited: !!s.bodyEdited,
+                visibility: 'private',
+                photos: Array.isArray(s.photos) ? s.photos : []
+            };
+            reportPhotoItems_ = [];
+            reportDraftRestoredAt_ = s.savedAt || Date.now();
+            renderReportModal_();
+            setReportStatus_('前回の下書きを復元しました');
+        }
+
+        // 編集中の下書きを破棄する。既存レポートなら保存済みの内容をフォームへ戻し、
+        // 新規なら下書きを閉じる。どちらもサーバー側の保存内容には触らない。
+        function discardReportLocalDraft_() {
+            const d = reportDraft_;
+            if (!d) return;
+            if (!confirm('端末に自動保存された下書きを破棄しますか？')) return;
+            if (reportDraftSaveTimer_) { clearTimeout(reportDraftSaveTimer_); reportDraftSaveTimer_ = null; }
+            clearReportLocalDraft_(reportDraftTarget_(d));
+            reportDraftRestoredAt_ = null;
+            if (d.reportId) {
+                openSavedReport_(d.reportId);
+            } else {
+                reportDraft_ = null;
+                reportPhotoItems_ = [];
+                renderReportModal_();
+            }
+            setReportStatus_('下書きを破棄しました');
+        }
+
+        // バナー側の破棄（下書きを開いていないとき）
+        function discardReportLocalDraftBanner_() {
+            if (!confirm('端末に自動保存された下書きを破棄しますか？')) return;
+            clearReportLocalDraft_('new:' + reportYm_);
+            renderReportModal_();
+            setReportStatus_('下書きを破棄しました');
+        }
+
+        // アプリが裏に回ったときも取りこぼさないよう、その場で保存する
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') saveReportLocalDraft_();
+        });
 
         async function saveReportDraft_() {
             if (!reportDraft_) return;
@@ -16100,6 +16270,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     const ref = await db.collection('reports').add(data);
                     targetId = ref.id;
                 }
+                // 保存が成功したら、この端末の下書きは役目を終えるので消す
+                if (reportDraftSaveTimer_) { clearTimeout(reportDraftSaveTimer_); reportDraftSaveTimer_ = null; }
+                clearReportLocalDraft_('new:' + d.ym);
+                if (d.reportId) clearReportLocalDraft_('edit:' + d.reportId);
+                if (targetId) clearReportLocalDraft_('edit:' + targetId);
+                reportDraftRestoredAt_ = null;
                 d.reportId = targetId;
                 if (data.visibility === 'public') publicLoaded_ = false; // 次にみんなのレポートを開いたら最新を取り直す
                 if (d.authorName) {
@@ -16148,6 +16324,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             try {
                 await deleteReportPhotos_(id);
                 await db.collection('reports').doc(id).delete();
+                clearReportLocalDraft_('edit:' + id);
                 if (reportDraft_ && reportDraft_.reportId === id) { reportDraft_ = null; reportPhotoItems_ = []; }
                 reportList_ = reportList_.filter(r => r.id !== id);
                 renderReportModal_();
@@ -16409,6 +16586,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     setReportStatus_('写真を追加できませんでした。通信状態を確認してもう一度お試しください。');
                 }
             }
+            scheduleReportDraftSave_();
         }
 
         async function reportDeletePhoto_(photoId) {
@@ -16423,6 +16601,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 await reportSyncPhotoRefs_();
                 refreshReportPhotos_();
                 setReportStatus_('写真を削除しました');
+                scheduleReportDraftSave_();
             } catch (e) {
                 console.log('写真の削除に失敗:', e);
                 setReportStatus_('写真を削除できませんでした');
@@ -17188,6 +17367,17 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </div>
             `;
             if (!d) {
+                const pendingDraft = loadReportLocalDraft_('new:' + reportYm_);
+                if (pendingDraft) {
+                    html += `
+                    <div class="bg-pink-50 border border-pink-100 rounded-2xl px-3 py-2.5 mb-3">
+                        <p class="text-[11px] font-bold text-slate-600"><i class="fa-solid fa-clock-rotate-left mr-1 text-pink-400"></i>前回の下書きがあります（${reportDraftSavedAtLabel_(pendingDraft.savedAt)}に自動保存）</p>
+                        <div class="flex space-x-2 mt-2">
+                            <button onclick="restoreReportLocalDraft_()" class="flex-1 py-2 bg-pink-500 text-white font-bold rounded-xl text-[11px]">下書きを復元する</button>
+                            <button onclick="discardReportLocalDraftBanner_()" class="px-3 py-2 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px]">破棄</button>
+                        </div>
+                    </div>`;
+                }
                 html += `
                     <button onclick="createReportDraft_()" class="w-full py-3 bg-pink-500 text-white font-bold rounded-2xl text-xs">この月の下書きを作る</button>
                     <p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed px-1">お気に入り（参戦記録）から、その月のレポートの下書きを自動で作ります。数字は推し活まとめと同じ集計です。</p>
@@ -17205,15 +17395,15 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <div class="space-y-2.5">
                         <div>
                             <p class="fld-label">タイトル</p>
-                            <input id="report-title" type="text" class="fld" value="${escapeHtml(d.title)}">
+                            <input id="report-title" type="text" class="fld" value="${escapeHtml(d.title)}" oninput="scheduleReportDraftSave_()">
                         </div>
                         <div>
                             <p class="fld-label">表示名（公開時に出る名前）</p>
-                            <input id="report-author-name" type="text" class="fld" value="${escapeHtml(d.authorName || '')}" placeholder="名前">
+                            <input id="report-author-name" type="text" class="fld" value="${escapeHtml(d.authorName || '')}" placeholder="名前" oninput="scheduleReportDraftSave_()">
                         </div>
                         <div class="flex space-x-4 px-1">
-                            <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-cheki" type="checkbox" ${d.showCheki ? 'checked' : ''} class="accent-pink-500"><span>チェキ枚数を出す</span></label>
-                            <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-spend" type="checkbox" ${d.showSpend ? 'checked' : ''} class="accent-pink-500"><span>金額を出す</span></label>
+                            <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-cheki" type="checkbox" ${d.showCheki ? 'checked' : ''} class="accent-pink-500" onchange="scheduleReportDraftSave_()"><span>チェキ枚数を出す</span></label>
+                            <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-spend" type="checkbox" ${d.showSpend ? 'checked' : ''} class="accent-pink-500" onchange="scheduleReportDraftSave_()"><span>金額を出す</span></label>
                         </div>
                         <div>
                             <p class="fld-label">行ったライブ（載せない公演はチェックを外す）</p>
@@ -17221,12 +17411,16 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         </div>
                         <div>
                             <p class="fld-label">本文</p>
-                            <textarea id="report-body-text" rows="11" class="fld" oninput="if (reportDraft_) reportDraft_.bodyEdited = true;">${escapeHtml(d.bodyText)}</textarea>
+                            <textarea id="report-body-text" rows="11" class="fld" oninput="if (reportDraft_) { reportDraft_.bodyEdited = true; scheduleReportDraftSave_(); }">${escapeHtml(d.bodyText)}</textarea>
                             <p class="text-[10px] text-slate-400 mt-1 leading-relaxed">行の選択とトグルは「本文を作り直す」で本文に反映されます。本文はそのまま手で編集もできます。</p>
                         </div>
                         <div>
                             <p class="fld-label">写真（最大4枚）</p>
                             <div id="report-photos">${reportPhotosHtml_()}</div>
+                        </div>
+                        <div class="flex items-center justify-between px-0.5">
+                            <p id="report-draft-note" class="text-[10px] text-slate-400">${reportDraftRestoredAt_ ? '前回の下書きを復元しました（' + reportDraftSavedAtLabel_(reportDraftRestoredAt_) + '）' : '入力内容はこの端末に自動保存されます'}</p>
+                            <button onclick="discardReportLocalDraft_()" class="text-[10px] font-bold text-slate-400 underline flex-shrink-0 ml-2">下書きを破棄</button>
                         </div>
                         <div class="flex space-x-2">
                             <button onclick="regenerateReportBody_()" class="flex-1 py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl text-[11px] border border-slate-100">本文を作り直す</button>
