@@ -2035,7 +2035,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261211-0016</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261211-0637</div>
             </div>
         </div>
     </div>
@@ -9483,7 +9483,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 seen.add(stableId);
                 out.push({
                     id: stableId, date: date, time: time, group: groupName, title: title,
-                    location: cols[4] || '', regulation: cols[5] || '', isSheet: true
+                    location: cols[4] || '', regulation: cols[5] || '', uid: cols[6] || '', isSheet: true
                 });
             }
             return out;
@@ -9740,6 +9740,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             title: title,
                             location: location,
                             regulation: regulation,
+                            uid: cols[6] || '',
                             isSheet: true
                         });
                     }
@@ -12197,14 +12198,21 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // LivePocket / TIGET の公演ページから抽出して _detail に保存した詳細。
         const DETAIL_CSV_URL = "https://docs.google.com/spreadsheets/d/1Pl3WUmqOdgE6IHMxNsOiemRu_A-EDk6xmIino4CKaEQ/export?format=csv&gid=489228799";
         let detailById = {};
+        let detailByUid = {};
 
         function applyDetailCsv_(csvText) {
             const rows = parseCSVRows(csvText);
             const map = {};
+            const mapUid = {};
             rows.slice(1).forEach(r => {
-                if (r[0] && (r[5] || r[6] || r[9] || r[10] || r[11] || r[12])) map[r[0]] = { platform: r[2] || '', url: r[3] || '', open: r[5] || '', start: r[6] || '', venue: r[7] || '', performers: r[8] || '', timetable: r[9] || '', tokuten: r[10] || '', prices: r[11] || '', salesPeriod: r[12] || '' };
+                if (r[0] && (r[5] || r[6] || r[9] || r[10] || r[11] || r[12])) {
+                    const d = { platform: r[2] || '', url: r[3] || '', open: r[5] || '', start: r[6] || '', venue: r[7] || '', performers: r[8] || '', timetable: r[9] || '', tokuten: r[10] || '', prices: r[11] || '', salesPeriod: r[12] || '' };
+                    map[r[0]] = d;
+                    // タイトル表記がシート側とずれると id が合わないため、シートの UID（G列）でも引けるようにする
+                    if (r[1]) mapUid[r[1]] = d;
+                }
             });
-            if (Object.keys(map).length > 0) detailById = map;
+            if (Object.keys(map).length > 0) { detailById = map; detailByUid = mapUid; }
         }
 
         async function loadDetailData() {
@@ -12297,7 +12305,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 詳細モーダル用：チケット販売ページ（TicketDive 等）から補完した公演詳細の行（あれば）
         // _ai の料金・特典会や _sales の受付日程と重なる項目は、そちらを優先して出さない
         function detailInfoHtml(e) {
-            const d = detailById[e.id];
+            const d = detailById[e.id] || (e.uid ? detailByUid[e.uid] : null);
             if (!d) return '';
             const ai = aiById[e.id];
             const hasSales = salesById[e.id] && salesById[e.id].length;
