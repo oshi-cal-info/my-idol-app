@@ -1,0 +1,12 @@
+# Oshi-Cal キャッシュ方針（Cloudflare Workers 静的アセット用、2026-12-10）
+# 版ファイルは常に最新を確認する（アプリは version.json を見て版が変わったときだけ本体を取りに行く）
+/data/version.json
+  Cache-Control: no-cache
+# 予定データ本体は長めにキャッシュ（アプリ側は版ゲート＋no-cache 取得なので新版の取りこぼしは起きない）
+/data/future.csv
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+# グループ／イベントページ（毎朝再生成される静的ページ）
+/groups/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/events/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
