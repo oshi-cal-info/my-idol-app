@@ -2035,7 +2035,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-2033</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-2204</div>
             </div>
         </div>
     </div>
@@ -2670,6 +2670,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 今の uid を引き継ぐ（uid が変わらないので通知トークンの付け替えも不要）。
         const X_AUTH_BASE_ = 'https://auth.oshi-cal.app';
         let xAuthScreenName_ = ''; // 直近の X ログインで得たユーザー名（プロフィールの自動入力用）
+        let xAuthDisplayName_ = ''; // 直近の X ログインで得た表示名（表示名が空のときだけ初期値にする）
         let xAuthId_ = '';         // 連携済みの X のユーザーID（users/{uid} と相互に読み書き）
         let myXUsername_ = '';     // users/{uid} に保存済みの連携 X ユーザー名
 
@@ -2738,7 +2739,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     const claims = (idRes && idRes.claims) || {};
                     if (claims.xUsername) xAuthScreenName_ = String(claims.xUsername);
                     if (claims.xId) xAuthId_ = String(claims.xId);
+                    if (claims.xName) xAuthDisplayName_ = String(claims.xName);
                 } catch (e) { console.log('X 連携情報の取得に失敗:', e); }
+                await applyXDisplayName_(user);
                 await saveXIdentity_(user);
                 autofillProfileX_();
             } catch (e) {
@@ -2746,6 +2749,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const signinDetail = (e && e.code) ? String(e.code).replace(/^auth\//, '') : 'unknown';
                 alert(xAuthErrorMessage_('signin', signinDetail));
             }
+        }
+
+        // X の表示名を、Firebase の表示名が空のときだけ初期値として入れる。
+        // Google ログイン等で既に名前がある場合は絶対に上書きしない（X 連携でも同じ）。
+        // 表示名を入れておくと、プロフィール（profiles/{uid}）の名前初期値にもそのまま乗る。
+        async function applyXDisplayName_(user) {
+            const name = (xAuthDisplayName_ || '').trim();
+            xAuthDisplayName_ = '';
+            if (!user || user.isAnonymous || !name) return;
+            if (user.displayName && String(user.displayName).trim()) return; // 既存の名前は守る
+            try {
+                await user.updateProfile({ displayName: name });
+                if (currentUser) updateAuthUI();
+            } catch (e) { console.log('X 表示名の初期設定に失敗:', e); }
         }
 
         // X の同一性（xId・xUsername）を users/{uid} に保存する。
