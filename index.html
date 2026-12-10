@@ -2025,7 +2025,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1518</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1540</div>
             </div>
         </div>
     </div>
@@ -2527,6 +2527,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         const AUTO_SYNC_CSV_URL = "https://docs.google.com/spreadsheets/d/1Pl3WUmqOdgE6IHMxNsOiemRu_A-EDk6xmIino4CKaEQ/export?format=csv&gid=1841666453";
         // 全件版（本体シート）。通常読み込みは「未来分」タブの軽量CSVを使い、過去分が必要な場面でのみこちらを取り直す
         const FULL_SYNC_CSV_URL = "https://docs.google.com/spreadsheets/d/1Pl3WUmqOdgE6IHMxNsOiemRu_A-EDk6xmIino4CKaEQ/export?format=csv";
+        // 未来分の静的ファイル（毎朝の公開ページ再生成がシートから書き出したもの。第2段）
+        const STATIC_FUTURE_CSV_URL = "data/future.csv";
+        const STATIC_VERSION_URL = "data/version.json";
+        const USE_STATIC_FUTURE_ = true; // 静的ファイル優先の読み込みスイッチ。false で従来のシート直読みに戻る
         const SITE_URL = 'https://live.oshi-cal.app/'; // このサイトのURL（シェア文・画像に入れる）
 
         // ==== Firebase（ログイン・クラウド同期） ====
@@ -8682,7 +8686,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             delete eventOverrides[id];
             saveEventOverrides();
             closeModal('edit-event-modal');
-            fetchSheetData(); // 元の内容に戻すため、ソースから読み込み直す
+            fetchSheetData({ force: true }); // 元の内容に戻すため、ソースから読み込み直す
         }
 
         function savePersonalMemos() {
@@ -8701,8 +8705,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         // シートCSVのキャッシュ（次回起動時にまずキャッシュで即表示し、裏で最新を取り直す）
+        // 控えの本体は IndexedDB（futureData）に置く。第2段で localStorage から移行した。
+        // localStorage 側は移行前の端末の読み替え用に残す。
         const SHEET_CSV_CACHE_KEY = 'oshi_cal_sheet_csv_cache';
         let sheetDataReady = false; // キャッシュ or 初回取得でシート予定が入ったら true
+        let futureDataVersion_ = ''; // 表示中の未来分データの版（静的ファイルの version.json と対応。シート直読み・版不明は ''）
 
         const bootSplashStart_ = performance.now();
         function hideBootSplash_() {
@@ -8846,7 +8853,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (pull >= 64 && !refreshing) {
                     refreshing = true;
                     el.style.transform = 'translate(-50%, 10px)';
-                    try { await fetchSheetData(); } catch (e) {}
+                    try { await fetchSheetData({ force: true }); } catch (e) {}
                     refreshing = false;
                     // 完了の合図：少し溜めてから、丸が縮みながら上へ消える
                     await new Promise(r => setTimeout(r, 160));
@@ -9086,16 +9093,39 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncAll);
         })();
 
-        async function fetchSheetData() {
+        // 未来分は静的ファイル（data/future.csv）を優先して読み、取れなければ従来の
+        // シート直読みに切り戻す（第2段・段2）。opts.force は段3の版チェックで
+        // 「版が同じでも読み直す」ための指定で、呼び出し側だけ先に用意してある。
+        async function fetchSheetData(opts) {
+            if (USE_STATIC_FUTURE_ && await fetchStaticFuture_()) return;
             if (!AUTO_SYNC_CSV_URL) return;
             try {
                 const response = await fetch(AUTO_SYNC_CSV_URL);
                 if (!response.ok) return;
                 const csvText = await response.text();
                 try { localStorage.setItem(SHEET_CSV_CACHE_KEY, csvText); } catch (e) { /* 容量超過時はキャッシュなしで続行 */ }
+                idbPutFuture_({ csv: csvText, version: '', savedAt: Date.now() });
+                futureDataVersion_ = '';
                 parseCSV(csvText);
             } catch (e) {
                 console.log("Auto sync failed:", e);
+            }
+        }
+
+        // 静的ファイルから未来分を読む。成功したら true、取れなければ false（呼び出し側がシート直読みに切り戻す）
+        async function fetchStaticFuture_() {
+            try {
+                const response = await fetch(STATIC_FUTURE_CSV_URL, { cache: 'no-cache' });
+                if (!response.ok) return false;
+                const csvText = await response.text();
+                if (!csvText || csvText.length < 100) return false; // 空・異常な内容は切り戻す
+                idbPutFuture_({ csv: csvText, version: '', savedAt: Date.now() });
+                futureDataVersion_ = '';
+                parseCSV(csvText);
+                return true;
+            } catch (e) {
+                console.log('Static future fetch failed:', e);
+                return false;
             }
         }
 
@@ -9185,8 +9215,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (pastMonthDbPromise_) return pastMonthDbPromise_;
             pastMonthDbPromise_ = new Promise((resolve, reject) => {
                 if (typeof indexedDB === 'undefined') { reject(new Error('no indexedDB')); return; }
-                const req = indexedDB.open('oshi-cal-cache', 1);
-                req.onupgradeneeded = () => { req.result.createObjectStore('pastMonths'); };
+                const req = indexedDB.open('oshi-cal-cache', 2);
+                req.onupgradeneeded = () => {
+                    const d = req.result;
+                    if (!d.objectStoreNames.contains('pastMonths')) d.createObjectStore('pastMonths');
+                    if (!d.objectStoreNames.contains('futureData')) d.createObjectStore('futureData');
+                };
                 req.onsuccess = () => resolve(req.result);
                 req.onerror = () => reject(req.error);
             });
@@ -9208,6 +9242,31 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 await new Promise((resolve, reject) => {
                     const tx = db.transaction('pastMonths', 'readwrite');
                     tx.objectStore('pastMonths').put({ events: evts, savedAt: Date.now(), complete: !!complete }, ym);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch (e) { /* キャッシュ保存の失敗は取得自体の失敗にしない */ }
+        }
+
+        // 未来分の控え（CSV本体＋版）は IndexedDB の futureData に置く。
+        // localStorage は容量上限が小さく、約5MBの保存が満杯で失敗し続けたため（第2段）。
+        const FUTURE_CACHE_KEY_ = 'future';
+        async function idbGetFuture_() {
+            try {
+                const db = await pastMonthDb_();
+                return await new Promise((resolve, reject) => {
+                    const r = db.transaction('futureData', 'readonly').objectStore('futureData').get(FUTURE_CACHE_KEY_);
+                    r.onsuccess = () => resolve(r.result || null);
+                    r.onerror = () => reject(r.error);
+                });
+            } catch (e) { return null; }
+        }
+        async function idbPutFuture_(rec) {
+            try {
+                const db = await pastMonthDb_();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction('futureData', 'readwrite');
+                    tx.objectStore('futureData').put(rec, FUTURE_CACHE_KEY_);
                     tx.oncomplete = () => resolve();
                     tx.onerror = () => reject(tx.error);
                 });
@@ -9349,7 +9408,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             render();
         }
 
-        function loadCachedSheetData() {
+        // 起動直後用：前回取得したCSVが残っていれば、先にそれで表示する（体感待ち時間の短縮）
+        // 控えは IndexedDB（版つき）を優先し、無ければ移行前の localStorage の控えを読む。
+        // IndexedDB の応答が遅れる環境（他タブが旧版DBを開いている等）では起動を止めないよう時間制限を付ける。
+        async function loadCachedSheetData() {
+            let rec = null;
+            try { rec = await Promise.race([idbGetFuture_(), new Promise(r => setTimeout(() => r(null), 1500))]); } catch (e) {}
+            if (rec && rec.csv) {
+                try {
+                    parseCSV(rec.csv);
+                    // 予定が1件も組み立てられなかった控えには版を名乗らせない（壊れた控えで更新が止まらないように）
+                    if (events.some(e => e.isSheet)) { futureDataVersion_ = rec.version || ''; return; }
+                } catch (e) { console.log('Cached sheet parse failed:', e); }
+            }
             let cached = null;
             try { cached = localStorage.getItem(SHEET_CSV_CACHE_KEY); } catch (e) {}
             if (cached) { try { parseCSV(cached); } catch (e) { console.log('Cached sheet parse failed:', e); } }
@@ -11699,7 +11770,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             groups = [];
             saveUserData();
             render();
-            fetchSheetData();
+            fetchSheetData({ force: true });
         }
 
         // ==== 新規特典（「特典レギュレーション」タブを読み、公式リンク画面に表示） ====
@@ -19199,7 +19270,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         window.onload = async () => {
             initBeerTheme();
             loadUserData();
-            loadCachedSheetData(); // キャッシュがあれば先に表示する（parseCSV内でrenderまで行われる）
+            await loadCachedSheetData(); // キャッシュがあれば先に表示する（parseCSV内でrenderまで行われる）
             render();
             updateNotifyToggleUI();
             registerServiceWorker();
