@@ -1940,11 +1940,16 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <p class="fld-label">アカウント</p>
             <!-- ログイン・同期 -->
             <div class="p-3 bg-pink-50/40 border border-pink-100 rounded-2xl">
-                <div id="auth-logged-out" class="flex items-center justify-between">
+                <div id="auth-logged-out" class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-bold text-slate-500">ログインしてデータを同期</span>
-                    <button onclick="signInWithGoogle()" class="px-3 py-1.5 bg-white text-pink-600 font-bold rounded-full text-[10px] border border-pink-200 shadow-sm flex-shrink-0">
-                        <i class="fa-brands fa-google mr-1"></i>ログイン
-                    </button>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button onclick="signInWithGoogle()" class="px-3 py-1.5 bg-white text-pink-600 font-bold rounded-full text-[10px] border border-pink-200 shadow-sm">
+                            <i class="fa-brands fa-google mr-1"></i>Google
+                        </button>
+                        <button onclick="signInWithX()" class="px-3 py-1.5 bg-slate-900 text-white font-bold rounded-full text-[10px] shadow-sm">
+                            <i class="fa-brands fa-x-twitter mr-1"></i>X
+                        </button>
+                    </div>
                 </div>
                 <div id="auth-logged-in" class="hidden items-center justify-between">
                     <div class="flex items-center space-x-2 min-w-0">
@@ -1952,6 +1957,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <span id="auth-user-name" class="text-[11px] font-bold text-slate-700 truncate"></span>
                     </div>
                     <button onclick="signOutUser()" class="text-[10px] font-bold text-slate-400 hover:text-red-500 flex-shrink-0">ログアウト</button>
+                </div>
+                <div id="auth-x-row" class="hidden mt-2 pt-2 border-t border-pink-100 items-center justify-between">
+                    <span class="text-[10px] font-bold text-slate-400"><i class="fa-brands fa-x-twitter mr-1"></i>Xアカウント</span>
+                    <button id="auth-x-link-btn" onclick="signInWithX()" class="text-[10px] font-bold text-slate-500 hover:text-slate-700 flex-shrink-0">連携する</button>
+                    <span id="auth-x-linked" class="hidden text-[10px] font-bold text-emerald-500 flex-shrink-0">連携済み</span>
                 </div>
                 <p class="text-[9px] text-slate-400 mt-1.5 leading-relaxed">ログインすると、お気に入り・メモ・グループ設定を他の端末とも共有できるようになります。</p>
             </div>
@@ -2025,7 +2035,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1942</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261210-1954</div>
             </div>
         </div>
     </div>
@@ -2652,6 +2662,103 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             });
         }
 
+        // ==== X ログイン（OAuth 2.0・自前実装） ====
+        // Firebase 標準の Twitter プロバイダは OAuth 1.0a 専用で、2026-12-01 以降に
+        // 作成した X アプリでは 1.0a が使えない。そこで Worker（auth.oshi-cal.app）が
+        // X の OAuth 2.0 を受け、Firebase カスタムトークンに交換して戻す方式にした。
+        // ログイン中・匿名のときは、先にワンタイムチケットを Worker へ発行させて
+        // 今の uid を引き継ぐ（uid が変わらないので通知トークンの付け替えも不要）。
+        const X_AUTH_BASE_ = 'https://auth.oshi-cal.app';
+        let xAuthScreenName_ = ''; // 直近の X ログインで得たユーザー名（プロフィールの自動入力用）
+        let xAuthId_ = '';         // 連携済みの X のユーザーID（users/{uid} と相互に読み書き）
+        let myXUsername_ = '';     // users/{uid} に保存済みの連携 X ユーザー名
+
+        async function signInWithX() {
+            if (!auth) return;
+            let startUrl = X_AUTH_BASE_ + '/x/start';
+            if (currentUser) {
+                try {
+                    const idToken = await currentUser.getIdToken();
+                    const res = await fetch(X_AUTH_BASE_ + '/x/ticket', {
+                        method: 'POST',
+                        headers: { 'Authorization': 'Bearer ' + idToken },
+                    });
+                    if (res.status === 503) {
+                        alert('Xログインは準備中です（管理者側の設定が終わっていません）。時間をおいてもう一度試してね。');
+                        return;
+                    }
+                    if (!res.ok) throw new Error('ticket status ' + res.status);
+                    const data = await res.json();
+                    if (!data || !data.ticket) throw new Error('ticket missing');
+                    startUrl += '?ticket=' + encodeURIComponent(data.ticket);
+                } catch (e) {
+                    // チケットが取れないまま進むと別アカウントになってしまうので、ここで止める
+                    console.log('Xログインの準備に失敗:', e);
+                    alert('Xログインを開始できませんでした。通信環境を確認して、もう一度試してね。');
+                    return;
+                }
+            }
+            location.href = startUrl;
+        }
+
+        function xAuthErrorMessage_(kind) {
+            if (kind === 'cancelled') return 'Xログインはキャンセルされました。';
+            if (kind === 'state') return 'Xログインの有効期限が切れました。もう一度試してね。';
+            if (kind === 'not_ready' || kind === 'config') return 'Xログインは準備中です（管理者側の設定が終わっていません）。時間をおいてもう一度試してね。';
+            return 'Xログインに失敗しました。時間をおいてもう一度試してね。';
+        }
+
+        // Worker からの戻り（#xauth=<カスタムトークン> / #xauth_error=<種別>）を受ける。
+        // 起動時に1回だけ処理し、トークンは履歴に残さないようフラグメントを消す。
+        async function handleXAuthReturn_() {
+            if (!auth) return;
+            const hash = location.hash || '';
+            if (hash.indexOf('xauth') === -1) return;
+            let params;
+            try { params = new URLSearchParams(hash.replace(/^#/, '')); } catch (e) { return; }
+            const token = params.get('xauth');
+            const errKind = params.get('xauth_error');
+            if (!token && !errKind) return;
+            try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+            if (errKind) {
+                alert(xAuthErrorMessage_(errKind));
+                return;
+            }
+            try {
+                const cred = await auth.signInWithCustomToken(token);
+                const user = cred && cred.user;
+                if (!user) throw new Error('no user');
+                try {
+                    const idRes = await user.getIdTokenResult();
+                    const claims = (idRes && idRes.claims) || {};
+                    if (claims.xUsername) xAuthScreenName_ = String(claims.xUsername);
+                    if (claims.xId) xAuthId_ = String(claims.xId);
+                } catch (e) { console.log('X 連携情報の取得に失敗:', e); }
+                await saveXIdentity_(user);
+                autofillProfileX_();
+            } catch (e) {
+                console.log('Xログインに失敗:', e);
+                alert('Xログインに失敗しました。時間をおいてもう一度試してね。');
+            }
+        }
+
+        // X の同一性（xId・xUsername）を users/{uid} に保存する。
+        // users のルールは本人の読み書きのみでキーの制限は無いので、そのまま保存できる。
+        async function saveXIdentity_(user) {
+            if (!user || !db || (!xAuthId_ && !xAuthScreenName_)) return;
+            try {
+                const data = {};
+                if (xAuthId_) data.xId = xAuthId_;
+                const uname = xAuthScreenName_ ? profileSnsNormalize_(xAuthScreenName_, 'x') : null;
+                if (uname) data.xUsername = uname;
+                if (!Object.keys(data).length) return;
+                await db.collection('users').doc(user.uid).set(data, { merge: true });
+                if (data.xUsername) { myXUsername_ = data.xUsername; updateAuthUI(); }
+            } catch (e) {
+                console.log('X 連携情報の保存に失敗:', e);
+            }
+        }
+
         function signOutUser() {
             if (!auth) return;
             auth.signOut();
@@ -2672,6 +2779,22 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 inn.classList.remove('flex');
                 out.classList.remove('hidden');
             }
+            // X アカウント連携の行（ログイン中だけ出す。連携済みかどうかで表示を切り替える）
+            const xRow = document.getElementById('auth-x-row');
+            if (xRow) {
+                if (currentUser && !currentUser.isAnonymous) {
+                    xRow.classList.remove('hidden');
+                    xRow.classList.add('flex');
+                    const linked = !!myXUsername_;
+                    const linkBtn = document.getElementById('auth-x-link-btn');
+                    const linkedLabel = document.getElementById('auth-x-linked');
+                    if (linkBtn) linkBtn.classList.toggle('hidden', linked);
+                    if (linkedLabel) linkedLabel.classList.toggle('hidden', !linked);
+                } else {
+                    xRow.classList.add('hidden');
+                    xRow.classList.remove('flex');
+                }
+            }
         }
 
         async function loadCloudData() {
@@ -2680,6 +2803,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const doc = await db.collection('users').doc(currentUser.uid).get();
                 if (doc.exists) {
                     const data = doc.data();
+                    if (data.xUsername) myXUsername_ = data.xUsername;
+                    if (data.xId) xAuthId_ = data.xId;
+                    if (data.xUsername || data.xId) updateAuthUI();
                     if (data.groups) groups = data.groups;
                     if (Array.isArray(data.filterPresets)) filterPresets = data.filterPresets;
                     canonGroupsInPlace_();
@@ -15385,9 +15511,37 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 myProfile_ = { name: currentUser.displayName || '', icon: currentUser.photoURL || '', bio: '', x: '', instagram: '' };
             }
             myProfileLoaded_ = true;
+            autofillProfileX_();
             if (myProfile_.name) reportAuthorName_ = myProfile_.name;
             // 下書き編集中の再描画は入力を消すので、下書きが無いときだけプロフィール欄を差し替える
             if (!reportDraft_ && reportTab_ === 'mine' && document.getElementById('report-body')) renderReportModal_();
+        }
+
+        // X ログインで得たユーザー名を、公開プロフィールの x 欄が空のときだけ自動で入れる。
+        // 入れてある値は上書きしない。呼び出しは X ログインの戻りと loadMyProfile_ の最後。
+        async function autofillProfileX_() {
+            if (!xAuthScreenName_ || !currentUser || currentUser.isAnonymous || !db) return;
+            if (!myProfileLoaded_ || !myProfile_) return;
+            if (myProfile_.x) { xAuthScreenName_ = ''; return; }
+            const x = profileSnsNormalize_(xAuthScreenName_, 'x');
+            xAuthScreenName_ = '';
+            if (!x) return;
+            try {
+                const data = { x: x, updatedAt: reportTs_() };
+                // ドキュメントがまだ無い場合は、初期値（名前・写真）も一緒に入れて作る
+                if (!myProfileExists_) {
+                    data.name = myProfile_.name || currentUser.displayName || '';
+                    data.icon = myProfile_.icon || currentUser.photoURL || '';
+                }
+                await db.collection('profiles').doc(currentUser.uid).set(data, { merge: true });
+                myProfile_.x = x;
+                myProfileExists_ = true;
+                // プロフィール編集欄が開いていて空欄なら、表示にも反映しておく（保存時の上書き防止）
+                const xEl = document.getElementById('profile-x');
+                if (xEl && !xEl.value) xEl.value = x;
+            } catch (e) {
+                console.log('X ユーザー名の自動入力に失敗:', e);
+            }
         }
 
         // プロフィールアイコンの表示部品（画像があれば img、無ければ名前の頭文字の丸）
@@ -15481,7 +15635,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         async function saveMyProfile_() {
-            if (!reportLoggedIn_()) { setReportStatus_('プロフィールの保存にはGoogleログインが必要です'); return; }
+            if (!reportLoggedIn_()) { setReportStatus_('プロフィールの保存にはログインが必要です'); return; }
             const nameEl = document.getElementById('profile-name');
             const name = nameEl ? nameEl.value.trim() : ((myProfile_ && myProfile_.name) || '');
             if (!name) { setReportStatus_('表示名を入れてください'); return; }
@@ -15615,7 +15769,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 画面は先に反映し、保存に失敗したら元に戻す。ルール未公開のときはその旨を出す。
         async function toggleFollow_(uid) {
             if (!uid || followBusy_) return;
-            if (!reportLoggedIn_()) { setReportStatus_('フォローにはGoogleログインが必要です'); return; }
+            if (!reportLoggedIn_()) { setReportStatus_('フォローにはログインが必要です'); return; }
             if (uid === currentUser.uid) return;
             if (myFollowing_ === null) await loadMyFollowing_();
             followBusy_ = true;
@@ -16229,7 +16383,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         async function saveReportDraft_() {
             if (!reportDraft_) return;
-            if (!reportLoggedIn_()) { setReportStatus_('保存にはGoogleログインが必要です'); return; }
+            if (!reportLoggedIn_()) { setReportStatus_('保存にはログインが必要です'); return; }
             reportReadEditor_();
             const d = reportDraft_;
             const s = d.stats;
@@ -16302,7 +16456,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 切り替えはその場で保存まで行い、即時反映する。
         async function toggleReportPublish_() {
             if (!reportDraft_) return;
-            if (!reportLoggedIn_()) { setReportStatus_('公開にはGoogleログインが必要です'); return; }
+            if (!reportLoggedIn_()) { setReportStatus_('公開にはログインが必要です'); return; }
             reportReadEditor_();
             const d = reportDraft_;
             if (d.visibility === 'public') {
@@ -16573,7 +16727,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (input) input.value = '';
             const d = reportDraft_;
             if (!d || !d.reportId || !files.length) return;
-            if (!reportLoggedIn_()) { setReportStatus_('写真の追加にはGoogleログインが必要です'); return; }
+            if (!reportLoggedIn_()) { setReportStatus_('写真の追加にはログインが必要です'); return; }
             for (const file of files) {
                 if (reportPhotoItems_.length >= REPORT_PHOTO_MAX_) { setReportStatus_(`写真は1レポート${REPORT_PHOTO_MAX_}枚までです`); break; }
                 if (!/^image\//.test(file.type || '')) continue;
@@ -17126,7 +17280,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         async function toggleReportLike_(reportId) {
             const item = publicReports_.find(r => r.id === reportId);
             if (!item || likeBusy_) return;
-            if (!reportLoggedIn_()) { setReportStatus_('いいねにはGoogleログインが必要です'); return; }
+            if (!reportLoggedIn_()) { setReportStatus_('いいねにはログインが必要です'); return; }
             likeBusy_ = true;
             const liked = myLikeIds_.has(reportId);
             const prevCount = item.likeCount || 0;
@@ -17353,9 +17507,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 container.innerHTML = tabsHtml + `
                     <div class="text-center py-8">
                         <i class="fa-solid fa-file-lines text-4xl text-slate-200 mb-3 block"></i>
-                        <p class="text-xs font-bold text-slate-600">レポートの作成・保存には<br>Googleログインが必要です</p>
+                        <p class="text-xs font-bold text-slate-600">レポートの作成・保存には<br>ログインが必要です</p>
                         <p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">端末を変えても自分のレポートを残せるようにするためです</p>
-                        <button onclick="signInWithGoogle()" class="mt-4 px-5 py-2.5 bg-pink-500 text-white font-bold rounded-2xl text-xs">Googleでログイン</button>
+                        <div class="flex items-center justify-center gap-2 mt-4 flex-wrap">
+                            <button onclick="signInWithGoogle()" class="px-5 py-2.5 bg-pink-500 text-white font-bold rounded-2xl text-xs">Googleでログイン</button>
+                            <button onclick="signInWithX()" class="px-5 py-2.5 bg-slate-900 text-white font-bold rounded-2xl text-xs"><i class="fa-brands fa-x-twitter mr-1"></i>Xでログイン</button>
+                        </div>
                     </div>
                     <p id="report-status" class="text-center text-[11px] font-bold text-pink-500 mt-2"></p>
                 `;
@@ -19721,6 +19878,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             updateNotifyToggleUI();
             registerServiceWorker();
             initFirebase();
+            handleXAuthReturn_(); // X ログイン（Worker 経由）の戻りがあればここで受ける
             loadTokutenData(); // 特典データは軽いので本体データと並行して先に読み始める
             loadAiData(); // AI構造化データも並行して読み始める
             loadSalesData(); // チケット販売日程（_sales）も並行して読み始める
