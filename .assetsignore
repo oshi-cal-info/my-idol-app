@@ -1,0 +1,9 @@
+# Cloudflare Workers 静的配信から外すもの（2026-12-13、セキュリティ監査 H2 対応）
+# リポジトリ管理情報・設定・テストページを公開しない。
+.git
+.github
+wrangler.toml
+.assetsignore
+README.md
+beer-test
+font-test
