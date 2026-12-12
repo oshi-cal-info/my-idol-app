@@ -2035,7 +2035,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261212-2245</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261212-2250</div>
             </div>
         </div>
     </div>
@@ -8606,6 +8606,21 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // グループ名の表記ゆれ統一（同期元の表記 → 公式表記）。予定IDは元の表記で計算するので、ここでは表示名だけを寄せる。
         const GROUP_NAME_CANON = { 'Merry BAD TUNE': 'Merry BAD TUNE.' };
         function canonGroupName_(name) { return GROUP_NAME_CANON[name] || name; }
+        // 絶対に表示しないグループ（2026-12-12 岩崎指示）。活動終了などで登録を外しても
+        // 端末側データ（独自グループ）に残っている組が表示され続けるため、名前で全ての
+        // 表示経路から弾く。データ自体（シートの行・端末側データ・登録データ）は一切
+        // 変更・削除せず、表示だけを止める。ユーザーの表示オフ機能とは別物。
+        // 戻したくなったらこのリストから名前を外すだけでよい。
+        const HIDDEN_GROUPS = [
+            '点染テンセイ少女。', '桃色革命', '天空のシラバス', '宇宙∞プラネクシア', 'ゑんら',
+            'もふる×クロス', 'メモリーズ', 'めっ！', 'みらくる☆ふぉーぜ-ZERO-', 'マジカル・パンチライン',
+            'ニコニコ♡PRINCESS', 'セレインノート', 'スターチスのラブレター', 'くまま', 'いにしえ永遠？',
+            'RealRomantic', 'NO LiMIT', 'NEO BREAK', 'Lily scale', 'KiSS KiSS',
+            '♡めるみみ♡', 'Amairo-Flip', 'Cheriecla', 'EDEN', 'Everglitch', 'AOSTARIA',
+            'まぶだちゅ！', 'きゅーんず！', 'HEARLATE', 'GaCHU!!!'
+        ];
+        const HIDDEN_GROUP_SET_ = new Set(HIDDEN_GROUPS.map(n => canonGroupName_(n)));
+        function isHiddenGroup_(name) { return !!name && HIDDEN_GROUP_SET_.has(canonGroupName_(name)); }
         // groups / filterPresets の表記ゆれをその場で統一する。変更したら true。
         function canonGroupsInPlace_() {
             const beforeLen = groups.length;
@@ -8694,7 +8709,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             // いま存在するグループ名（登録グループ＋プリセット内）に無い名前は落とす
             const known = new Set(groups.map(g => g.name));
             filterPresets.forEach(p => (p.groups || []).forEach(n => known.add(n)));
-            const restored = s.groups.map(n => canonGroupName_(n)).filter(n => typeof n === 'string' && known.has(n));
+            const restored = s.groups.map(n => canonGroupName_(n)).filter(n => typeof n === 'string' && known.has(n) && !isHiddenGroup_(n));
             if (!restored.length) { // 選択が全部消えた組だった場合は未適用（すべて表示）に戻す
                 filtersExplicit = false;
                 activeFilters = new Set();
@@ -10600,6 +10615,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             events.forEach(ev => {
                 if (!ev.group) return;
                 if (favGroupKey(ev) !== key) return;
+                if (isHiddenGroup_(ev.group)) return;
                 if (!isGroupVisible(ev.group)) return;
                 if (!names.includes(ev.group)) names.push(ev.group);
             });
@@ -10636,7 +10652,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!container) return;
 
             // お気に入りが1件でも入っている「ライブ」(日付+タイトルが同じもの)ごとにまとめる
-            const favKeys = new Set(events.filter(e => favorites.has(e.id)).map(favGroupKey));
+            const favKeys = new Set(events.filter(e => favorites.has(e.id) && !isHiddenGroup_(e.group)).map(favGroupKey));
 
             if (favKeys.size === 0) {
                 container.innerHTML = `
@@ -10651,6 +10667,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             // 同じライブに出演する全グループ（お気に入りしてない子も含む）を集める
             const liveMap = {};
             events.forEach(e => {
+                if (isHiddenGroup_(e.group)) return;
                 const key = favGroupKey(e);
                 if (!favKeys.has(key)) return;
                 if (!liveMap[key]) liveMap[key] = [];
@@ -10735,9 +10752,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         function getFavoriteLives() {
-            const favKeys = new Set(events.filter(e => favorites.has(e.id)).map(favGroupKey));
+            const favKeys = new Set(events.filter(e => favorites.has(e.id) && !isHiddenGroup_(e.group)).map(favGroupKey));
             const liveMap = {};
             events.forEach(e => {
+                if (isHiddenGroup_(e.group)) return;
                 const key = favGroupKey(e);
                 if (!favKeys.has(key)) return;
                 if (!liveMap[key]) liveMap[key] = [];
@@ -11090,7 +11108,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const current = input.value;
 
             let html = `<button type="button" onclick="selectGroupChip('')" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${current === '' ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-slate-500 border-slate-200'}">個人の予定</button>`;
-            html += groups.map(g => {
+            html += groups.filter(g => !isHiddenGroup_(g.name)).map(g => {
                 const isSelected = current === g.name;
                 const style = isSelected
                     ? `background-color:${g.color};color:#fff;border-color:${g.color};`
@@ -11131,10 +11149,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!container) return;
             const query = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
             const matchQ = (g) => !query || g.name.toLowerCase().includes(query);
-            const visibleGroups = groups.filter(g => g.visible !== false && matchQ(g));
+            const visibleGroups = groups.filter(g => g.visible !== false && !isHiddenGroup_(g.name) && matchQ(g));
             // 表示オフ（visible=false）のグループも一覧から消さず、末尾にまとめて薄く出す。
             // チェックの意味は「選択」だけに統一する（予定に出るかは visible が先勝ちで決まる）。
-            const hiddenGroups = groups.filter(g => g.visible === false && matchQ(g));
+            const hiddenGroups = groups.filter(g => g.visible === false && !isHiddenGroup_(g.name) && matchQ(g));
             if (!visibleGroups.length && !hiddenGroups.length) {
                 container.innerHTML = query
                     ? `<p class="text-xs text-slate-400 text-center py-6">「${escapeHtml(query)}」に一致するグループがありません</p>`
@@ -11186,7 +11204,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         function toggleFilterGroup(name) {
-            const visibleGroupNames = groups.filter(g => g.visible !== false).map(g => g.name);
+            const visibleGroupNames = groups.filter(g => g.visible !== false && !isHiddenGroup_(g.name)).map(g => g.name);
             if (!filtersExplicit) {
                 // 「すべて」状態から個別に外す操作なので、まず表示中のグループを選択済みとして展開する
                 filtersExplicit = true;
@@ -11367,16 +11385,17 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         ? `<button class="pe-btn" onclick="presetEditRemove('${escArg(name)}')">×外す</button>`
                         : `<button class="pe-btn pe-btn-add" onclick="presetEditAdd('${escArg(name)}')">＋追加</button>`}
                 </div>`;
-            inList.innerHTML = p.groups.length
-                ? p.groups.map(n => rowHtml(n, 'in')).join('')
+            const dispIn_ = p.groups.filter(n => !isHiddenGroup_(n));
+            inList.innerHTML = dispIn_.length
+                ? dispIn_.map(n => rowHtml(n, 'in')).join('')
                 : '<p class="text-xs text-slate-400 text-center py-4">グループが入っていません</p>';
             const query = (document.getElementById('preset-edit-search')?.value || '').trim().toLowerCase();
             const outNames = groups.map(g => g.name)
-                .filter(n => !inSet.has(n) && (!query || n.toLowerCase().includes(query)));
+                .filter(n => !inSet.has(n) && !isHiddenGroup_(n) && (!query || n.toLowerCase().includes(query)));
             outList.innerHTML = outNames.length
                 ? outNames.map(n => rowHtml(n, 'out')).join('')
                 : `<p class="text-xs text-slate-400 text-center py-4">${query ? '一致するグループがありません' : 'すべてのグループが入っています'}</p>`;
-            peAttachDrag(inList, p.groups, 'in');
+            peAttachDrag(inList, dispIn_, 'in');
             peAttachDrag(outList, outNames, 'out');
         }
         function presetEditAdd(name) {
@@ -11662,6 +11681,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         function matchesActiveFilters(eventGroup) {
             if (!eventGroup) return true; // グループ無しの個人予定は常に表示
+            if (isHiddenGroup_(eventGroup)) return false; // 絶対に表示しないグループ
             if (!isGroupVisible(eventGroup)) return false;
             if (!filtersExplicit) return true;
             return activeFilters.has(eventGroup);
@@ -11826,6 +11846,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             events.forEach(e => { if (e.group && e.date >= todayStr) { futureCounts[e.group] = (futureCounts[e.group] || 0) + 1; if (!nextLive[e.group] || e.date < nextLive[e.group]) nextLive[e.group] = e.date; } });
             const presetNames = (groupListFilter === 'inPreset' && filterPresets[bulkPresetIdx]) ? new Set(filterPresets[bulkPresetIdx].groups) : null;
             const passFilter = (g) => {
+                if (isHiddenGroup_(g.name)) return false; // 絶対に表示しないグループは一覧に出さない
                 if (groupListAgency && !(GROUP_AGENCIES[g.name] || []).includes(groupListAgency)) return false;
                 switch (groupListFilter) {
                     case 'visible': return g.visible !== false;
@@ -11888,7 +11909,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             });
             container.innerHTML = rows || `<p class="text-xs text-slate-400 text-center py-6">${q ? `「${escapeHtml(q)}」に一致するグループがありません` : '条件に一致するグループがありません'}</p>`;
             const cnt = document.getElementById('group-list-count');
-            if (cnt) cnt.textContent = (q || groupListFilter !== 'all' || groupListAgency) ? `${shown}件表示（全${groups.length}）` : `全${groups.length}グループ`;
+            const totalGroups_ = groups.filter(g => !isHiddenGroup_(g.name)).length;
+            if (cnt) cnt.textContent = (q || groupListFilter !== 'all' || groupListAgency) ? `${shown}件表示（全${totalGroups_}）` : `全${totalGroups_}グループ`;
         }
         // 一覧の行は「表示位置」で受け取り、名前→実インデックスをその場で解決する。
         // 描画後に groups が差し替わっても（クラウド同期・表記統一など）別のグループを開かないため。
@@ -12404,6 +12426,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         function openGroupLinksModal(groupName) {
+            if (isHiddenGroup_(groupName)) return; // 絶対に表示しないグループはモーダルも開かない
             if (Object.keys(tokutenByGroup).length === 0) loadTokutenData();
             if (Object.keys(buppanByGroup).length === 0) loadBuppanData();
             const groupObj = groups.find(g => g.name === groupName);
@@ -13525,7 +13548,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function listedGroupNames_() {
             if (listedGroupNamesCache_) return listedGroupNamesCache_;
             listedGroupNamesCache_ = Object.keys(OFFICIAL_GROUP_LINKS)
-                .filter(n => !LISTED_GROUP_EXCLUDE_.includes(n))
+                .filter(n => !LISTED_GROUP_EXCLUDE_.includes(n) && !isHiddenGroup_(n))
                 .sort((a, b) => b.length - a.length);
             return listedGroupNamesCache_;
         }
@@ -13593,7 +13616,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 ? document.getElementById('event-detail-body').scrollTop : 0;
             detailEventId = eventId;
             const list = sortByStageStart_((e0.group ? events.filter(e => favGroupKey(e) === favGroupKey(e0)) : [e0])
+                .filter(e => !isHiddenGroup_(e.group))
                 .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time)));
+            if (!list.length) return; // 絶対に表示しないグループだけの詳細は開かない
             document.getElementById('event-detail-body').innerHTML = liveDetailHtml(list);
             hydrateSpotifyTracks_();
             hydrateVenueMemo_();
@@ -14632,6 +14657,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const byLive = new Map();
             events.forEach(e => {
                 if (!e.group) return;
+                if (isHiddenGroup_(e.group)) return;
                 const d = dayjs(e.date);
                 if (!d.isValid() || d.isBefore(today) || d.isAfter(until)) return;
                 const k = favGroupKey(e);
@@ -14896,7 +14922,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function obPopularGroups() {
             const todayStr = dayjs().format('YYYY-MM-DD');
             const counts = {};
-            events.forEach(e => { if (e.group && e.date >= todayStr) counts[e.group] = (counts[e.group] || 0) + 1; });
+            events.forEach(e => { if (e.group && !isHiddenGroup_(e.group) && e.date >= todayStr) counts[e.group] = (counts[e.group] || 0) + 1; });
             return Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
         }
         function renderObGroups() {
@@ -18515,7 +18541,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function topGroups_() {
             const today = dayjs().format('YYYY-MM-DD');
             const counts = {};
-            events.forEach(e => { if (e.group && e.date >= today) counts[e.group] = (counts[e.group] || 0) + 1; });
+            events.forEach(e => { if (e.group && !isHiddenGroup_(e.group) && e.date >= today) counts[e.group] = (counts[e.group] || 0) + 1; });
             return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
         }
 
@@ -18630,7 +18656,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 n: futureCounts[g.name] || 0,
                 lv: qNorm ? searchMatchLevel_(searchNormCached_(g.name), qNorm, qKana, true) : 0,
                 sel: searchCoGroups.includes(g.name),
-            })).filter(x => !qNorm || x.lv >= 0);
+            })).filter(x => !isHiddenGroup_(x.name) && (!qNorm || x.lv >= 0));
             list.sort((a, b) => (b.sel - a.sel) || a.lv - b.lv || b.n - a.n || a.name.localeCompare(b.name, 'ja'));
             const take = list.slice(0, 40);
             if (!take.length) {
@@ -18655,6 +18681,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const lives = [];
             const sorted = events.slice().sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
             for (const e of sorted) {
+                if (isHiddenGroup_(e.group)) continue; // 絶対に表示しないグループ
                 if (!searchCoMatches_(e)) continue;
                 if (qNorm) {
                     const hay = searchHaystack_(e);
@@ -18667,7 +18694,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (lives.length >= 50) break;
             }
             const modeLabel = searchCoMode === 'and' ? '全組出演' : 'どれか出演';
-            let h = `<p class="text-[10px] font-black text-slate-400 tracking-wider mb-2">共演検索（${modeLabel}）: ${searchCoGroups.map(escapeHtml).join(' × ')}</p>`;
+            let h = `<p class="text-[10px] font-black text-slate-400 tracking-wider mb-2">共演検索（${modeLabel}）: ${searchCoGroups.filter(n => !isHiddenGroup_(n)).map(escapeHtml).join(' × ')}</p>`;
             if (!lives.length) {
                 const msg = searchCoMode === 'and' ? '選んだグループがそろって出るライブは見つかりませんでした' : '選んだグループが出るライブは見つかりませんでした';
                 container.innerHTML = h + `<p class="text-center text-xs text-slate-400 py-8">${msg}</p>`;
@@ -18679,7 +18706,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const c = go ? go.color : (e.group ? '#ec4899' : '#94a3b8');
                 const isFav = favorites.has(e.id);
                 const dateFormatted = dayjs(e.date).isValid() ? dayjs(e.date).format('YYYY/M/D(dd)') : e.date;
-                const liveSel = [...searchCoLiveGroups_(e)].filter(n => searchCoGroups.includes(n));
+                const liveSel = [...searchCoLiveGroups_(e)].filter(n => searchCoGroups.includes(n) && !isHiddenGroup_(n));
                 const coLine = liveSel.length >= 2 ? `<p class="text-[10px] font-semibold text-pink-400 truncate">出演: ${liveSel.map(escapeHtml).join('・')}</p>` : '';
                 return `
                     <div class="flex items-center justify-between bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3 cursor-pointer" onclick="recordSearch_(); closeSearchModal(); jumpToEvent('${e.id}')">
@@ -18740,6 +18767,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const gSug = [];
                 if (qNorm) {
                     groups.forEach(g => {
+                        if (isHiddenGroup_(g.name)) return;
                         const lv = searchMatchLevel_(searchNormCached_(g.name), qNorm, qKana, true);
                         if (lv >= 0) gSug.push({ name: g.name, color: g.color, lv, n: futureCounts[g.name] || 0 });
                     });
@@ -18749,6 +18777,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (qNorm) {
                     for (const e of events) {
                         if (e.date < todayStr) continue;
+                        if (isHiddenGroup_(e.group)) continue;
                         const loc = effectiveLocation(e);
                         if (loc && searchNormCached_(loc).includes(qNorm)) {
                             const v = vMap.get(loc) || { name: loc, n: 0 };
@@ -18775,6 +18804,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
             const matches = qNorm ? events
                 .filter(e => {
+                    if (isHiddenGroup_(e.group)) return false;
                     const hay = searchHaystack_(e);
                     return hay.includes(qNorm) || (qKana && hay.includes(qKana));
                 })
@@ -20222,7 +20252,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             // ?group=<グループ名> 付きで開かれた場合は、そのグループで絞り込む（公開グループページからの直リンク用）
             // ただし ?notify=1 付き（公開ページの「通知で受け取る」ボタン）は絞り込みでなく通知登録フローに入る（末尾で処理）
             const groupParam = params.get('group');
-            if (groupParam && params.get('notify') !== '1' && OFFICIAL_GROUP_LINKS[groupParam]) {
+            if (groupParam && params.get('notify') !== '1' && OFFICIAL_GROUP_LINKS[groupParam] && !isHiddenGroup_(groupParam)) {
                 filtersExplicit = true;
                 activeFilters = new Set([groupParam]);
                 updateFilterSummaryLabel();
@@ -20258,7 +20288,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             // ?group=<グループ名>&notify=1 付きで開かれた場合は、そのグループを表示ONにして
             // 通知登録フローに入る（公開ページの「通知で受け取る」ボタン用・利用者増の施策 案3, 2026-12-04）
             // 本人の明示クリックが起点なので、案2の「回答済みフラグ」では止めない
-            if (params.get('notify') === '1' && groupParam && OFFICIAL_GROUP_LINKS[groupParam]) {
+            if (params.get('notify') === '1' && groupParam && OFFICIAL_GROUP_LINKS[groupParam] && !isHiddenGroup_(groupParam)) {
                 handleNotifyDeepLink(groupParam);
             }
 
