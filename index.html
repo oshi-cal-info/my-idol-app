@@ -1255,7 +1255,14 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 .story-picker-head p { font-size: .95rem; font-weight: 900; }
 .story-picker-close { width: 48px; height: 48px; border-radius: 999px; background: rgba(255,255,255,.18); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
 .story-picker-list { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; align-content: start; padding-bottom: .4rem; }
-.story-pick-item { background: rgba(255,255,255,.09); border-radius: 1rem; padding: .45rem; display: flex; flex-direction: column; gap: .45rem; color: #fff; }
+.story-pick-item { position: relative; background: rgba(255,255,255,.09); border: 2px solid transparent; border-radius: 1rem; padding: .45rem; display: flex; flex-direction: column; gap: .45rem; color: #fff; }
+.story-pick-item.selected { border-color: #ff7eb0; background: rgba(255,255,255,.16); }
+.story-pick-check { position: absolute; top: .55rem; right: .55rem; width: 26px; height: 26px; border-radius: 999px; background: #e7548c; color: #fff; display: none; align-items: center; justify-content: center; font-size: .72rem; z-index: 2; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.story-pick-item.selected .story-pick-check { display: flex; }
+.story-picker-foot { margin-top: .8rem; display: flex; flex-direction: column; gap: .5rem; }
+.story-picker-status { font-size: .75rem; font-weight: 700; color: rgba(255,255,255,.8); text-align: center; min-height: 1.05em; }
+.story-picker-share { min-height: 52px; border-radius: 999px; background: #fff; color: #c2437f; font-size: .9rem; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: .45rem; box-shadow: 0 6px 18px rgba(60,10,40,.25); }
+.story-picker-share:disabled { opacity: .45; box-shadow: none; }
 .story-pick-thumb { position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: .7rem; overflow: hidden; background: rgba(255,255,255,.14); }
 .story-pick-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .story-pick-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .68rem; font-weight: 700; color: rgba(255,255,255,.75); }
@@ -2231,7 +2238,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-2147</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-2159</div>
             </div>
         </div>
     </div>
@@ -2672,6 +2679,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <button class="story-picker-close" onclick="closeStoryPicker_()" aria-label="カード選択を閉じる"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="story-picker-list" id="story-picker-list"></div>
+                <div class="story-picker-foot">
+                    <p class="story-picker-status" id="story-picker-status"></p>
+                    <button class="story-picker-share" id="story-picker-share" onclick="shareSelectedStoryCards_()" disabled><i class="fa-solid fa-share-nodes"></i><span>選んだ0枚をシェア</span></button>
+                </div>
             </div>
         </div>
     </div>
@@ -17219,6 +17230,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             persona: '推し活タイプ', final: '総まとめ'
         };
         let storyPickerOpen_ = false;
+        let storyPickerSelected_ = new Set();
+        let storyPickerBusy_ = false;
 
         // サムネイルはシェア画像と同じ描画（drawStoryCardCanvas_）を縮小して作る。
         // 画面の見た目とシェア画像がずれないようにするための共用。
@@ -17237,13 +17250,17 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const list = document.getElementById('story-picker-list');
             if (!picker || !list) return;
             storyPickerOpen_ = true;
+            storyPickerBusy_ = false;
+            storyPickerSelected_.clear();
             storyStopTimer_();
             picker.classList.remove('hidden');
             list.innerHTML = storyCards_.map((c, i) => `
-                <button class="story-pick-item" onclick="pickStoryCard_(${i})" aria-label="${STORY_KIND_LABELS_[c.kind] || 'カード'}を画像でシェア">
+                <button class="story-pick-item" id="story-pick-item-${i}" onclick="pickStoryCard_(${i})" aria-label="${STORY_KIND_LABELS_[c.kind] || 'カード'}を選ぶ">
                     <span class="story-pick-thumb" id="story-pick-thumb-${i}"><span class="story-pick-loading">読み込み中…</span></span>
                     <span class="story-pick-name">${STORY_KIND_LABELS_[c.kind] || ''}</span>
+                    <span class="story-pick-check"><i class="fa-solid fa-check"></i></span>
                 </button>`).join('');
+            updateStoryPickerUi_();
             list.scrollTop = 0;
             for (let i = 0; i < storyCards_.length; i++) {
                 if (!storyPickerOpen_) return; // 途中で閉じたら生成を止める
@@ -17264,9 +17281,80 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             storyStartTimer_(); // 最終カードでは自動送りしないため、実質は現状維持
         }
 
+        // サムネイルのタップは選択／解除（複数選択できる）。シェア実行は下部のボタンから。
         function pickStoryCard_(i) {
+            if (storyPickerBusy_) return;
+            if (storyPickerSelected_.has(i)) storyPickerSelected_.delete(i);
+            else storyPickerSelected_.add(i);
+            const item = document.getElementById('story-pick-item-' + i);
+            if (item) item.classList.toggle('selected', storyPickerSelected_.has(i));
+            updateStoryPickerUi_();
+        }
+
+        function updateStoryPickerUi_() {
+            const btn = document.getElementById('story-picker-share');
+            const status = document.getElementById('story-picker-status');
+            const n = storyPickerSelected_.size;
+            if (btn) {
+                btn.disabled = storyPickerBusy_ || n === 0;
+                btn.innerHTML = `<i class="fa-solid fa-share-nodes"></i><span>選んだ${n}枚をシェア</span>`;
+            }
+            if (status && !storyPickerBusy_) {
+                status.textContent = n ? `${n}枚選択中` : 'タップでカードを選んでね（複数OK）';
+            }
+        }
+
+        // 選んだカード全部の画像を生成し、まとめてシェアする。
+        // Web Share API（files 配列）で一括シェアし、非対応なら順番にダウンロード保存する。
+        async function shareSelectedStoryCards_() {
+            if (storyPickerBusy_) return;
+            const idxs = [...storyPickerSelected_].sort((a, b) => a - b).filter(i => storyCards_[i]);
+            if (!idxs.length) return;
+            storyPickerBusy_ = true;
+            updateStoryPickerUi_();
+            const status = document.getElementById('story-picker-status');
+            const files = [];
+            try {
+                for (let k = 0; k < idxs.length; k++) {
+                    if (status) status.textContent = `画像を生成中… ${k + 1}/${idxs.length}`;
+                    const canvas = await drawStoryCardCanvas_(storyCards_[idxs[k]]);
+                    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+                    if (!blob) throw new Error('画像データの生成に失敗');
+                    const name = idxs.length === 1 ? 'oshi-cal-story.png' : `oshi-cal-story-${k + 1}.png`;
+                    files.push(new File([blob], name, { type: 'image/png' }));
+                }
+            } catch (e) {
+                console.log('カード画像の生成に失敗:', e);
+                storyPickerBusy_ = false;
+                updateStoryPickerUi_();
+                alert('画像の作成に失敗しました');
+                return;
+            }
+            const s = storyCards_[idxs[0]].s;
+            const shareText = `【推し活まとめ ${s.label}】参戦${s.liveCount}本 / ${s.groupCount}組\n#推し活 #OshiCal\n${SITE_URL}`;
+            storyPickerBusy_ = false;
+            if (navigator.canShare && navigator.canShare({ files })) {
+                closeStoryPicker_();
+                try { await navigator.share({ files, title: 'Oshi-Cal', text: shareText }); } catch (e) { /* キャンセル時は何もしない */ }
+                return;
+            }
+            // 非対応環境へのフォールバック：選んだ画像を順番にダウンロード保存する
+            if (status) status.textContent = '画像を保存しています…';
+            for (let k = 0; k < files.length; k++) {
+                const url = URL.createObjectURL(files[k]);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = files[k].name;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+                if (k < files.length - 1) await new Promise(r => setTimeout(r, 500));
+            }
             closeStoryPicker_();
-            shareStoryCardImage_(i);
+            alert(files.length === 1
+                ? '画像を保存したよ。SNSアプリから画像を選んで投稿してね。'
+                : `${files.length}枚の画像を保存したよ。SNSアプリから画像を選んで投稿してね。`);
         }
 
         // 長押しで一時停止（押している間はタイマーと進行バーを止める）。
