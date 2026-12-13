@@ -1197,6 +1197,10 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
   background: linear-gradient(135deg, var(--primary), var(--tertiary)) !important;
   border-radius: 2rem !important;
 }
+/* まとめグリッド追加項目の値（「28か所」等）：Zen Maru Gothic は line-height:1
+   だと文字が line box の上下へはみ出し、truncate の overflow:hidden で下部が
+   欠ける（実測：18px で文字の実高さ約26px）。行高さを確保して防ぐ。 */
+.summary-extra-value { line-height: 1.5; }
 
 /* --- 推し活まとめ ストーリー形式（2026-12-13） ---
    Instagram ストーリー風の全画面プレイヤー。見た目はこの専用CSSで完結させ、
@@ -1221,8 +1225,13 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 .story-close { width: 48px; height: 48px; border-radius: 999px; background: rgba(255,255,255,.22); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
 .story-progress { text-align: center; font-size: .68rem; font-weight: 700; color: rgba(255,255,255,.85); margin-top: .3rem; }
 .story-progress.hidden { display: none; }
-.story-card-host { position: absolute; inset: 0; z-index: 1; }
+.story-card-host { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .story-card { position: absolute; inset: 0; padding: 6.8rem 1.4rem 6.2rem; display: flex; flex-direction: column; justify-content: center; animation: storyin .38s cubic-bezier(.32, 1.16, .3, 1); }
+/* カード内のリンク・ボタンだけをタップゾーンより前面に出す（2026-12-13）。
+   カード地の部分は pointer-events を通し、左右タップ送り・長押しは従来どおり
+   下のタップゾーンが受ける。 */
+.story-card { pointer-events: none; }
+.story-card a, .story-card button { pointer-events: auto; }
 @keyframes storyin { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .story-kicker { font-size: .78rem; font-weight: 900; letter-spacing: .14em; color: rgba(255,255,255,.88); margin-bottom: 1.1rem; }
 .story-kicker.dark { color: #8a5570; }
@@ -1268,6 +1277,9 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 .story-top1-name { font-size: clamp(1.7rem, 8.5vw, 2.4rem); font-weight: 900; line-height: 1.25; }
 .story-top1-count { font-size: clamp(3.6rem, 19vw, 5.2rem); font-weight: 900; line-height: 1.05; margin-top: .4rem; }
 .story-top1-sub { font-size: .9rem; font-weight: 700; color: rgba(64, 43, 61, .75); margin-top: .3rem; }
+.story-spotify-btn { margin-top: 1.4rem; display: inline-flex; align-items: center; gap: .45rem; min-height: 48px; padding: .55rem 1.2rem; border-radius: 999px; background: #1db954; color: #fff; font-size: .82rem; font-weight: 900; text-decoration: none; box-shadow: 0 8px 22px rgba(29, 185, 84, .38); }
+.story-spotify-btn i { font-size: 1.1rem; }
+.story-row-spotify { width: 2.3rem; height: 2.3rem; margin: -.3rem -.35rem -.3rem 0; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #1db954; font-size: 1.3rem; flex-shrink: 0; text-decoration: none; }
 /* 月別グラフ */
 .story-mchart { display: flex; gap: .25rem; height: 240px; margin-top: .5rem; }
 .story-mcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 0; }
@@ -2197,7 +2209,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-2102</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-2129</div>
             </div>
         </div>
     </div>
@@ -15995,7 +16007,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     ${extraStats.map(x => `
                     <div class="bg-white/90 rounded-2xl p-3" style="flex:1;min-width:0">
                         <p class="text-[10px] font-bold text-slate-400 mb-0.5">${x.label}</p>
-                        <p class="text-lg font-black text-slate-800 leading-none truncate">${x.value}</p>
+                        <p class="summary-extra-value text-lg font-black text-slate-800 truncate">${x.value}</p>
                     </div>`).join('')}
                 </div>` : '';
 
@@ -16331,6 +16343,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return go ? go.color : '#ec4899';
         }
 
+        // ストーリー用：その組の Spotify アーティストURL（検証済みで登録がある組だけ。
+        // 未登録・空欄の組は '' を返し、リンク自体を出さない）
+        function storySpotifyUrl_(name) {
+            const u = (OFFICIAL_GROUP_LINKS[name] || {}).spotify || '';
+            return u.trim() ? u : '';
+        }
+
         // ハイライトの材料：参戦レポートの写真が読み込めていればそれを、
         // 無ければ No.1 グループの画像＋その組の直近の参戦ライブで代替する
         function storyHighlightFor_(s) {
@@ -16532,21 +16551,27 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const c = storyGroupColor_(name);
                 const img = GROUP_IMAGES[name];
                 const pct = Math.round(n / s.liveCount * 100);
+                const spUrl = storySpotifyUrl_(name);
                 return `<div class="story-card story-top1" style="background:linear-gradient(165deg, color-mix(in srgb, ${c} 42%, #fff8fb), color-mix(in srgb, ${c} 68%, #f9a8d4))">
                     <p class="story-kicker dark">一番観たグループ</p>
                     <div class="story-top1-icon">${img ? `<img src="${img}" alt="">` : `<span style="color:${c}">${escapeHtml(name.slice(0, 1))}</span>`}</div>
                     <p class="story-top1-name">${escapeHtml(name)}</p>
                     <p class="story-top1-count">${n}<span class="story-unit">回</span></p>
                     <p class="story-top1-sub">参戦全体の${pct}%</p>
+                    ${spUrl ? `<a class="story-spotify-btn story-ui" href="${spUrl}" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-spotify"></i>Spotifyで開く</a>` : ''}
                 </div>`;
             }
             if (card.kind === 'groups') {
-                const rows = s.topGroups.map(([name, n], i) => `
+                const rows = s.topGroups.map(([name, n], i) => {
+                    const spUrl = storySpotifyUrl_(name);
+                    return `
                     <div class="story-row">
                         <span class="story-rank" style="background:${storyGroupColor_(name)}">${i + 1}</span>
                         <span class="story-row-name">${escapeHtml(name)}</span>
                         <span class="story-row-num">${n}</span>
-                    </div>`).join('');
+                        ${spUrl ? `<a class="story-row-spotify story-ui" href="${spUrl}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(name)}をSpotifyで開く"><i class="fa-brands fa-spotify"></i></a>` : ''}
+                    </div>`;
+                }).join('');
                 return `<div class="story-card">
                     <p class="story-kicker">よく観たグループ TOP5</p>
                     <div class="story-rows">${rows}</div>
