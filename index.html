@@ -1247,6 +1247,19 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 .story-ui { position: relative; z-index: 3; }
 .story-actions { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: .8rem .9rem calc(.9rem + env(safe-area-inset-bottom)); display: flex; justify-content: center; }
 .story-share-btn { min-height: 48px; padding: .6rem 1.2rem; border-radius: 999px; background: rgba(255,255,255,.96); color: #c2437f; font-size: .78rem; font-weight: 900; display: flex; align-items: center; gap: .45rem; box-shadow: 0 6px 18px rgba(60, 10, 40, .25); }
+/* カードを選んでシェア（総まとめカードから開くサムネイル一覧シート。
+   ストーリーのステージ内に重ね、タップゾーン（z-index:2）より前面に出す） */
+.story-picker { position: absolute; inset: 0; z-index: 8; background: #1c0b16; display: flex; flex-direction: column; padding: 1.1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+.story-picker.hidden { display: none; }
+.story-picker-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .9rem; }
+.story-picker-head p { font-size: .95rem; font-weight: 900; }
+.story-picker-close { width: 48px; height: 48px; border-radius: 999px; background: rgba(255,255,255,.18); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+.story-picker-list { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; align-content: start; padding-bottom: .4rem; }
+.story-pick-item { background: rgba(255,255,255,.09); border-radius: 1rem; padding: .45rem; display: flex; flex-direction: column; gap: .45rem; color: #fff; }
+.story-pick-thumb { position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: .7rem; overflow: hidden; background: rgba(255,255,255,.14); }
+.story-pick-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.story-pick-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .68rem; font-weight: 700; color: rgba(255,255,255,.75); }
+.story-pick-name { font-size: .72rem; font-weight: 900; text-align: center; }
 /* 表紙 */
 .story-cover-label { font-size: 1.5rem; font-weight: 900; }
 .story-cover-num { font-size: clamp(5.5rem, 30vw, 9rem); font-weight: 900; line-height: 1; margin: .6rem 0 .2rem; }
@@ -1280,6 +1293,15 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 .story-spotify-btn { margin-top: 1.4rem; display: inline-flex; align-items: center; gap: .45rem; min-height: 48px; padding: .55rem 1.2rem; border-radius: 999px; background: #1db954; color: #fff; font-size: .82rem; font-weight: 900; text-decoration: none; box-shadow: 0 8px 22px rgba(29, 185, 84, .38); }
 .story-spotify-btn i { font-size: 1.1rem; }
 .story-row-spotify { width: 2.3rem; height: 2.3rem; margin: -.3rem -.35rem -.3rem 0; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #1db954; font-size: 1.3rem; flex-shrink: 0; text-decoration: none; }
+/* TOP5行のグループアイコン（グループ一覧と同じ「色タイル＋頭文字の上に画像」方式。
+   画像が無い・読み込み失敗の組は頭文字タイルになる） */
+.story-row-icon { position: relative; width: 2rem; height: 2rem; border-radius: .65rem; overflow: hidden; flex-shrink: 0; }
+.story-row-icon > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: .82rem; font-weight: 900; }
+.story-row-icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 総まとめカードの「一番観たグループ」行に出す小アイコン */
+.story-final-gicon { position: relative; display: inline-block; width: 1.15rem; height: 1.15rem; border-radius: .35rem; overflow: hidden; vertical-align: -.18rem; margin-right: .3rem; }
+.story-final-gicon > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: .6rem; font-weight: 900; }
+.story-final-gicon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 /* 月別グラフ */
 .story-mchart { display: flex; gap: .25rem; height: 240px; margin-top: .5rem; }
 .story-mcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 0; }
@@ -2209,7 +2231,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-2129</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-2147</div>
             </div>
         </div>
     </div>
@@ -2643,6 +2665,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             <button class="story-tap story-tap-next" onclick="storyStep_(1)" aria-label="次のカード"></button>
             <div class="story-actions">
                 <button class="story-share-btn" onclick="shareStoryCardImage_()"><i class="fa-solid fa-image"></i><span>このカードを画像でシェア</span></button>
+            </div>
+            <div id="story-picker" class="story-picker hidden" role="dialog" aria-label="シェアするカードを選ぶ">
+                <div class="story-picker-head">
+                    <p>シェアするカードを選ぶ</p>
+                    <button class="story-picker-close" onclick="closeStoryPicker_()" aria-label="カード選択を閉じる"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="story-picker-list" id="story-picker-list"></div>
             </div>
         </div>
     </div>
@@ -15976,10 +16005,15 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const groupCards = s.topGroups.map(([name, n], i) => {
                 const go = groups.find(g => g.name === name);
                 const c = go ? go.color : '#ec4899';
+                const img = (typeof GROUP_IMAGES !== 'undefined' && GROUP_IMAGES[name]) ? GROUP_IMAGES[name] : '';
                 return `
                     <div class="flex items-center justify-between bg-white/90 rounded-2xl px-3 py-2.5">
                         <div class="flex items-center space-x-2.5 min-w-0">
                             <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style="background-color:${c}">${i + 1}</span>
+                            <span class="relative w-7 h-7 rounded-lg overflow-hidden flex-shrink-0 shadow-sm" style="background-color:${c}">
+                                <span class="absolute inset-0 flex items-center justify-center text-white font-black" style="font-size:11px">${escapeHtml(groupInitial(name))}</span>
+                                ${img ? `<img src="${img}" alt="" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()">` : ''}
+                            </span>
                             <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(name)}</span>
                         </div>
                         <span class="text-xs font-black text-slate-400 flex-shrink-0">${n}</span>
@@ -16465,6 +16499,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function closeStory_() {
             storyOpen_ = false;
             storyHold_ = false;
+            closeStoryPicker_();
             storyStopTimer_();
             const modal = document.getElementById('story-modal');
             if (modal) modal.classList.add('hidden');
@@ -16564,9 +16599,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (card.kind === 'groups') {
                 const rows = s.topGroups.map(([name, n], i) => {
                     const spUrl = storySpotifyUrl_(name);
+                    const img = GROUP_IMAGES[name];
+                    const c = storyGroupColor_(name);
                     return `
                     <div class="story-row">
-                        <span class="story-rank" style="background:${storyGroupColor_(name)}">${i + 1}</span>
+                        <span class="story-rank" style="background:${c}">${i + 1}</span>
+                        <span class="story-row-icon" style="background:${c}"><span>${escapeHtml(groupInitial(name))}</span>${img ? `<img src="${img}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
                         <span class="story-row-name">${escapeHtml(name)}</span>
                         <span class="story-row-num">${n}</span>
                         ${spUrl ? `<a class="story-row-spotify story-ui" href="${spUrl}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(name)}をSpotifyで開く"><i class="fa-brands fa-spotify"></i></a>` : ''}
@@ -16696,7 +16734,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </div>`;
             }
             if (card.kind === 'final') {
-                const top1 = s.topGroups.length ? `${escapeHtml(s.topGroups[0][0])}（${s.topGroups[0][1]}回）` : '―';
+                const top1Name = s.topGroups.length ? s.topGroups[0][0] : '';
+                const top1 = s.topGroups.length ? `${escapeHtml(top1Name)}（${s.topGroups[0][1]}回）` : '―';
+                const top1Img = top1Name ? GROUP_IMAGES[top1Name] : '';
+                const top1Icon = top1Name ? `<span class="story-final-gicon" style="background:${storyGroupColor_(top1Name)}"><span>${escapeHtml(groupInitial(top1Name))}</span>${top1Img ? `<img src="${top1Img}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>` : '';
                 const topV = s.topVenues.length ? `${escapeHtml(s.topVenues[0][0])}（${s.topVenues[0][1]}回）` : '―';
                 return `<div class="story-card">
                     <p class="story-kicker">総まとめ</p>
@@ -16707,12 +16748,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <div class="story-final-cell"><p>チェキ合計</p><strong>${s.totalCheki}枚</strong></div>
                         <div class="story-final-cell"><p>使った金額</p><strong>¥${s.totalSpend.toLocaleString()}</strong></div>
                     </div>
-                    <p class="story-final-line">一番観たグループ：${top1}</p>
+                    <p class="story-final-line">一番観たグループ：${top1Icon}${top1}</p>
                     <p class="story-final-line">一番行った会場：${topV}</p>
                     <div class="story-final-btns story-ui">
                         <button class="story-btn-main" onclick="shareSummaryImage()"><i class="fa-solid fa-image"></i> 画像でシェア</button>
                         <button class="story-btn-sub" onclick="shareSummary()"><i class="fa-solid fa-share-nodes"></i> テキスト</button>
                         <button class="story-btn-sub" onclick="closeStory_()"><i class="fa-solid fa-list"></i> 一覧で見る</button>
+                        <button class="story-btn-sub" onclick="openStoryPicker_()"><i class="fa-solid fa-table-cells-large"></i> カードを選んでシェア</button>
                         <button class="story-btn-sub" onclick="closeStory_(); toggleSummary(); openReportModal();"><i class="fa-solid fa-file-lines"></i> レポートを作る</button>
                     </div>
                 </div>`;
@@ -16720,11 +16762,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return '<div class="story-card"></div>';
         }
 
-        // 表示中のカードを 1080×1920 の画像にしてシェアする（ストーリー投稿サイズ）。
+        // カード1枚を 1080×1920 の canvas に描く（ストーリー投稿サイズ）。
         // 描き方は既存の shareSummaryImage（全項目1枚）と同じ canvas 方式。
-        async function shareStoryCardImage_() {
-            const card = storyCards_[storyIndex_];
-            if (!card) return;
+        // シェア用と「カードを選んでシェア」のサムネイル用で共用する。
+        async function drawStoryCardCanvas_(card) {
             const s = card.s;
             try { await Promise.all([document.fonts.load('800 60px "M PLUS Rounded 1c"'), document.fonts.load('700 30px "M PLUS Rounded 1c"')]); } catch (e) {}
             const W = 1080, H = 1920, PAD = 84;
@@ -16804,7 +16845,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (line && out.length < maxLines) out.push(line);
                 return out;
             };
-            const drawRankRows = (items, title, colorFn) => {
+            const drawRankRows = (items, title, colorFn, iconImgs) => {
                 kicker(title, 400);
                 let y = 480;
                 items.forEach(([name, count], i) => {
@@ -16818,9 +16859,29 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     ctx.textAlign = 'center';
                     ctx.fillText(String(i + 1), PAD + 62, y + 71);
                     ctx.textAlign = 'left';
+                    // グループ行は画面表示に合わせてアイコンも描く（画像が無い組は色＋頭文字）
+                    let nameX = PAD + 116;
+                    if (iconImgs) {
+                        const ix = PAD + 104, iy = y + 28, iw = 64;
+                        const im = iconImgs[i];
+                        ctx.save();
+                        drawRoundRect(ctx, ix, iy, iw, iw, 14);
+                        ctx.clip();
+                        if (im) drawCover(im, ix + iw / 2, iy + iw / 2, iw, iw);
+                        else { ctx.fillStyle = colorFn(name); ctx.fillRect(ix, iy, iw, iw); }
+                        ctx.restore();
+                        if (!im) {
+                            ctx.fillStyle = '#ffffff';
+                            ctx.font = '800 30px "M PLUS Rounded 1c", sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(name.slice(0, 1), ix + iw / 2, iy + 43);
+                            ctx.textAlign = 'left';
+                        }
+                        nameX = PAD + 188;
+                    }
                     ctx.fillStyle = '#402b3d';
                     ctx.font = '700 38px "M PLUS Rounded 1c", sans-serif';
-                    ctx.fillText(truncateText(ctx, name, W - PAD * 2 - 240), PAD + 116, y + 74);
+                    ctx.fillText(truncateText(ctx, name, W - PAD * 2 - 240 - (iconImgs ? 72 : 0)), nameX, y + 74);
                     ctx.fillStyle = '#94a3b8';
                     ctx.font = '800 36px "M PLUS Rounded 1c", sans-serif';
                     ctx.textAlign = 'right';
@@ -16939,7 +17000,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 ctx.textAlign = 'left';
             } else if (card.kind === 'groups') {
                 header();
-                drawRankRows(s.topGroups, 'よく観たグループ TOP5', name => storyGroupColor_(name));
+                const iconImgs = await Promise.all(s.topGroups.map(([name]) => loadImg(GROUP_IMAGES[name])));
+                drawRankRows(s.topGroups, 'よく観たグループ TOP5', name => storyGroupColor_(name), iconImgs);
             } else if (card.kind === 'venues') {
                 header();
                 drawRankRows(s.topVenues, 'よく行った会場 TOP5', () => '#a78bfa');
@@ -17121,7 +17183,15 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (s.topVenues.length) { ctx.fillText('一番行った会場：' + truncateText(ctx, `${s.topVenues[0][0]}（${s.topVenues[0][1]}回）`, W - PAD * 2), PAD, y); }
             }
             footer();
+            return canvas;
+        }
 
+        // idx のカード（省略時は表示中）を画像にしてシェア／保存する
+        async function shareStoryCardImage_(idx) {
+            const card = storyCards_[typeof idx === 'number' ? idx : storyIndex_];
+            if (!card) return;
+            const s = card.s;
+            const canvas = await drawStoryCardCanvas_(card);
             canvas.toBlob(async (blob) => {
                 if (!blob) { alert('画像の作成に失敗しました'); return; }
                 const file = new File([blob], 'oshi-cal-story.png', { type: 'image/png' });
@@ -17139,6 +17209,64 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 URL.revokeObjectURL(url);
                 alert('画像を保存したよ。SNSアプリから画像を選んで投稿してね。');
             }, 'image/png');
+        }
+
+        // ==== カードを選んでシェア（総まとめカードから開くサムネイル一覧） ====
+        const STORY_KIND_LABELS_ = {
+            cover: '表紙', stats: '参戦の記録', top1: 'No.1グループ', groups: 'よく観たグループ TOP5',
+            venues: 'よく行った会場 TOP5', money: 'チェキとお金', months: '月ごとの参戦', weekday: '曜日傾向',
+            alldata: 'みんなのデータ', compare: 'あなたとみんな', highlight: 'ハイライトの1本',
+            persona: '推し活タイプ', final: '総まとめ'
+        };
+        let storyPickerOpen_ = false;
+
+        // サムネイルはシェア画像と同じ描画（drawStoryCardCanvas_）を縮小して作る。
+        // 画面の見た目とシェア画像がずれないようにするための共用。
+        async function storyCardThumbUrl_(card) {
+            const full = await drawStoryCardCanvas_(card);
+            const t = document.createElement('canvas');
+            t.width = 216;
+            t.height = 384;
+            t.getContext('2d').drawImage(full, 0, 0, t.width, t.height);
+            return t.toDataURL('image/jpeg', 0.72);
+        }
+
+        async function openStoryPicker_() {
+            if (!storyCards_.length) return;
+            const picker = document.getElementById('story-picker');
+            const list = document.getElementById('story-picker-list');
+            if (!picker || !list) return;
+            storyPickerOpen_ = true;
+            storyStopTimer_();
+            picker.classList.remove('hidden');
+            list.innerHTML = storyCards_.map((c, i) => `
+                <button class="story-pick-item" onclick="pickStoryCard_(${i})" aria-label="${STORY_KIND_LABELS_[c.kind] || 'カード'}を画像でシェア">
+                    <span class="story-pick-thumb" id="story-pick-thumb-${i}"><span class="story-pick-loading">読み込み中…</span></span>
+                    <span class="story-pick-name">${STORY_KIND_LABELS_[c.kind] || ''}</span>
+                </button>`).join('');
+            list.scrollTop = 0;
+            for (let i = 0; i < storyCards_.length; i++) {
+                if (!storyPickerOpen_) return; // 途中で閉じたら生成を止める
+                try {
+                    const url = await storyCardThumbUrl_(storyCards_[i]);
+                    const th = document.getElementById('story-pick-thumb-' + i);
+                    if (th && url) th.innerHTML = `<img src="${url}" alt="">`;
+                } catch (e) {
+                    console.log('カードのサムネイル生成に失敗:', e);
+                }
+            }
+        }
+
+        function closeStoryPicker_() {
+            storyPickerOpen_ = false;
+            const picker = document.getElementById('story-picker');
+            if (picker) picker.classList.add('hidden');
+            storyStartTimer_(); // 最終カードでは自動送りしないため、実質は現状維持
+        }
+
+        function pickStoryCard_(i) {
+            closeStoryPicker_();
+            shareStoryCardImage_(i);
         }
 
         // 長押しで一時停止（押している間はタイマーと進行バーを止める）。
@@ -17178,6 +17306,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             window.addEventListener('pointerup', storyPointerUp_);
             document.addEventListener('keydown', (e) => {
                 if (!storyOpen_) return;
+                if (storyPickerOpen_) { if (e.key === 'Escape') closeStoryPicker_(); return; }
                 if (e.key === 'Escape') closeStory_();
                 else if (e.key === 'ArrowRight') storyStep_(1);
                 else if (e.key === 'ArrowLeft') storyStep_(-1);
