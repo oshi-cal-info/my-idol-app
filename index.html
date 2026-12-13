@@ -1227,7 +1227,12 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 .story-kicker { font-size: .78rem; font-weight: 900; letter-spacing: .14em; color: rgba(255,255,255,.88); margin-bottom: 1.1rem; }
 .story-kicker.dark { color: #8a5570; }
 .story-unit { font-size: .45em; font-weight: 900; margin-left: .15em; }
-.story-tap { position: absolute; top: 5.5rem; bottom: 5rem; z-index: 2; background: transparent; border: 0; }
+.story-tap { position: absolute; top: 5.5rem; bottom: 5rem; z-index: 2; background: transparent; border: 0; -webkit-tap-highlight-color: transparent; box-shadow: none !important; }
+/* Beer CSS は全ての button に波紋（::after の白い放射グラデーション円盤）を付け、
+   :hover / :focus-visible で円盤が広がって opacity .1 で残る。透明なタップゾーンでも
+   そのまま出てしまい、タップ後にカードの後ろへ白い円がうっすら写る（2026-12-13 実機報告）。
+   タップゾーンは見えない操作専用なので、波紋自体を無効化する。 */
+.story-tap::after { display: none !important; }
 .story-tap-prev { left: 0; width: 30%; }
 .story-tap-next { right: 0; width: 70%; }
 .story-ui { position: relative; z-index: 3; }
@@ -1297,6 +1302,14 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 .story-highlight-kicker { margin-top: .9rem; font-size: .72rem; font-weight: 900; letter-spacing: .14em; color: rgba(255,255,255,.85); }
 .story-highlight-title { font-size: 1.45rem; font-weight: 900; line-height: 1.4; margin-top: .3rem; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
 .story-highlight-meta { margin-top: .4rem; font-size: .8rem; font-weight: 700; color: rgba(255,255,255,.92); }
+/* ハイライトの代替表示（レポート写真が無くグループ画像で代替するとき）。
+   小さいアイコン画像を全画面に引き伸ばすと粗くなるため、No.1グループと同じ
+   「グループ色の背景＋円形アイコン（適正サイズ）」で出す（2026-12-13 実機報告）。 */
+.story-hl-fallback { align-items: center; text-align: center; color: #402b3d; }
+.story-hl-fallback .story-top1-icon { margin-bottom: 1rem; }
+.story-hl-fallback .story-highlight-kicker { color: #8a5570; }
+.story-hl-fallback .story-highlight-title { text-shadow: none; }
+.story-hl-fallback .story-highlight-meta { color: rgba(64, 43, 61, .75); }
 /* 推し活タイプ */
 .story-persona-label { font-size: clamp(3.4rem, 18vw, 5rem); font-weight: 900; line-height: 1.1; }
 .story-persona-desc { margin-top: 1rem; font-size: 1rem; font-weight: 700; line-height: 1.7; color: rgba(255,255,255,.94); }
@@ -2178,7 +2191,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-1850</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-1957</div>
             </div>
         </div>
     </div>
@@ -16120,6 +16133,24 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             storyStatsLoading_ = false;
         }
 
+        // 「みんなのデータ」用：表示中の期間（今年／今月）の全体統計を返す。
+        // stats_all.json に期間別集計（periods: 'YYYY' と 'YYYY-MM'）があればそれを使い、
+        // 無い場合（旧形式・その期間の集計なし）は全期間の数字にフォールバックする。
+        // groupsRegistered（登録組数）だけは期間によらない全体の値をそのまま使う。
+        function storyStatsForPeriod_() {
+            const a = storyStatsAll_;
+            if (!a) return null;
+            if (a.periods) {
+                const now = dayjs();
+                const key = summaryPeriod === 'year' ? now.format('YYYY') : now.format('YYYY-MM');
+                const p = a.periods[key];
+                if (p && p.totalEvents > 0 && Array.isArray(p.weekdayCounts) && p.weekdayCounts.length === 7) {
+                    return Object.assign({}, a, p, { groupsRegistered: a.groupsRegistered });
+                }
+            }
+            return a;
+        }
+
         function storyPeriodRange_() {
             const now = dayjs();
             return summaryPeriod === 'year'
@@ -16405,7 +16436,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </div>`;
             }
             if (card.kind === 'alldata') {
-                const a = storyStatsAll_;
+                const a = storyStatsForPeriod_();
                 const bd = a.busiestDay && a.busiestDay.date ? dayjs(a.busiestDay.date) : null;
                 const bdText = bd && bd.isValid() ? `${bd.format('YYYY年M月D日')}（${WD[bd.day()]}）に ${a.busiestDay.count}件` : '';
                 return `<div class="story-card">
@@ -16417,7 +16448,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </div>`;
             }
             if (card.kind === 'compare') {
-                const a = storyStatsAll_;
+                const a = storyStatsForPeriod_();
                 const wt = s.weekdayTop;
                 const allTopPct = Math.round((a.weekdayCounts[wt.day] || 0) / a.totalEvents * 100);
                 const cmpRow = (label, mine, all) => `
@@ -16438,15 +16469,28 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const d = hl.date ? dayjs(hl.date) : null;
                 const dateText = d && d.isValid() ? `${d.format('M月D日')}（${WD[d.day()]}）` : '';
                 const meta = [dateText, hl.group, hl.venue].filter(Boolean).map(x => escapeHtml(x)).join(' ・ ');
-                return `<div class="story-card story-highlight">
+                if (hl.source === 'report') {
+                    // 参戦レポートの写真がある場合だけ全画面背景にする
+                    return `<div class="story-card story-highlight">
                     <img class="story-highlight-img" src="${hl.img}" alt="">
                     <div class="story-highlight-shade"></div>
                     <div class="story-highlight-body">
-                        <p class="story-chip">${hl.source === 'report' ? '参戦レポートの写真' : 'No.1グループ'}</p>
+                        <p class="story-chip">参戦レポートの写真</p>
                         <p class="story-highlight-kicker">ハイライトの1本</p>
                         <p class="story-highlight-title">${escapeHtml(hl.title || '')}</p>
                         <p class="story-highlight-meta">${meta}</p>
                     </div>
+                </div>`;
+                }
+                // 代替（グループ画像）は小さいアイコンを引き伸ばさず、No.1グループと同じ
+                // 「グループ色の背景＋円形アイコン」で出す
+                const c = storyGroupColor_(hl.group);
+                return `<div class="story-card story-hl-fallback" style="background:linear-gradient(165deg, color-mix(in srgb, ${c} 42%, #fff8fb), color-mix(in srgb, ${c} 68%, #f9a8d4))">
+                    <div class="story-top1-icon">${hl.img ? `<img src="${hl.img}" alt="">` : `<span style="color:${c}">${escapeHtml((hl.group || '?').slice(0, 1))}</span>`}</div>
+                    <p class="story-chip">No.1グループ</p>
+                    <p class="story-highlight-kicker">ハイライトの1本</p>
+                    <p class="story-highlight-title">${escapeHtml(hl.title || '')}</p>
+                    <p class="story-highlight-meta">${meta}</p>
                 </div>`;
             }
             if (card.kind === 'persona') {
@@ -16595,19 +16639,40 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
             drawBg(cPrim, cTer);
             if (card.kind === 'highlight') {
-                const img = await loadImg(card.hl.img);
-                if (img) {
-                    drawCover(img, W / 2, H / 2, W, H);
-                    const sh = ctx.createLinearGradient(0, H * 0.45, 0, H);
-                    sh.addColorStop(0, 'rgba(20,8,16,0)');
-                    sh.addColorStop(1, 'rgba(20,8,16,.72)');
-                    ctx.fillStyle = sh;
-                    ctx.fillRect(0, 0, W, H);
-                    const sh2 = ctx.createLinearGradient(0, 0, 0, H * 0.25);
-                    sh2.addColorStop(0, 'rgba(20,8,16,.45)');
-                    sh2.addColorStop(1, 'rgba(20,8,16,0)');
-                    ctx.fillStyle = sh2;
-                    ctx.fillRect(0, 0, W, H);
+                if (card.hl.source === 'group') {
+                    // 代替（グループ画像）は小さいアイコンを引き伸ばさず、
+                    // グループ色の背景＋円形アイコン（適正サイズ）で描く
+                    const c = storyGroupColor_(card.hl.group);
+                    drawBg(c, cTer);
+                    const gimg = await loadImg(card.hl.img);
+                    const cx = W / 2, cy = 690, r = 200;
+                    ctx.save();
+                    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+                    if (gimg) drawCover(gimg, cx, cy, r * 2, r * 2);
+                    else { ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2); }
+                    ctx.restore();
+                    if (!gimg) {
+                        ctx.fillStyle = c;
+                        ctx.font = '800 180px "M PLUS Rounded 1c", sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText((card.hl.group || '?').slice(0, 1), cx, cy + 66);
+                        ctx.textAlign = 'left';
+                    }
+                } else {
+                    const img = await loadImg(card.hl.img);
+                    if (img) {
+                        drawCover(img, W / 2, H / 2, W, H);
+                        const sh = ctx.createLinearGradient(0, H * 0.45, 0, H);
+                        sh.addColorStop(0, 'rgba(20,8,16,0)');
+                        sh.addColorStop(1, 'rgba(20,8,16,.72)');
+                        ctx.fillStyle = sh;
+                        ctx.fillRect(0, 0, W, H);
+                        const sh2 = ctx.createLinearGradient(0, 0, 0, H * 0.25);
+                        sh2.addColorStop(0, 'rgba(20,8,16,.45)');
+                        sh2.addColorStop(1, 'rgba(20,8,16,0)');
+                        ctx.fillStyle = sh2;
+                        ctx.fillRect(0, 0, W, H);
+                    }
                 }
                 header();
                 kicker('ハイライトの1本', H - 470);
@@ -16763,7 +16828,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 });
             } else if (card.kind === 'alldata') {
                 header();
-                const a = storyStatsAll_;
+                const a = storyStatsForPeriod_();
                 kicker('みんなのデータ', 460);
                 ctx.fillStyle = 'rgba(255,255,255,.88)';
                 ctx.font = '700 34px ' + SHARE_FONT;
@@ -16782,7 +16847,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 }
             } else if (card.kind === 'compare') {
                 header();
-                const a = storyStatsAll_;
+                const a = storyStatsForPeriod_();
                 const wt = s.weekdayTop;
                 const allTopPct = Math.round((a.weekdayCounts[wt.day] || 0) / a.totalEvents * 100);
                 kicker('あなたとみんな', 460);
