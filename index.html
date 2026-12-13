@@ -1178,6 +1178,119 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
   border-radius: 2rem !important;
 }
 
+/* --- 推し活まとめ ストーリー形式（2026-12-13） ---
+   Instagram ストーリー風の全画面プレイヤー。見た目はこの専用CSSで完結させ、
+   compat層に無いユーティリティには依存しない。色はテーマ変数（--primary 等）と
+   白ベースで組み、種色 #f9a8d4 の淡い世界観に寄せる。 */
+.story-modal { position: fixed; inset: 0; z-index: 90; background: rgba(24, 10, 20, .78); display: flex; align-items: center; justify-content: center; }
+.story-modal.hidden { display: none; }
+.story-stage { position: relative; width: min(100vw, 30rem); height: 100vh; height: 100dvh; overflow: hidden; background: linear-gradient(160deg, var(--primary), var(--tertiary)); color: #fff; }
+@media (min-width: 640px) {
+  .story-stage { height: min(100dvh, 54rem); border-radius: 2rem; box-shadow: 0 24px 60px rgba(30, 5, 20, .45); }
+}
+.story-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; padding: .8rem .9rem 0; }
+.story-bars { display: flex; gap: .3rem; }
+.story-bar { flex: 1; height: 3px; border-radius: 999px; background: rgba(255,255,255,.35); overflow: hidden; }
+.story-bar-fill { display: block; height: 100%; width: 0; background: #fff; border-radius: 999px; }
+.story-bar-fill.done { width: 100%; }
+.story-bar-fill.cur { animation: storyfill 5s linear forwards; }
+.story-paused .story-bar-fill.cur { animation-play-state: paused; }
+@keyframes storyfill { from { width: 0; } to { width: 100%; } }
+.story-head { display: flex; align-items: center; justify-content: space-between; margin-top: .55rem; }
+.story-head-title { font-size: .8rem; font-weight: 900; letter-spacing: .02em; text-shadow: 0 1px 8px rgba(60, 10, 40, .25); }
+.story-close { width: 48px; height: 48px; border-radius: 999px; background: rgba(255,255,255,.22); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+.story-progress { text-align: center; font-size: .68rem; font-weight: 700; color: rgba(255,255,255,.85); margin-top: .3rem; }
+.story-progress.hidden { display: none; }
+.story-card-host { position: absolute; inset: 0; z-index: 1; }
+.story-card { position: absolute; inset: 0; padding: 6.8rem 1.4rem 6.2rem; display: flex; flex-direction: column; justify-content: center; animation: storyin .38s cubic-bezier(.32, 1.16, .3, 1); }
+@keyframes storyin { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.story-kicker { font-size: .78rem; font-weight: 900; letter-spacing: .14em; color: rgba(255,255,255,.88); margin-bottom: 1.1rem; }
+.story-kicker.dark { color: #8a5570; }
+.story-unit { font-size: .45em; font-weight: 900; margin-left: .15em; }
+.story-tap { position: absolute; top: 5.5rem; bottom: 5rem; z-index: 2; background: transparent; border: 0; }
+.story-tap-prev { left: 0; width: 30%; }
+.story-tap-next { right: 0; width: 70%; }
+.story-ui { position: relative; z-index: 3; }
+.story-actions { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: .8rem .9rem calc(.9rem + env(safe-area-inset-bottom)); display: flex; justify-content: center; }
+.story-share-btn { min-height: 48px; padding: .6rem 1.2rem; border-radius: 999px; background: rgba(255,255,255,.96); color: #c2437f; font-size: .78rem; font-weight: 900; display: flex; align-items: center; gap: .45rem; box-shadow: 0 6px 18px rgba(60, 10, 40, .25); }
+/* 表紙 */
+.story-cover-label { font-size: 1.5rem; font-weight: 900; }
+.story-cover-num { font-size: clamp(5.5rem, 30vw, 9rem); font-weight: 900; line-height: 1; margin: .6rem 0 .2rem; }
+.story-cover-sub { font-size: 1.05rem; font-weight: 700; color: rgba(255,255,255,.92); }
+.story-cover-meta { margin-top: 1.4rem; font-size: .85rem; font-weight: 700; line-height: 1.7; color: rgba(255,255,255,.88); }
+.story-toggle { display: flex; background: rgba(255,255,255,.22); padding: .25rem; border-radius: 999px; margin-top: 2rem; width: fit-content; }
+.story-toggle button { padding: .5rem 1.3rem; border-radius: 999px; font-size: .78rem; font-weight: 900; color: rgba(255,255,255,.85); min-height: 48px; }
+.story-toggle button.on { background: #fff; color: #c2437f; }
+.story-foot { margin-top: auto; font-size: .68rem; font-weight: 700; color: rgba(255,255,255,.75); }
+/* 数字カード */
+.story-stat { margin-bottom: 1.6rem; }
+.story-stat-label { font-size: .8rem; font-weight: 900; color: rgba(255,255,255,.85); margin-bottom: .1rem; }
+.story-stat-num { font-size: clamp(3.2rem, 17vw, 4.6rem); font-weight: 900; line-height: 1.05; }
+.story-stat-num.small { font-size: clamp(2.2rem, 11vw, 3.2rem); }
+.story-note { font-size: .85rem; font-weight: 700; color: rgba(255,255,255,.9); }
+/* ランキング行 */
+.story-rows { display: flex; flex-direction: column; gap: .55rem; }
+.story-row { display: flex; align-items: center; gap: .6rem; background: rgba(255,255,255,.94); border-radius: 1.1rem; padding: .7rem .8rem; }
+.story-rank { width: 1.5rem; height: 1.5rem; border-radius: 999px; color: #fff; font-size: .68rem; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.story-row-name { flex: 1; min-width: 0; font-size: .82rem; font-weight: 700; color: #33222c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.story-row-num { font-size: .82rem; font-weight: 900; color: #94a3b8; flex-shrink: 0; }
+.story-rows-foot { margin-top: 1rem; font-size: .8rem; font-weight: 700; color: rgba(255,255,255,.9); }
+/* No.1グループ */
+.story-top1 { align-items: center; text-align: center; color: #402b3d; }
+.story-top1-icon { width: 9rem; height: 9rem; border-radius: 999px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 14px 34px rgba(60, 10, 40, .22); margin-bottom: 1.2rem; }
+.story-top1-icon img { width: 100%; height: 100%; object-fit: cover; }
+.story-top1-icon span { font-size: 3.4rem; font-weight: 900; }
+.story-top1-name { font-size: clamp(1.7rem, 8.5vw, 2.4rem); font-weight: 900; line-height: 1.25; }
+.story-top1-count { font-size: clamp(3.6rem, 19vw, 5.2rem); font-weight: 900; line-height: 1.05; margin-top: .4rem; }
+.story-top1-sub { font-size: .9rem; font-weight: 700; color: rgba(64, 43, 61, .75); margin-top: .3rem; }
+/* 月別グラフ */
+.story-mchart { display: flex; gap: .25rem; height: 240px; margin-top: .5rem; }
+.story-mcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 0; }
+.story-mnum { font-size: .68rem; font-weight: 900; height: 1em; }
+.story-mwrap { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.story-mfill { display: block; width: 62%; min-height: 3px; border-radius: 6px 6px 0 0; background: rgba(255,255,255,.55); }
+.story-mfill.max { background: #fff; }
+.story-mlabel { font-size: .6rem; font-weight: 700; color: rgba(255,255,255,.85); }
+/* 曜日傾向 */
+.story-big { font-size: clamp(2.6rem, 14vw, 4rem); font-weight: 900; line-height: 1.15; }
+.story-big-sub { font-size: .38em; font-weight: 900; color: rgba(255,255,255,.9); margin-left: .3em; }
+.story-wrows { margin-top: 1.6rem; display: flex; flex-direction: column; gap: .5rem; }
+.story-wrow { display: flex; align-items: center; gap: .6rem; font-size: .8rem; font-weight: 700; color: rgba(255,255,255,.85); }
+.story-wrow.on { color: #fff; }
+.story-wlabel { width: 1.2rem; text-align: center; font-weight: 900; }
+.story-wbar { flex: 1; height: .65rem; border-radius: 999px; background: rgba(255,255,255,.28); overflow: hidden; }
+.story-wbar span { display: block; height: 100%; border-radius: 999px; background: rgba(255,255,255,.65); }
+.story-wrow.on .story-wbar span { background: #fff; }
+.story-wnum { width: 1.6rem; text-align: right; font-weight: 900; }
+/* ハイライト */
+.story-highlight { padding: 0; }
+.story-highlight-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.story-highlight-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,8,16,.38), rgba(20,8,16,0) 30%, rgba(20,8,16,0) 45%, rgba(20,8,16,.74)); }
+.story-highlight-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4rem 1.4rem 6.4rem; }
+.story-chip { display: inline-block; background: rgba(255,255,255,.92); color: #c2437f; font-size: .66rem; font-weight: 900; padding: .32rem .7rem; border-radius: 999px; }
+.story-highlight-kicker { margin-top: .9rem; font-size: .72rem; font-weight: 900; letter-spacing: .14em; color: rgba(255,255,255,.85); }
+.story-highlight-title { font-size: 1.45rem; font-weight: 900; line-height: 1.4; margin-top: .3rem; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.story-highlight-meta { margin-top: .4rem; font-size: .8rem; font-weight: 700; color: rgba(255,255,255,.92); }
+/* 推し活タイプ */
+.story-persona-label { font-size: clamp(3.4rem, 18vw, 5rem); font-weight: 900; line-height: 1.1; }
+.story-persona-desc { margin-top: 1rem; font-size: 1rem; font-weight: 700; line-height: 1.7; color: rgba(255,255,255,.94); }
+.story-persona .story-chip { margin-top: 1.4rem; }
+/* 総まとめ */
+.story-final-label { font-size: 1.3rem; font-weight: 900; margin-bottom: 1rem; }
+.story-final-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: 1rem; }
+.story-final-cell { background: rgba(255,255,255,.94); border-radius: 1.1rem; padding: .8rem .9rem; }
+.story-final-cell p { font-size: .64rem; font-weight: 700; color: #96748c; }
+.story-final-cell strong { font-size: 1.25rem; font-weight: 900; color: #33222c; }
+.story-final-line { font-size: .82rem; font-weight: 700; color: rgba(255,255,255,.94); margin-top: .35rem; }
+.story-final-btns { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; margin-top: 1.3rem; }
+.story-btn-main, .story-btn-sub { min-height: 48px; border-radius: 1rem; font-size: .78rem; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .6rem .5rem; }
+.story-btn-main { background: #fff; color: #c2437f; grid-column: 1 / -1; }
+.story-btn-sub { background: rgba(255,255,255,.22); color: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .story-card { animation: none; }
+  .story-bar-fill.cur { animation: none; width: 100%; }
+}
+
 /* --- misc --- */
 .today-live-banner { border-radius: 1.75rem; }
 .wx-badge { white-space: nowrap; }
@@ -2035,7 +2148,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-1751</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-1807</div>
             </div>
         </div>
     </div>
@@ -2415,6 +2528,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <button onclick="toggleSummary()" class="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/30 transition"><i class="fa-solid fa-xmark text-xs"></i></button>
             </div>
             <p id="summary-progress" class="hidden text-center text-[11px] font-bold text-white/80 mb-3"></p>
+            <button id="summary-story-btn" onclick="openStory_()" class="hidden w-full mb-4 py-3 bg-white text-pink-600 font-black rounded-2xl text-sm shadow-sm flex items-center justify-center space-x-2">
+                <i class="fa-solid fa-play text-xs"></i><span>ストーリーで見る</span>
+            </button>
             <div id="summary-body"></div>
             <div class="flex space-x-2 mt-4">
                 <button onclick="shareSummaryImage()" class="flex-1 py-2.5 bg-white text-pink-600 font-bold rounded-2xl text-[11px] shadow-sm flex items-center justify-center space-x-1.5">
@@ -2426,6 +2542,26 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-file-lines"></i><span>この期間でレポートを作る</span>
             </button>
             <p class="text-[10px] text-white/60 mt-1.5 text-center">レポートは今月の分を作れます（月次レポート）</p>
+        </div>
+    </div>
+
+    <!-- 推し活まとめ ストーリー（全画面プレイヤー。操作は左右タップ／長押し一時停止） -->
+    <div id="story-modal" class="story-modal hidden" role="dialog" aria-modal="true" aria-label="推し活まとめストーリー">
+        <div class="story-stage" id="story-stage">
+            <div class="story-top">
+                <div class="story-bars" id="story-bars"></div>
+                <div class="story-head">
+                    <p class="story-head-title"><i class="fa-solid fa-chart-simple"></i> 推し活まとめ <span id="story-head-label"></span></p>
+                    <button class="story-close" onclick="closeStory_()" aria-label="ストーリーを閉じる"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <p id="story-progress" class="story-progress hidden"></p>
+            </div>
+            <div class="story-card-host" id="story-card-host"></div>
+            <button class="story-tap story-tap-prev" onclick="storyStep_(-1)" aria-label="前のカード"></button>
+            <button class="story-tap story-tap-next" onclick="storyStep_(1)" aria-label="次のカード"></button>
+            <div class="story-actions">
+                <button class="story-share-btn" onclick="shareStoryCardImage_()"><i class="fa-solid fa-image"></i><span>このカードを画像でシェア</span></button>
+            </div>
         </div>
     </div>
 
@@ -15386,6 +15522,88 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (top) busiestMonth = { month: top[0], count: top[1] };
             }
 
+            // ==== ストーリー形式・追加項目（2026-12-13）====
+            // ライブ単位の代表イベント（曜日傾向・月別グラフなど本数ベースの集計用）
+            const liveRepMap = new Map();
+            targets.forEach(e => {
+                const key = e.group ? favGroupKey(e) : 'solo__' + e.id;
+                if (!liveRepMap.has(key)) liveRepMap.set(key, e);
+            });
+            const liveList = [...liveRepMap.values()];
+
+            // 月別本数（期間内の月ごと、本数ベース）
+            const monthlyCounts = [];
+            const monthIdx = {};
+            for (let m = start.clone(); !m.isAfter(end); m = m.add(1, 'month')) {
+                monthIdx[m.format('YYYY-MM')] = monthlyCounts.length;
+                monthlyCounts.push({ ym: m.format('YYYY-MM'), label: m.format('M月'), count: 0 });
+            }
+            liveList.forEach(e => {
+                const ym = dayjs(e.date).format('YYYY-MM');
+                if (ym in monthIdx) monthlyCounts[monthIdx[ym]].count++;
+            });
+
+            // 曜日傾向（本数ベース）
+            const WD_LABELS = ['日', '月', '火', '水', '木', '金', '土'];
+            const wdCounts = [0, 0, 0, 0, 0, 0, 0];
+            liveList.forEach(e => {
+                const d = dayjs(e.date);
+                if (d.isValid()) wdCounts[d.day()]++;
+            });
+            let weekdayTop = null;
+            if (liveList.length) {
+                let bi = 0;
+                wdCounts.forEach((c, i) => { if (c > wdCounts[bi]) bi = i; });
+                weekdayTop = {
+                    day: bi, label: WD_LABELS[bi], count: wdCounts[bi],
+                    pct: Math.round(wdCounts[bi] / liveList.length * 100),
+                    counts: wdCounts.slice(),
+                    weekendCount: wdCounts[0] + wdCounts[6],
+                    weekendPct: Math.round((wdCounts[0] + wdCounts[6]) / liveList.length * 100)
+                };
+            }
+
+            // 行った会場の数
+            const uniqueVenueCount = Object.keys(venueCount).length;
+
+            // 初めて観たグループ（読み込み済みのお気に入り全体での最古参戦が期間内の組。
+            // 全履歴が読み込まれていない場合は「読み込み済み範囲での初めて」として扱う）
+            const earliestByGroup = {};
+            let hasHistoryBefore = false;
+            (sourceEvents || events).forEach(e => {
+                if (!favorites.has(e.id) || !e.group) return;
+                const d = dayjs(e.date);
+                if (!d.isValid()) return;
+                if (d.isBefore(start)) hasHistoryBefore = true;
+                if (!earliestByGroup[e.group] || d.isBefore(earliestByGroup[e.group])) earliestByGroup[e.group] = d;
+            });
+            const firstGroups = Object.keys(groupCount).filter(g => {
+                const d = earliestByGroup[g];
+                return d && !d.isBefore(start) && !d.isAfter(end);
+            });
+
+            // 推し活タイプ（集計値から決定的に1つ選ぶ。しきい値は 2026-12-13 決定：
+            // 一途型＝最多グループの本数が全体の60%以上／週末型＝土日が70%以上／
+            // 多推し型＝8組以上かつ組数÷本数が0.7以上／遠征型＝8か所以上かつ会場数÷本数が0.7以上／
+            // どれにも寄らなければバランス型。判定順はこの記載順）
+            let persona = null;
+            if (liveKeys.size > 0) {
+                const topR = rank(groupCount);
+                const gCount = Object.keys(groupCount).length;
+                const topShare = topR.length ? topR[0][1] / liveKeys.size : 0;
+                if (topR.length && topShare >= 0.6) {
+                    persona = { key: 'itto', label: '一途型', desc: `${topR[0][0]}をとことん追いかけた期間`, basis: `一番観たグループが参戦全体の${Math.round(topShare * 100)}%` };
+                } else if (weekdayTop && weekdayTop.weekendPct >= 70) {
+                    persona = { key: 'weekend', label: '週末型', desc: '週末の現場を中心に回した期間', basis: `土日の参戦が全体の${weekdayTop.weekendPct}%` };
+                } else if (gCount >= 8 && gCount / liveKeys.size >= 0.7) {
+                    persona = { key: 'multi', label: '多推し型', desc: 'たくさんのグループに会いに行った期間', basis: `${gCount}組を${liveKeys.size}本で観た` };
+                } else if (uniqueVenueCount >= 8 && uniqueVenueCount / liveKeys.size >= 0.7) {
+                    persona = { key: 'trip', label: '遠征型', desc: 'いろんな会場へ足を運んだ期間', basis: `${uniqueVenueCount}か所の会場に行った` };
+                } else {
+                    persona = { key: 'balance', label: 'バランス型', desc: '推しも会場もバランスよく楽しんだ期間', basis: `${liveKeys.size}本で${gCount}組・${uniqueVenueCount}か所` };
+                }
+            }
+
             return {
                 period,
                 label: period === 'year' ? `${now.year()}年` : now.format('YYYY年M月'),
@@ -15395,7 +15613,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 totalSpend,
                 topGroups: rank(groupCount),
                 topVenues: rank(venueCount),
-                busiestMonth
+                busiestMonth,
+                monthlyCounts,
+                weekdayTop,
+                uniqueVenueCount,
+                firstGroups,
+                firstGroupCount: firstGroups.length,
+                hasHistoryBefore,
+                persona
             };
         }
 
@@ -15419,6 +15644,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!el) return;
             if (text) { el.textContent = text; el.classList.remove('hidden'); }
             else { el.textContent = ''; el.classList.add('hidden'); }
+            // ストーリー表示中も同じ進捗を出す
+            const sel = document.getElementById('story-progress');
+            if (sel) {
+                if (text) { sel.textContent = text; sel.classList.remove('hidden'); }
+                else { sel.textContent = ''; sel.classList.add('hidden'); }
+            }
         }
         let summaryLoadRunning_ = false;
         async function loadSummaryMonths_() {
@@ -15465,6 +15696,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 loadSummaryMonths_();
             } else {
                 modal.classList.add('hidden');
+                closeStory_();
             }
         }
 
@@ -15472,12 +15704,15 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             summaryPeriod = p;
             renderSummary();
             loadSummaryMonths_();
+            loadStoryHighlight_();
         }
 
         function renderSummary() {
             const s = computeSummary(summaryPeriod, summarySourceEvents_());
             const container = document.getElementById('summary-body');
             if (!container) return;
+            const storyBtn = document.getElementById('summary-story-btn');
+            if (storyBtn) storyBtn.classList.toggle('hidden', s.liveCount === 0);
 
             const isYear = summaryPeriod === 'year';
             const monthCls = !isYear ? 'bg-white text-pink-600 shadow-sm' : 'text-white/70';
@@ -15495,6 +15730,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <p class="text-[10px] text-white/60 mt-1.5">行くライブを♡しておくと、ここに記録がたまるよ</p>
                     </div>
                 `;
+                if (storyOpen_) buildStoryCards_(true);
                 return;
             }
 
@@ -15522,6 +15758,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     </div>
             `).join('') : '<p class="text-[11px] text-white/70 px-1">会場の記録がまだありません</p>';
 
+            // 追加項目（2026-12-13）：初めて観たグループ／行った会場／よく行く曜日
+            const extraStats = [];
+            if (s.hasHistoryBefore && s.firstGroupCount > 0) extraStats.push({ label: '初めて観たグループ', value: s.firstGroupCount + '組' });
+            if (s.uniqueVenueCount > 0) extraStats.push({ label: '行った会場', value: s.uniqueVenueCount + 'か所' });
+            if (s.weekdayTop) extraStats.push({ label: 'よく行く曜日', value: s.weekdayTop.label + '曜' });
+            const extraStatsHtml = extraStats.length ? `
+                <div class="mb-4" style="display:flex;gap:0.625rem">
+                    ${extraStats.map(x => `
+                    <div class="bg-white/90 rounded-2xl p-3" style="flex:1;min-width:0">
+                        <p class="text-[10px] font-bold text-slate-400 mb-0.5">${x.label}</p>
+                        <p class="text-lg font-black text-slate-800 leading-none truncate">${x.value}</p>
+                    </div>`).join('')}
+                </div>` : '';
+
             container.innerHTML = `
                 <div class="flex bg-white/20 p-1 rounded-full text-[11px] font-bold w-fit mx-auto mb-4">
                     <button onclick="setSummaryPeriod('month')" class="px-4 py-1.5 rounded-full transition ${monthCls}">今月</button>
@@ -15538,6 +15788,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <p class="text-3xl font-black text-slate-800 leading-none">${s.groupCount}<span class="text-sm ml-1">組</span></p>
                     </div>
                 </div>
+
+                ${extraStatsHtml}
 
                 ${(s.totalCheki > 0 || s.totalSpend > 0) ? `
                 <div class="grid grid-cols-2 gap-2.5 mb-4">
@@ -15565,6 +15817,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <p class="text-[11px] font-black text-white mb-2 px-1">よく行った会場</p>
                 <div class="space-y-1.5">${venueCards}</div>
             `;
+            if (storyOpen_) buildStoryCards_(true);
         }
 
         async function shareSummary() {
@@ -15781,6 +16034,741 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 alert('画像を保存したよ。SNSアプリから画像を選んで投稿してね。');
             }, 'image/png');
         }
+
+        // ==== ②-2 推し活まとめ ストーリー形式（2026-12-13）====
+        // Instagram ストーリー風に、computeSummary の集計を縦カードで1枚ずつ見せる。
+        // カードはデータがあるものだけ出す。従来のグリッド表示はそのまま残し、
+        // 最終カードの「一覧で見る」で戻れる。
+        const STORY_DWELL_MS = 5000; // 自動送りの間隔
+        let storyOpen_ = false;
+        let storyIndex_ = 0;
+        let storyCards_ = [];          // { kind, s, hl? } の配列
+        let storyTimer_ = null;
+        let storyStartedAt_ = 0;
+        let storyRemaining_ = STORY_DWELL_MS;
+        let storyHold_ = false;        // 長押しで一時停止中
+        let storyHoldAt_ = 0;
+        let storySuppressTap_ = false; // 長押し後の click を1回だけ無効化する
+        let storyHighlight_ = null;    // 参戦レポートの写真ハイライト（非同期で差し込む）
+        let storyHighlightLoading_ = false;
+
+        function storyPeriodRange_() {
+            const now = dayjs();
+            return summaryPeriod === 'year'
+                ? { start: now.startOf('year'), end: now.endOf('year') }
+                : { start: now.startOf('month'), end: now.endOf('month') };
+        }
+
+        function storyGroupColor_(name) {
+            const go = groups.find(g => g.name === name);
+            return go ? go.color : '#ec4899';
+        }
+
+        // ハイライトの材料：参戦レポートの写真が読み込めていればそれを、
+        // 無ければ No.1 グループの画像＋その組の直近の参戦ライブで代替する
+        function storyHighlightFor_(s) {
+            const key = summaryPeriod + '|' + s.label;
+            if (storyHighlight_ && storyHighlight_.key === key) {
+                return { img: storyHighlight_.img, title: storyHighlight_.title, date: storyHighlight_.date, group: storyHighlight_.group, venue: storyHighlight_.venue, source: 'report' };
+            }
+            if (s.topGroups && s.topGroups.length) {
+                const name = s.topGroups[0][0];
+                const img = GROUP_IMAGES[name];
+                if (img) {
+                    const { start, end } = storyPeriodRange_();
+                    const latest = summarySourceEvents_()
+                        .filter(e => favorites.has(e.id) && e.group === name)
+                        .filter(e => { const d = dayjs(e.date); return d.isValid() && !d.isBefore(start) && !d.isAfter(end); })
+                        .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+                    if (latest) return { img, title: latest.title || '', date: latest.date || '', group: name, venue: effectiveLocation(latest) || '', source: 'group' };
+                }
+            }
+            return null;
+        }
+
+        // 参戦レポート（Firestore）から、期間内の写真つきレポートを探して写真を読み込む。
+        // レポートは月単位なので、期間に含まれる月のレポートが対象。失敗しても代替表示のままにする。
+        async function loadStoryHighlight_() {
+            if (storyHighlightLoading_) return;
+            const s0 = computeSummary(summaryPeriod, summarySourceEvents_());
+            const key = summaryPeriod + '|' + s0.label;
+            if (storyHighlight_ && storyHighlight_.key === key) return;
+            if (typeof reportLoggedIn_ !== 'function' || !reportLoggedIn_() || !db) return;
+            storyHighlightLoading_ = true;
+            try {
+                if (!reportListLoaded_) await loadReportList_();
+                const { start, end } = storyPeriodRange_();
+                const cands = (reportList_ || []).filter(r => {
+                    if (!r || !r.photos || !r.photos.length || !r.period || !r.period.ym) return false;
+                    const m = dayjs(r.period.ym + '-01');
+                    return m.isValid() && !m.isBefore(start) && !m.isAfter(end);
+                }).sort((a, b) => String(b.period.ym).localeCompare(String(a.period.ym)));
+                for (const rep of cands) {
+                    const ref = (rep.photos || []).find(r => r && r.photoId);
+                    if (!ref) continue;
+                    let data = null;
+                    if (ref.r2) {
+                        data = await reportPhotoFetchDataUrl_(rep.id, ref.photoId);
+                    } else {
+                        const snap = await db.collection('reports').doc(rep.id).collection('photos').doc(ref.photoId).get();
+                        if (snap.exists) {
+                            const v = snap.data() || {};
+                            if (reportPhotoDataOk_(v.data)) data = v.data;
+                        }
+                    }
+                    if (!data || !reportPhotoDataOk_(data)) continue;
+                    const hl = (rep.highlights || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || null;
+                    storyHighlight_ = {
+                        key, img: data,
+                        title: hl ? (hl.title || rep.title || '') : (rep.title || ''),
+                        date: hl ? (hl.date || '') : '',
+                        group: hl ? (hl.group || '') : '',
+                        venue: hl ? (hl.venue || '') : ''
+                    };
+                    if (storyOpen_) buildStoryCards_(true);
+                    break;
+                }
+            } catch (e) {
+                console.log('ハイライト写真の読み込みに失敗:', e);
+            }
+            storyHighlightLoading_ = false;
+        }
+
+        function buildStoryCards_(keepIndex) {
+            const s = computeSummary(summaryPeriod, summarySourceEvents_());
+            const cards = [];
+            if (s.liveCount > 0) {
+                cards.push({ kind: 'cover', s });
+                cards.push({ kind: 'stats', s });
+                if (s.topGroups.length) cards.push({ kind: 'top1', s });
+                if (s.topGroups.length) cards.push({ kind: 'groups', s });
+                if (s.topVenues.length) cards.push({ kind: 'venues', s });
+                if (s.totalCheki > 0 || s.totalSpend > 0) cards.push({ kind: 'money', s });
+                if (summaryPeriod === 'year') cards.push({ kind: 'months', s });
+                if (s.weekdayTop) cards.push({ kind: 'weekday', s });
+                const hl = storyHighlightFor_(s);
+                if (hl) cards.push({ kind: 'highlight', s, hl });
+                if (s.persona) cards.push({ kind: 'persona', s });
+                cards.push({ kind: 'final', s });
+            }
+            storyCards_ = cards;
+            if (!keepIndex) storyIndex_ = 0;
+            if (storyIndex_ >= storyCards_.length) storyIndex_ = Math.max(0, storyCards_.length - 1);
+            if (storyOpen_) renderStory_();
+        }
+
+        function openStory_() {
+            const s = computeSummary(summaryPeriod, summarySourceEvents_());
+            if (!s.liveCount) { alert('まだ記録がありません'); return; }
+            storyOpen_ = true;
+            storyIndex_ = 0;
+            storyRemaining_ = STORY_DWELL_MS;
+            const modal = document.getElementById('story-modal');
+            if (modal) modal.classList.remove('hidden');
+            buildStoryCards_(false);
+            loadStoryHighlight_();
+            const closeBtn = document.querySelector('.story-close');
+            if (closeBtn) closeBtn.focus();
+        }
+
+        function closeStory_() {
+            storyOpen_ = false;
+            storyHold_ = false;
+            storyStopTimer_();
+            const modal = document.getElementById('story-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function storyStep_(dir) {
+            if (storySuppressTap_) { storySuppressTap_ = false; return; }
+            if (!storyOpen_) return;
+            const n = storyIndex_ + dir;
+            if (n < 0) return;
+            if (n >= storyCards_.length) { closeStory_(); return; } // 最後の次は閉じる
+            storyIndex_ = n;
+            storyRemaining_ = STORY_DWELL_MS;
+            renderStory_();
+        }
+
+        function storyStopTimer_() {
+            if (storyTimer_) { clearTimeout(storyTimer_); storyTimer_ = null; }
+        }
+
+        function storyStartTimer_() {
+            storyStopTimer_();
+            if (!storyOpen_ || storyHold_) return;
+            if (storyIndex_ >= storyCards_.length - 1) return; // 最終カードでは自動送りしない
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            storyStartedAt_ = performance.now();
+            storyTimer_ = setTimeout(() => { storyTimer_ = null; storyStep_(1); }, storyRemaining_);
+        }
+
+        function storyRenderBars_() {
+            const host = document.getElementById('story-bars');
+            if (!host) return;
+            host.innerHTML = storyCards_.map((c, i) => {
+                let cls = 'story-bar-fill';
+                if (i < storyIndex_ || (i === storyIndex_ && storyIndex_ === storyCards_.length - 1)) cls += ' done';
+                else if (i === storyIndex_) cls += ' cur';
+                return `<span class="story-bar"><span class="${cls}"></span></span>`;
+            }).join('');
+        }
+
+        function renderStory_() {
+            const host = document.getElementById('story-card-host');
+            if (!host) return;
+            const card = storyCards_[storyIndex_];
+            const labelEl = document.getElementById('story-head-label');
+            if (labelEl) labelEl.textContent = card ? card.s.label : '';
+            storyRenderBars_();
+            host.innerHTML = card ? storyCardHtml_(card) : '';
+            storyStartTimer_();
+        }
+
+        function storyCardHtml_(card) {
+            const s = card.s;
+            const isYear = summaryPeriod === 'year';
+            const WD = ['日', '月', '火', '水', '木', '金', '土'];
+            if (card.kind === 'cover') {
+                return `<div class="story-card story-cover">
+                    <p class="story-kicker">MY 推し活まとめ</p>
+                    <p class="story-cover-label">${escapeHtml(s.label)}</p>
+                    <p class="story-cover-num">${s.liveCount}<span class="story-unit">本</span></p>
+                    <p class="story-cover-sub">のライブに参戦しました</p>
+                    <p class="story-cover-meta">${s.groupCount}組のグループに会えた</p>
+                    <div class="story-toggle story-ui" role="group" aria-label="期間の切り替え">
+                        <button onclick="setSummaryPeriod('month')" class="${!isYear ? 'on' : ''}">今月</button>
+                        <button onclick="setSummaryPeriod('year')" class="${isYear ? 'on' : ''}">今年</button>
+                    </div>
+                    <p class="story-foot">左右タップで移動 ・ 長押しで一時停止</p>
+                </div>`;
+            }
+            if (card.kind === 'stats') {
+                const rows = [
+                    { label: '参戦本数', num: s.liveCount, unit: '本' },
+                    { label: '推しグループ', num: s.groupCount, unit: '組' },
+                    { label: '行った会場', num: s.uniqueVenueCount, unit: 'か所' }
+                ];
+                if (s.hasHistoryBefore) rows.push({ label: '初めて観たグループ', num: s.firstGroupCount, unit: '組' });
+                return `<div class="story-card">
+                    <p class="story-kicker">参戦の記録</p>
+                    ${rows.map(r => `<div class="story-stat"><p class="story-stat-label">${r.label}</p><p class="story-stat-num">${r.num}<span class="story-unit">${r.unit}</span></p></div>`).join('')}
+                </div>`;
+            }
+            if (card.kind === 'top1') {
+                const [name, n] = s.topGroups[0];
+                const c = storyGroupColor_(name);
+                const img = GROUP_IMAGES[name];
+                const pct = Math.round(n / s.liveCount * 100);
+                return `<div class="story-card story-top1" style="background:linear-gradient(165deg, color-mix(in srgb, ${c} 42%, #fff8fb), color-mix(in srgb, ${c} 68%, #f9a8d4))">
+                    <p class="story-kicker dark">一番観たグループ</p>
+                    <div class="story-top1-icon">${img ? `<img src="${img}" alt="">` : `<span style="color:${c}">${escapeHtml(name.slice(0, 1))}</span>`}</div>
+                    <p class="story-top1-name">${escapeHtml(name)}</p>
+                    <p class="story-top1-count">${n}<span class="story-unit">回</span></p>
+                    <p class="story-top1-sub">参戦全体の${pct}%</p>
+                </div>`;
+            }
+            if (card.kind === 'groups') {
+                const rows = s.topGroups.map(([name, n], i) => `
+                    <div class="story-row">
+                        <span class="story-rank" style="background:${storyGroupColor_(name)}">${i + 1}</span>
+                        <span class="story-row-name">${escapeHtml(name)}</span>
+                        <span class="story-row-num">${n}</span>
+                    </div>`).join('');
+                return `<div class="story-card">
+                    <p class="story-kicker">よく観たグループ TOP5</p>
+                    <div class="story-rows">${rows}</div>
+                </div>`;
+            }
+            if (card.kind === 'venues') {
+                const rows = s.topVenues.map(([name, n], i) => `
+                    <div class="story-row">
+                        <span class="story-rank" style="background:#a78bfa">${i + 1}</span>
+                        <span class="story-row-name">${escapeHtml(name)}</span>
+                        <span class="story-row-num">${n}</span>
+                    </div>`).join('');
+                return `<div class="story-card">
+                    <p class="story-kicker">よく行った会場 TOP5</p>
+                    <div class="story-rows">${rows}</div>
+                    <p class="story-rows-foot">${s.uniqueVenueCount}か所の会場に行った</p>
+                </div>`;
+            }
+            if (card.kind === 'money') {
+                const avg = s.totalSpend > 0 && s.liveCount ? Math.round(s.totalSpend / s.liveCount) : 0;
+                return `<div class="story-card">
+                    <p class="story-kicker">チェキとお金</p>
+                    ${s.totalCheki > 0 ? `<div class="story-stat"><p class="story-stat-label">チェキ合計</p><p class="story-stat-num">${s.totalCheki}<span class="story-unit">枚</span></p></div>` : ''}
+                    ${s.totalSpend > 0 ? `<div class="story-stat"><p class="story-stat-label">使った金額</p><p class="story-stat-num small">¥${s.totalSpend.toLocaleString()}</p></div>
+                    <p class="story-note">1本あたり平均 ¥${avg.toLocaleString()}</p>` : ''}
+                </div>`;
+            }
+            if (card.kind === 'months') {
+                const max = Math.max(...s.monthlyCounts.map(r => r.count), 1);
+                const cols = s.monthlyCounts.map(r => `
+                    <div class="story-mcol">
+                        <span class="story-mnum">${r.count ? r.count : ''}</span>
+                        <span class="story-mwrap"><span class="story-mfill ${r.count === max && r.count > 0 ? 'max' : ''}" style="height:${Math.max(3, Math.round(r.count / max * 100))}%"></span></span>
+                        <span class="story-mlabel">${r.label}</span>
+                    </div>`).join('');
+                return `<div class="story-card">
+                    <p class="story-kicker">月ごとの参戦</p>
+                    <div class="story-mchart">${cols}</div>
+                </div>`;
+            }
+            if (card.kind === 'weekday') {
+                const wt = s.weekdayTop;
+                const max = Math.max(...wt.counts, 1);
+                const rows = wt.counts.map((c, i) => `
+                    <div class="story-wrow ${i === wt.day ? 'on' : ''}">
+                        <span class="story-wlabel">${WD[i]}</span>
+                        <span class="story-wbar"><span style="width:${Math.round(c / max * 100)}%"></span></span>
+                        <span class="story-wnum">${c}</span>
+                    </div>`).join('');
+                return `<div class="story-card">
+                    <p class="story-kicker">曜日傾向</p>
+                    <p class="story-big">${wt.label}曜日<span class="story-big-sub">に一番行った</span></p>
+                    <p class="story-note">${wt.count}本 ・ 全体の${wt.pct}%</p>
+                    <div class="story-wrows">${rows}</div>
+                </div>`;
+            }
+            if (card.kind === 'highlight') {
+                const hl = card.hl;
+                const d = hl.date ? dayjs(hl.date) : null;
+                const dateText = d && d.isValid() ? `${d.format('M月D日')}（${WD[d.day()]}）` : '';
+                const meta = [dateText, hl.group, hl.venue].filter(Boolean).map(x => escapeHtml(x)).join(' ・ ');
+                return `<div class="story-card story-highlight">
+                    <img class="story-highlight-img" src="${hl.img}" alt="">
+                    <div class="story-highlight-shade"></div>
+                    <div class="story-highlight-body">
+                        <p class="story-chip">${hl.source === 'report' ? '参戦レポートの写真' : 'No.1グループ'}</p>
+                        <p class="story-highlight-kicker">ハイライトの1本</p>
+                        <p class="story-highlight-title">${escapeHtml(hl.title || '')}</p>
+                        <p class="story-highlight-meta">${meta}</p>
+                    </div>
+                </div>`;
+            }
+            if (card.kind === 'persona') {
+                const p = s.persona;
+                return `<div class="story-card story-persona">
+                    <p class="story-kicker">あなたの推し活タイプ</p>
+                    <p class="story-persona-label">${escapeHtml(p.label)}</p>
+                    <p class="story-persona-desc">${escapeHtml(p.desc)}</p>
+                    <p class="story-chip">根拠：${escapeHtml(p.basis)}</p>
+                </div>`;
+            }
+            if (card.kind === 'final') {
+                const top1 = s.topGroups.length ? `${escapeHtml(s.topGroups[0][0])}（${s.topGroups[0][1]}回）` : '―';
+                const topV = s.topVenues.length ? `${escapeHtml(s.topVenues[0][0])}（${s.topVenues[0][1]}回）` : '―';
+                return `<div class="story-card">
+                    <p class="story-kicker">総まとめ</p>
+                    <p class="story-final-label">${escapeHtml(s.label)}</p>
+                    <div class="story-final-grid">
+                        <div class="story-final-cell"><p>参戦本数</p><strong>${s.liveCount}本</strong></div>
+                        <div class="story-final-cell"><p>推しグループ</p><strong>${s.groupCount}組</strong></div>
+                        <div class="story-final-cell"><p>チェキ合計</p><strong>${s.totalCheki}枚</strong></div>
+                        <div class="story-final-cell"><p>使った金額</p><strong>¥${s.totalSpend.toLocaleString()}</strong></div>
+                    </div>
+                    <p class="story-final-line">一番観たグループ：${top1}</p>
+                    <p class="story-final-line">一番行った会場：${topV}</p>
+                    <div class="story-final-btns story-ui">
+                        <button class="story-btn-main" onclick="shareSummaryImage()"><i class="fa-solid fa-image"></i> 画像でシェア</button>
+                        <button class="story-btn-sub" onclick="shareSummary()"><i class="fa-solid fa-share-nodes"></i> テキスト</button>
+                        <button class="story-btn-sub" onclick="closeStory_()"><i class="fa-solid fa-list"></i> 一覧で見る</button>
+                        <button class="story-btn-sub" onclick="closeStory_(); toggleSummary(); openReportModal();"><i class="fa-solid fa-file-lines"></i> レポートを作る</button>
+                    </div>
+                </div>`;
+            }
+            return '<div class="story-card"></div>';
+        }
+
+        // 表示中のカードを 1080×1920 の画像にしてシェアする（ストーリー投稿サイズ）。
+        // 描き方は既存の shareSummaryImage（全項目1枚）と同じ canvas 方式。
+        async function shareStoryCardImage_() {
+            const card = storyCards_[storyIndex_];
+            if (!card) return;
+            const s = card.s;
+            try { await Promise.all([document.fonts.load('800 60px "M PLUS Rounded 1c"'), document.fonts.load('700 30px "M PLUS Rounded 1c"')]); } catch (e) {}
+            const W = 1080, H = 1920, PAD = 84;
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
+            const cs = getComputedStyle(document.documentElement);
+            const cPrim = (cs.getPropertyValue('--primary') || '').trim() || '#e77fb0';
+            const cTer = (cs.getPropertyValue('--tertiary') || '').trim() || '#a78bfa';
+
+            const drawBg = (top, bottom) => {
+                const g = ctx.createLinearGradient(0, 0, W * 0.3, H);
+                g.addColorStop(0, top);
+                g.addColorStop(1, bottom);
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, W, H);
+                softBlobs_(ctx, W, H);
+            };
+            const header = () => {
+                ctx.textAlign = 'left';
+                ctx.fillStyle = 'rgba(255,255,255,.85)';
+                ctx.font = '700 30px ' + SHARE_FONT;
+                ctx.fillText('MY 推し活まとめ', PAD, 110);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '800 58px ' + SHARE_FONT;
+                ctx.fillText(s.label, PAD, 182);
+            };
+            const footer = () => {
+                ctx.textAlign = 'left';
+                ctx.fillStyle = 'rgba(255,255,255,.92)';
+                ctx.font = '700 28px ' + SHARE_FONT;
+                ctx.fillText('#推し活 #OshiCal', PAD, H - 108);
+                ctx.font = '500 24px ' + SHARE_FONT;
+                ctx.fillStyle = 'rgba(255,255,255,.75)';
+                ctx.fillText(SITE_URL, PAD, H - 68);
+                shareWordmark_(ctx, W, H - 84, PAD);
+            };
+            const kicker = (text, y) => {
+                ctx.textAlign = 'left';
+                ctx.fillStyle = 'rgba(255,255,255,.88)';
+                ctx.font = '700 34px ' + SHARE_FONT;
+                ctx.fillText(text, PAD, y);
+            };
+            const bigNum = (value, unit, y, size) => {
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `800 ${size}px "M PLUS Rounded 1c", sans-serif`;
+                ctx.fillText(String(value), PAD, y);
+                const w = ctx.measureText(String(value)).width;
+                ctx.font = '700 44px ' + SHARE_FONT;
+                ctx.fillText(unit, PAD + w + 18, y);
+            };
+            const loadImg = src => new Promise(res => {
+                if (!src) { res(null); return; }
+                const im = new Image();
+                im.crossOrigin = 'anonymous';
+                im.onload = () => res(im);
+                im.onerror = () => res(null);
+                im.src = src;
+            });
+            const drawCover = (img, cx, cy, w, h) => {
+                const sc = Math.max(w / img.width, h / img.height);
+                const dw = img.width * sc, dh = img.height * sc;
+                ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+            };
+            const wrap = (text, maxW, maxLines) => {
+                const out = [];
+                let line = '';
+                for (const ch of String(text)) {
+                    if (line && ctx.measureText(line + ch).width > maxW) {
+                        out.push(line);
+                        line = ch;
+                        if (out.length >= maxLines) { line = ''; break; }
+                    } else line += ch;
+                }
+                if (line && out.length < maxLines) out.push(line);
+                return out;
+            };
+            const drawRankRows = (items, title, colorFn) => {
+                kicker(title, 400);
+                let y = 480;
+                items.forEach(([name, count], i) => {
+                    ctx.fillStyle = 'rgba(255,255,255,.96)';
+                    drawRoundRect(ctx, PAD, y, W - PAD * 2, 120, 30);
+                    ctx.fill();
+                    ctx.fillStyle = colorFn(name);
+                    ctx.beginPath(); ctx.arc(PAD + 62, y + 60, 30, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 30px "M PLUS Rounded 1c", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(String(i + 1), PAD + 62, y + 71);
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = '#402b3d';
+                    ctx.font = '700 38px "M PLUS Rounded 1c", sans-serif';
+                    ctx.fillText(truncateText(ctx, name, W - PAD * 2 - 240), PAD + 116, y + 74);
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '800 36px "M PLUS Rounded 1c", sans-serif';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(String(count), W - PAD - 36, y + 74);
+                    ctx.textAlign = 'left';
+                    y += 148;
+                });
+            };
+
+            drawBg(cPrim, cTer);
+            if (card.kind === 'highlight') {
+                const img = await loadImg(card.hl.img);
+                if (img) {
+                    drawCover(img, W / 2, H / 2, W, H);
+                    const sh = ctx.createLinearGradient(0, H * 0.45, 0, H);
+                    sh.addColorStop(0, 'rgba(20,8,16,0)');
+                    sh.addColorStop(1, 'rgba(20,8,16,.72)');
+                    ctx.fillStyle = sh;
+                    ctx.fillRect(0, 0, W, H);
+                    const sh2 = ctx.createLinearGradient(0, 0, 0, H * 0.25);
+                    sh2.addColorStop(0, 'rgba(20,8,16,.45)');
+                    sh2.addColorStop(1, 'rgba(20,8,16,0)');
+                    ctx.fillStyle = sh2;
+                    ctx.fillRect(0, 0, W, H);
+                }
+                header();
+                kicker('ハイライトの1本', H - 470);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '800 54px ' + SHARE_FONT;
+                wrap(card.hl.title || '', W - PAD * 2, 2).forEach((ln, i) => ctx.fillText(ln, PAD, H - 390 + i * 68));
+                const d = card.hl.date ? dayjs(card.hl.date) : null;
+                const meta = [d && d.isValid() ? d.format('YYYY年M月D日') : '', card.hl.group, card.hl.venue].filter(Boolean).join(' ・ ');
+                ctx.font = '700 32px ' + SHARE_FONT;
+                ctx.fillStyle = 'rgba(255,255,255,.92)';
+                ctx.fillText(truncateText(ctx, meta, W - PAD * 2), PAD, H - 230);
+            } else if (card.kind === 'cover') {
+                header();
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'rgba(255,255,255,.9)';
+                ctx.font = '700 36px ' + SHARE_FONT;
+                ctx.fillText('参戦したライブ', W / 2, 700);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '800 340px "M PLUS Rounded 1c", sans-serif';
+                ctx.fillText(String(s.liveCount), W / 2, 1010);
+                ctx.font = '800 72px ' + SHARE_FONT;
+                ctx.fillText('本', W / 2, 1115);
+                ctx.font = '700 40px ' + SHARE_FONT;
+                ctx.fillStyle = 'rgba(255,255,255,.92)';
+                ctx.fillText(`${s.groupCount}組のグループに会えた`, W / 2, 1270);
+                ctx.textAlign = 'left';
+            } else if (card.kind === 'stats') {
+                header();
+                const rows = [
+                    { label: '参戦本数', num: s.liveCount, unit: '本' },
+                    { label: '推しグループ', num: s.groupCount, unit: '組' },
+                    { label: '行った会場', num: s.uniqueVenueCount, unit: 'か所' }
+                ];
+                if (s.hasHistoryBefore) rows.push({ label: '初めて観たグループ', num: s.firstGroupCount, unit: '組' });
+                let y = 560;
+                rows.forEach(r => {
+                    ctx.fillStyle = 'rgba(255,255,255,.88)';
+                    ctx.font = '700 34px ' + SHARE_FONT;
+                    ctx.textAlign = 'left';
+                    ctx.fillText(r.label, PAD, y);
+                    bigNum(r.num, r.unit, y + 140, 150);
+                    y += 330;
+                });
+            } else if (card.kind === 'top1') {
+                const [name, n] = s.topGroups[0];
+                const c = storyGroupColor_(name);
+                drawBg(c, cTer);
+                header();
+                kicker('一番観たグループ', 420);
+                const img = await loadImg(GROUP_IMAGES[name]);
+                const cx = W / 2, cy = 810, r = 190;
+                ctx.save();
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+                if (img) drawCover(img, cx, cy, r * 2, r * 2);
+                else { ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2); }
+                ctx.restore();
+                if (!img) {
+                    ctx.fillStyle = c;
+                    ctx.font = '800 170px "M PLUS Rounded 1c", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(name.slice(0, 1), cx, cy + 62);
+                }
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '800 66px ' + SHARE_FONT;
+                ctx.textAlign = 'center';
+                ctx.fillText(truncateText(ctx, name, W - PAD * 2), cx, 1140);
+                ctx.font = '800 150px "M PLUS Rounded 1c", sans-serif';
+                ctx.fillText(String(n), cx, 1340);
+                ctx.font = '700 44px ' + SHARE_FONT;
+                ctx.fillText('回 観た', cx, 1415);
+                ctx.textAlign = 'left';
+            } else if (card.kind === 'groups') {
+                header();
+                drawRankRows(s.topGroups, 'よく観たグループ TOP5', name => storyGroupColor_(name));
+            } else if (card.kind === 'venues') {
+                header();
+                drawRankRows(s.topVenues, 'よく行った会場 TOP5', () => '#a78bfa');
+            } else if (card.kind === 'money') {
+                header();
+                let y = 620;
+                if (s.totalCheki > 0) {
+                    ctx.fillStyle = 'rgba(255,255,255,.88)';
+                    ctx.font = '700 34px ' + SHARE_FONT;
+                    ctx.textAlign = 'left';
+                    ctx.fillText('チェキ合計', PAD, y);
+                    bigNum(s.totalCheki, '枚', y + 160, 170);
+                    y += 430;
+                }
+                if (s.totalSpend > 0) {
+                    ctx.fillStyle = 'rgba(255,255,255,.88)';
+                    ctx.font = '700 34px ' + SHARE_FONT;
+                    ctx.textAlign = 'left';
+                    ctx.fillText('使った金額', PAD, y);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 130px "M PLUS Rounded 1c", sans-serif';
+                    ctx.fillText('¥' + s.totalSpend.toLocaleString(), PAD, y + 160);
+                }
+            } else if (card.kind === 'months') {
+                header();
+                kicker('月ごとの参戦', 420);
+                const max = Math.max(...s.monthlyCounts.map(r => r.count), 1);
+                const base = 1420, top = 560, cw = (W - PAD * 2) / 12;
+                s.monthlyCounts.forEach((r, i) => {
+                    const bh = Math.max(4, (r.count / max) * (base - top));
+                    const x = PAD + i * cw + cw * 0.18, bw = cw * 0.64;
+                    ctx.fillStyle = r.count === max && r.count > 0 ? '#ffffff' : 'rgba(255,255,255,.55)';
+                    drawRoundRect(ctx, x, base - bh, bw, bh, 10);
+                    ctx.fill();
+                    ctx.textAlign = 'center';
+                    if (r.count) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = '700 26px ' + SHARE_FONT;
+                        ctx.fillText(String(r.count), x + bw / 2, base - bh - 14);
+                    }
+                    ctx.fillStyle = 'rgba(255,255,255,.85)';
+                    ctx.font = '700 24px ' + SHARE_FONT;
+                    ctx.fillText(r.label, x + bw / 2, base + 40);
+                    ctx.textAlign = 'left';
+                });
+            } else if (card.kind === 'weekday') {
+                header();
+                const wt = s.weekdayTop;
+                kicker('曜日傾向', 460);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '800 130px ' + SHARE_FONT;
+                ctx.textAlign = 'left';
+                ctx.fillText(wt.label + '曜日', PAD, 650);
+                ctx.font = '700 40px ' + SHARE_FONT;
+                ctx.fillStyle = 'rgba(255,255,255,.92)';
+                ctx.fillText(`に一番行った ・ ${wt.count}本（全体の${wt.pct}%）`, PAD, 730);
+                const max = Math.max(...wt.counts, 1);
+                const WDL = ['日', '月', '火', '水', '木', '金', '土'];
+                let y = 880;
+                wt.counts.forEach((c, i) => {
+                    ctx.fillStyle = i === wt.day ? '#ffffff' : 'rgba(255,255,255,.85)';
+                    ctx.font = '700 32px ' + SHARE_FONT;
+                    ctx.fillText(WDL[i], PAD, y + 8);
+                    ctx.fillStyle = 'rgba(255,255,255,.3)';
+                    drawRoundRect(ctx, PAD + 70, y - 22, W - PAD * 2 - 170, 34, 17);
+                    ctx.fill();
+                    const bw = (c / max) * (W - PAD * 2 - 170);
+                    if (bw > 0) {
+                        ctx.fillStyle = i === wt.day ? '#ffffff' : 'rgba(255,255,255,.6)';
+                        drawRoundRect(ctx, PAD + 70, y - 22, bw, 34, 17);
+                        ctx.fill();
+                    }
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 32px "M PLUS Rounded 1c", sans-serif';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(String(c), W - PAD, y + 8);
+                    ctx.textAlign = 'left';
+                    y += 84;
+                });
+            } else if (card.kind === 'persona') {
+                header();
+                kicker('あなたの推し活タイプ', 560);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '800 150px ' + SHARE_FONT;
+                ctx.textAlign = 'center';
+                ctx.fillText(s.persona.label, W / 2, 810);
+                ctx.font = '700 42px ' + SHARE_FONT;
+                ctx.fillStyle = 'rgba(255,255,255,.95)';
+                wrap(s.persona.desc, W - PAD * 2, 2).forEach((ln, i) => ctx.fillText(ln, W / 2, 940 + i * 60));
+                ctx.font = '700 32px ' + SHARE_FONT;
+                ctx.fillStyle = 'rgba(255,255,255,.88)';
+                ctx.fillText('根拠：' + s.persona.basis, W / 2, 1140);
+                ctx.textAlign = 'left';
+            } else if (card.kind === 'final') {
+                header();
+                kicker('総まとめ', 420);
+                const cells = [
+                    { label: '参戦本数', value: s.liveCount + '本' },
+                    { label: '推しグループ', value: s.groupCount + '組' },
+                    { label: 'チェキ合計', value: s.totalCheki + '枚' },
+                    { label: '使った金額', value: '¥' + s.totalSpend.toLocaleString() }
+                ];
+                const cw2 = (W - PAD * 2 - 24) / 2;
+                cells.forEach((cell, i) => {
+                    const x = PAD + (i % 2) * (cw2 + 24);
+                    const y = 500 + Math.floor(i / 2) * 264;
+                    ctx.fillStyle = 'rgba(255,255,255,.96)';
+                    drawRoundRect(ctx, x, y, cw2, 240, 32);
+                    ctx.fill();
+                    ctx.fillStyle = '#96748c';
+                    ctx.font = '700 28px "M PLUS Rounded 1c", sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(cell.label, x + 30, y + 56);
+                    ctx.fillStyle = '#402b3d';
+                    let fs = 64;
+                    ctx.font = `800 ${fs}px "M PLUS Rounded 1c", sans-serif`;
+                    while (ctx.measureText(cell.value).width > cw2 - 60 && fs > 30) { fs -= 6; ctx.font = `800 ${fs}px "M PLUS Rounded 1c", sans-serif`; }
+                    ctx.fillText(cell.value, x + 30, y + 160);
+                });
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '700 38px ' + SHARE_FONT;
+                ctx.textAlign = 'left';
+                let y = 1130;
+                if (s.topGroups.length) { ctx.fillText('一番観たグループ：' + truncateText(ctx, `${s.topGroups[0][0]}（${s.topGroups[0][1]}回）`, W - PAD * 2), PAD, y); y += 70; }
+                if (s.topVenues.length) { ctx.fillText('一番行った会場：' + truncateText(ctx, `${s.topVenues[0][0]}（${s.topVenues[0][1]}回）`, W - PAD * 2), PAD, y); }
+            }
+            footer();
+
+            canvas.toBlob(async (blob) => {
+                if (!blob) { alert('画像の作成に失敗しました'); return; }
+                const file = new File([blob], 'oshi-cal-story.png', { type: 'image/png' });
+                const shareText = `【推し活まとめ ${s.label}】参戦${s.liveCount}本 / ${s.groupCount}組\n#推し活 #OshiCal\n${SITE_URL}`;
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try { await navigator.share({ files: [file], title: 'Oshi-Cal', text: shareText }); return; } catch (e) { /* キャンセル・失敗時はダウンロードにフォールバック */ }
+                }
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'oshi-cal-story.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                alert('画像を保存したよ。SNSアプリから画像を選んで投稿してね。');
+            }, 'image/png');
+        }
+
+        // 長押しで一時停止（押している間はタイマーと進行バーを止める）。
+        // 短いタップは tap ゾーンの click（前後移動）に任せ、長押し後の click は1回だけ抑える。
+        function storyPointerDown_(e) {
+            if (!storyOpen_) return;
+            if (e.target.closest('button, a, .story-ui')) return;
+            storyHold_ = true;
+            storyHoldAt_ = performance.now();
+            if (storyTimer_) {
+                storyStopTimer_();
+                storyRemaining_ = Math.max(0, storyRemaining_ - (performance.now() - storyStartedAt_));
+            }
+            const st = document.getElementById('story-stage');
+            if (st) st.classList.add('story-paused');
+        }
+
+        function storyPointerUp_() {
+            if (!storyHold_) return;
+            storyHold_ = false;
+            const st = document.getElementById('story-stage');
+            if (st) st.classList.remove('story-paused');
+            const held = performance.now() - storyHoldAt_;
+            if (held >= 350) {
+                storySuppressTap_ = true;
+                setTimeout(() => { storySuppressTap_ = false; }, 80);
+            }
+            storyStartTimer_();
+        }
+
+        (function initStoryControls_() {
+            const st = document.getElementById('story-stage');
+            if (st) {
+                st.addEventListener('pointerdown', storyPointerDown_);
+                st.addEventListener('pointercancel', storyPointerUp_);
+            }
+            window.addEventListener('pointerup', storyPointerUp_);
+            document.addEventListener('keydown', (e) => {
+                if (!storyOpen_) return;
+                if (e.key === 'Escape') closeStory_();
+                else if (e.key === 'ArrowRight') storyStep_(1);
+                else if (e.key === 'ArrowLeft') storyStep_(-1);
+            });
+        })();
 
         // ==== ③ 参戦レポート（段階1：自分のレポート／段階2：公開機能） ====
         // 設計：~/workspace/oshi-cal-specs/sansen-report-app.md
