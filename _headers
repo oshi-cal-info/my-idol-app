@@ -6,10 +6,13 @@
 /data/future.csv
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 # グループ／イベントページ（毎朝再生成される静的ページ）
+# 2026-12-13 変更：以前の max-age=3600 + stale-while-revalidate=86400 では
+# 修正が端末に届かず「直っていない」と見えたため、再検証必須（no-cache）に変更。
+# ETag で再検証されるので、変更が無ければ 304 で軽く済む。
 /groups/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: no-cache
 /events/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: no-cache
 
 # セキュリティヘッダ（監査 M4、2026-12-13）
 # CSP はまず Report-Only（違反を記録するだけ・表示は壊さない）で入れ、
