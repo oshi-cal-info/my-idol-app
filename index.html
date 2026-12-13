@@ -1151,6 +1151,26 @@ input[type="color"].fld { padding: .3rem; height: 2.75rem; cursor: pointer; }
 .mcell .dots .cdot { width: 5px; height: 5px; min-width: 5px; min-height: 5px; border-radius: 9999px; display: block; flex: none; }
 .mcell.sel .dots .cdot { background: #fff !important; }
 
+/* --- ライブ熱量（月表示の日別件数の濃淡、2026-12-13） ---
+   件数は読み込み済みイベントの全件数（絞り込み不問）。段階は未来分の実測分布
+   （中央値6件・85%点50件・最大150件）から 1-9 / 10-29 / 30-59 / 60+ の4段。
+   色は種色系の --primary を面色と混ぜる。ダークでも primary が明るめに生成されるため視認できる。
+   選択中セル（.sel）はグラデーション優先で熱量を重ねない。 */
+.mcell.heat-1:not(.sel) { background: color-mix(in srgb, var(--primary) 13%, var(--surface-container-low)); }
+.mcell.heat-2:not(.sel) { background: color-mix(in srgb, var(--primary) 25%, var(--surface-container-low)); }
+.mcell.heat-3:not(.sel) { background: color-mix(in srgb, var(--primary) 38%, var(--surface-container-low)); }
+.mcell.heat-4:not(.sel) { background: color-mix(in srgb, var(--primary) 52%, var(--surface-container-low)); }
+.heat-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.heat-toggle { display: inline-flex; align-items: center; gap: .4rem; min-height: 2rem; padding: .3rem .8rem; border-radius: 9999px; border: 1px solid var(--outline-variant); background: var(--surface-container-lowest); color: var(--on-surface-variant); font-size: .7rem; font-weight: 700; cursor: pointer; transition: all .25s cubic-bezier(.32,1.16,.3,1); }
+.heat-toggle:active { transform: scale(.96); }
+.heat-toggle.on { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
+.heat-legend { display: flex; align-items: center; gap: .3rem; font-size: .62rem; font-weight: 700; color: var(--on-surface-variant); }
+.heat-sw { width: .8rem; height: .8rem; border-radius: .3rem; display: block; background: var(--surface-container-low); }
+.heat-sw.h1 { background: color-mix(in srgb, var(--primary) 13%, var(--surface-container-low)); }
+.heat-sw.h2 { background: color-mix(in srgb, var(--primary) 25%, var(--surface-container-low)); }
+.heat-sw.h3 { background: color-mix(in srgb, var(--primary) 38%, var(--surface-container-low)); }
+.heat-sw.h4 { background: color-mix(in srgb, var(--primary) 52%, var(--surface-container-low)); }
+
 /* --- card swipe actions (right = 行く / left = 外す, 2026-11-25) --- */
 .swipe-wrap { position: relative; }
 .swipe-bg {
@@ -1262,6 +1282,12 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 .story-wbar span { display: block; height: 100%; border-radius: 999px; background: rgba(255,255,255,.65); }
 .story-wrow.on .story-wbar span { background: #fff; }
 .story-wnum { width: 1.6rem; text-align: right; font-weight: 900; }
+/* みんなのデータ／あなたとみんな（全体統計との比較、2026-12-13） */
+.story-wrow.wide .story-wlabel { width: 3.4rem; text-align: left; }
+.story-wrow.wide .story-wnum { width: 2.8rem; }
+.story-cmp { margin-bottom: 1.5rem; }
+.story-cmp-label { font-size: .85rem; font-weight: 900; color: rgba(255,255,255,.92); margin-bottom: .45rem; }
+.story-cmp .story-wrow { margin-bottom: .35rem; }
 /* ハイライト */
 .story-highlight { padding: 0; }
 .story-highlight-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -1978,6 +2004,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <button id="month-mode-all-btn" onclick="setMonthShowFavoritesOnly(false)" class="seg-btn on">すべて</button>
                 <button id="month-mode-going-btn" onclick="setMonthShowFavoritesOnly(true)" class="seg-btn">行く予定だけ</button>
             </div>
+            <div class="heat-row">
+                <button id="month-heat-btn" class="heat-toggle on" onclick="toggleMonthHeat_()" aria-pressed="true">ライブ熱量</button>
+                <div class="heat-legend" id="month-heat-legend"><span>少ない</span><span class="heat-sw"></span><span class="heat-sw h1"></span><span class="heat-sw h2"></span><span class="heat-sw h3"></span><span class="heat-sw h4"></span><span>多い</span></div>
+            </div>
             <div class="xl-cal bg-white rounded-3xl p-4 shadow-sm border border-pink-100/60">
                 <div class="flex justify-between items-center mb-4 px-2">
                     <button onclick="changeMonth(-1)" class="w-8 h-8 rounded-full bg-pink-50 flex items-center justify-center text-pink-600 hover:bg-pink-100 transition"><i class="fa-solid fa-chevron-left text-xs"></i></button>
@@ -2148,7 +2178,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-1807</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-1850</div>
             </div>
         </div>
     </div>
@@ -2690,6 +2720,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 未来分の静的ファイル（毎朝の公開ページ再生成がシートから書き出したもの。第2段）
         const STATIC_FUTURE_CSV_URL = "data/future.csv";
         const STATIC_VERSION_URL = "data/version.json";
+        const STATS_ALL_URL = "data/stats_all.json"; // 全体統計（日次 regen が生成。推し活まとめ「みんなのデータ」用）
         const USE_STATIC_FUTURE_ = true; // 静的ファイル優先の読み込みスイッチ。false で従来のシート直読みに戻る
         const SITE_URL = 'https://live.oshi-cal.app/'; // このサイトのURL（シェア文・画像に入れる）
 
@@ -8831,6 +8862,21 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let eventOverrides = {}; // { eventId: { title, date, time, location, regulation } } 自分だけの修正（この端末のみ・クラウド同期しない）
         let showPastEvents = false; // 過去の予定を表示するかどうか（デフォルトは非表示）
         let monthShowFavoritesOnly = false; // 月表示で「行く予定だけ」表示するかどうか
+        // ライブ熱量（月表示の日別件数の濃淡、2026-12-13）。デフォルト ON、設定は端末に保存。
+        let monthHeat_ = (() => { try { return localStorage.getItem('oshiMonthHeat') !== '0'; } catch (e) { return true; } })();
+        let monthHeatMap_ = null; // 'YYYY-MM-DD' -> 件数（renderMonthView が表示のたびに作り直す）
+        function monthHeatLevel_(count) {
+            if (!count) return 0;
+            if (count >= 60) return 4;
+            if (count >= 30) return 3;
+            if (count >= 10) return 2;
+            return 1;
+        }
+        function toggleMonthHeat_() {
+            monthHeat_ = !monthHeat_;
+            try { localStorage.setItem('oshiMonthHeat', monthHeat_ ? '1' : '0'); } catch (e) {}
+            renderMonthView();
+        }
         let currentView = 'list';
         let currentMonth = dayjs().startOf('month');
         // グループ名の表記ゆれ統一（同期元の表記 → 公式表記）。予定IDは元の表記で計算するので、ここでは表示名だけを寄せる。
@@ -16051,6 +16097,28 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let storySuppressTap_ = false; // 長押し後の click を1回だけ無効化する
         let storyHighlight_ = null;    // 参戦レポートの写真ハイライト（非同期で差し込む）
         let storyHighlightLoading_ = false;
+        let storyStatsAll_ = null;     // 全体統計（data/stats_all.json。取れなければ比較カードは出さない）
+        let storyStatsLoading_ = false;
+
+        // 全体統計の読み込み（日次 regen がシート1全行から集計した小さなJSON）。
+        // アプリは過去分を全件読み込まないため、全体との比較はこの集計済み値を使う。
+        async function loadStoryStatsAll_() {
+            if (storyStatsAll_ || storyStatsLoading_) return;
+            storyStatsLoading_ = true;
+            try {
+                const res = await fetch(STATS_ALL_URL, { cache: 'no-cache' });
+                if (res.ok) {
+                    const j = await res.json();
+                    if (j && Array.isArray(j.weekdayCounts) && j.weekdayCounts.length === 7 && j.totalEvents > 0) {
+                        storyStatsAll_ = j;
+                        if (storyOpen_) buildStoryCards_(true);
+                    }
+                }
+            } catch (e) {
+                console.log('全体統計の読み込みに失敗:', e);
+            }
+            storyStatsLoading_ = false;
+        }
 
         function storyPeriodRange_() {
             const now = dayjs();
@@ -16146,6 +16214,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (s.totalCheki > 0 || s.totalSpend > 0) cards.push({ kind: 'money', s });
                 if (summaryPeriod === 'year') cards.push({ kind: 'months', s });
                 if (s.weekdayTop) cards.push({ kind: 'weekday', s });
+                if (storyStatsAll_) {
+                    cards.push({ kind: 'alldata', s });
+                    if (s.weekdayTop) cards.push({ kind: 'compare', s });
+                }
                 const hl = storyHighlightFor_(s);
                 if (hl) cards.push({ kind: 'highlight', s, hl });
                 if (s.persona) cards.push({ kind: 'persona', s });
@@ -16167,6 +16239,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (modal) modal.classList.remove('hidden');
             buildStoryCards_(false);
             loadStoryHighlight_();
+            loadStoryStatsAll_();
             const closeBtn = document.querySelector('.story-close');
             if (closeBtn) closeBtn.focus();
         }
@@ -16329,6 +16402,35 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <p class="story-big">${wt.label}曜日<span class="story-big-sub">に一番行った</span></p>
                     <p class="story-note">${wt.count}本 ・ 全体の${wt.pct}%</p>
                     <div class="story-wrows">${rows}</div>
+                </div>`;
+            }
+            if (card.kind === 'alldata') {
+                const a = storyStatsAll_;
+                const bd = a.busiestDay && a.busiestDay.date ? dayjs(a.busiestDay.date) : null;
+                const bdText = bd && bd.isValid() ? `${bd.format('YYYY年M月D日')}（${WD[bd.day()]}）に ${a.busiestDay.count}件` : '';
+                return `<div class="story-card">
+                    <p class="story-kicker">みんなのデータ</p>
+                    <div class="story-stat"><p class="story-stat-label">Oshi-Calに集まったライブ</p><p class="story-stat-num">${Number(a.totalEvents).toLocaleString()}<span class="story-unit">件</span></p></div>
+                    <div class="story-stat"><p class="story-stat-label">土日に開かれるライブ</p><p class="story-stat-num">${a.weekendPct}<span class="story-unit">%</span></p></div>
+                    ${bdText ? `<p class="story-note">一番イベントが多い日：${bdText}</p>` : ''}
+                    <p class="story-foot">${a.groupsRegistered}組のグループと${Number(a.venueCount).toLocaleString()}の会場の記録から集計</p>
+                </div>`;
+            }
+            if (card.kind === 'compare') {
+                const a = storyStatsAll_;
+                const wt = s.weekdayTop;
+                const allTopPct = Math.round((a.weekdayCounts[wt.day] || 0) / a.totalEvents * 100);
+                const cmpRow = (label, mine, all) => `
+                    <div class="story-cmp">
+                        <p class="story-cmp-label">${label}</p>
+                        <div class="story-wrow wide on"><span class="story-wlabel">あなた</span><span class="story-wbar"><span style="width:${Math.min(100, mine)}%"></span></span><span class="story-wnum">${mine}%</span></div>
+                        <div class="story-wrow wide"><span class="story-wlabel">みんな</span><span class="story-wbar"><span style="width:${Math.min(100, all)}%"></span></span><span class="story-wnum">${all}%</span></div>
+                    </div>`;
+                return `<div class="story-card">
+                    <p class="story-kicker">あなたとみんな</p>
+                    ${cmpRow(`${wt.label}曜日の参戦`, wt.pct, allTopPct)}
+                    ${cmpRow('土日の参戦', wt.weekendPct, a.weekendPct)}
+                    <p class="story-note">${wt.pct >= allTopPct ? `あなたはみんなより${wt.label}曜日によく行ってる` : `みんなは${wt.label}曜日に集まりがち。あなたは平日も動けるタイプかも`}</p>
                 </div>`;
             }
             if (card.kind === 'highlight') {
@@ -16659,6 +16761,60 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     ctx.textAlign = 'left';
                     y += 84;
                 });
+            } else if (card.kind === 'alldata') {
+                header();
+                const a = storyStatsAll_;
+                kicker('みんなのデータ', 460);
+                ctx.fillStyle = 'rgba(255,255,255,.88)';
+                ctx.font = '700 34px ' + SHARE_FONT;
+                ctx.textAlign = 'left';
+                ctx.fillText('Oshi-Calに集まったライブ', PAD, 620);
+                bigNum(Number(a.totalEvents).toLocaleString(), '件', 790, 160);
+                ctx.fillStyle = 'rgba(255,255,255,.88)';
+                ctx.font = '700 34px ' + SHARE_FONT;
+                ctx.fillText('土日に開かれるライブ', PAD, 1080);
+                bigNum(String(a.weekendPct), '%', 1250, 160);
+                if (a.busiestDay && a.busiestDay.date) {
+                    const bd = dayjs(a.busiestDay.date);
+                    ctx.font = '700 36px ' + SHARE_FONT;
+                    ctx.fillStyle = 'rgba(255,255,255,.92)';
+                    ctx.fillText(`一番イベントが多い日：${bd.format('YYYY年M月D日')}（${a.busiestDay.count}件）`, PAD, 1470);
+                }
+            } else if (card.kind === 'compare') {
+                header();
+                const a = storyStatsAll_;
+                const wt = s.weekdayTop;
+                const allTopPct = Math.round((a.weekdayCounts[wt.day] || 0) / a.totalEvents * 100);
+                kicker('あなたとみんな', 460);
+                const drawCmp = (label, mine, all, y) => {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 44px ' + SHARE_FONT;
+                    ctx.textAlign = 'left';
+                    ctx.fillText(label, PAD, y);
+                    const rows = [['あなた', mine, '#ffffff'], ['みんな', all, 'rgba(255,255,255,.6)']];
+                    rows.forEach(([who, v, col], ri) => {
+                        const ry = y + 90 + ri * 110;
+                        ctx.fillStyle = 'rgba(255,255,255,.9)';
+                        ctx.font = '700 32px ' + SHARE_FONT;
+                        ctx.fillText(who, PAD, ry + 10);
+                        ctx.fillStyle = 'rgba(255,255,255,.3)';
+                        drawRoundRect(ctx, PAD + 150, ry - 24, W - PAD * 2 - 320, 40, 20);
+                        ctx.fill();
+                        const bw = Math.max(0, Math.min(100, v)) / 100 * (W - PAD * 2 - 320);
+                        if (bw > 0) {
+                            ctx.fillStyle = col;
+                            drawRoundRect(ctx, PAD + 150, ry - 24, bw, 40, 20);
+                            ctx.fill();
+                        }
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = '800 36px "M PLUS Rounded 1c", sans-serif';
+                        ctx.textAlign = 'right';
+                        ctx.fillText(v + '%', W - PAD, ry + 12);
+                        ctx.textAlign = 'left';
+                    });
+                };
+                drawCmp(`${wt.label}曜日の参戦`, wt.pct, allTopPct, 620);
+                drawCmp('土日の参戦', wt.weekendPct, a.weekendPct, 1080);
             } else if (card.kind === 'persona') {
                 header();
                 kicker('あなたの推し活タイプ', 560);
@@ -20405,12 +20561,28 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const dots = colors.length
                 ? `<span class="dots">${colors.map(c => `<span class="cdot" style="background:${c}"></span>`).join('')}</span>`
                 : `<span class="dots"></span>`;
-            const cls = 'mcell' + (dim ? ' dim' : '') + (isSelected ? ' sel' : '') + (isToday ? ' today' : '');
+            let heatCls = '';
+            if (monthHeatMap_) {
+                const lv = monthHeatLevel_(monthHeatMap_[dateStr] || 0);
+                if (lv) heatCls = ' heat-' + lv;
+            }
+            const cls = 'mcell' + (dim ? ' dim' : '') + (isSelected ? ' sel' : '') + (isToday ? ' today' : '') + heatCls;
             return `<div onclick="selectDateInMonth('${dateStr}')" class="${cls}"><span>${dayNum}</span>${dots}</div>`;
         }
 
         function renderMonthView() {
             updateMonthModeButtons();
+            // ライブ熱量：読み込み済みイベント全件（絞り込み不問）の日別件数を数える。
+            // 未来分は全組・全期間が読み込み済み。過去月は表示時に読み込まれた月だけが対象。
+            monthHeatMap_ = null;
+            if (monthHeat_) {
+                monthHeatMap_ = {};
+                events.forEach(e => { if (e.date) monthHeatMap_[e.date] = (monthHeatMap_[e.date] || 0) + 1; });
+            }
+            const heatBtn = document.getElementById('month-heat-btn');
+            if (heatBtn) { heatBtn.classList.toggle('on', monthHeat_); heatBtn.setAttribute('aria-pressed', monthHeat_ ? 'true' : 'false'); }
+            const heatLegend = document.getElementById('month-heat-legend');
+            if (heatLegend) heatLegend.style.display = monthHeat_ ? '' : 'none';
             document.getElementById('calendar-title').innerText = currentMonth.format('YYYY年 M月');
             // 未来分CSVは直近7日分しか遡らないため、今月以前の月は過去分を
             // 月単位で読み込む（今月の8日以上前が空白になるのを防ぐ）
