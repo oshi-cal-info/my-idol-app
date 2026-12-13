@@ -27,7 +27,8 @@ at EBiS303」 会場：EVENT SPACE EBiS303, 日本、〒150-0013 東京都渋谷
 :root{--bg:#fff8fb;--surface:#fff;--ink:#2b1520;--ink2:#6d5560;--line:#f3dce8;--primary:#c2437e;--primary-ink:#7c1d4e;--container:#fde7f1;--grad:linear-gradient(120deg,#d9558f,#9a6bc4);--shadow:0 2px 12px rgba(194,67,126,.08)}
 @media (prefers-color-scheme:dark){:root{--bg:#171017;--surface:#241722;--ink:#fbeef5;--ink2:#cdb0bf;--line:#3d2838;--primary:#f48fc0;--primary-ink:#f9a8d4;--container:#3a1f31;--grad:linear-gradient(120deg,#a03a68,#6d4b9e);--shadow:0 2px 12px rgba(0,0,0,.35)}}
 body{font-family:'M PLUS Rounded 1c',-apple-system,'Hiragino Sans',sans-serif;margin:0;background:var(--bg);color:var(--ink)}
-.wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+html,body{overflow-x:hidden;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px;box-sizing:border-box;width:100%}
 a{color:var(--primary)}
 .crumb{font-size:12px}
 h1{font-size:23px;font-weight:800;margin:10px 0 6px;line-height:1.4;letter-spacing:.01em}
