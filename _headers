@@ -10,3 +10,19 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 /events/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+# セキュリティヘッダ（監査 M4、2026-12-13）
+# CSP はまず Report-Only（違反を記録するだけ・表示は壊さない）で入れ、
+# 問題が無ければ後日 enforce へ切り替える。
+/*
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.gstatic.com https://cdnjs.cloudflare.com https://www.googletagmanager.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://docs.google.com https://photos.oshi-cal.app https://auth.oshi-cal.app https://api.open-meteo.com https://geocoding-api.open-meteo.com https://www.google-analytics.com https://analytics.google.com https://static.cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'
+# 本体と SW は常に最新を確認する（古い SW が残ると修正の反映が遅れるため）
+/sw.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache

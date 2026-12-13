@@ -32,7 +32,7 @@ messaging.onBackgroundMessage((payload) => {
     });
 });
 
-const CACHE_NAME = 'oshi-cal-v2';
+const CACHE_NAME = 'oshi-cal-v3'; // v3: 保存対象を静的ファイルに限定（監査 M5）。旧キャッシュは activate で消える
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -51,14 +51,28 @@ self.addEventListener('activate', (event) => {
     self.clients.claim();
 });
 
+// キャッシュしてよいのは自サイトの静的ファイルだけ（監査 M5）。
+// 写真・Firestore・Google 等への通信（非公開写真を含む）は端末に残さない。
+function swCacheable_(request) {
+    try {
+        const u = new URL(request.url);
+        if (u.origin !== self.location.origin) return false;
+        if (u.pathname.indexOf('/data/') === 0) return false; // 予定データはアプリ側が版管理する
+        return u.pathname === '/' || /\.(?:html|js|css|png|jpg|jpeg|webp|svg|ico|json)$/.test(u.pathname);
+    } catch (e) { return false; }
+}
+
 // オフライン時は簡易キャッシュから、通常はネットワークを優先
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
+    if (!swCacheable_(event.request)) return; // 保存対象外は通常の通信として流す
     event.respondWith(
         fetch(event.request)
             .then((res) => {
-                const resClone = res.clone();
-                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, resClone)).catch(() => {});
+                if (res && res.ok) {
+                    const resClone = res.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, resClone)).catch(() => {});
+                }
                 return res;
             })
             .catch(() => caches.match(event.request))
@@ -67,6 +81,7 @@ self.addEventListener('fetch', (event) => {
 
 // アプリから postMessage で通知表示を依頼された時に処理
 self.addEventListener('message', (event) => {
+    if (event.origin && event.origin !== self.location.origin) return;
     if (event.data && event.data.type === 'SHOW_NOTIFICATION') {
         const { title, body } = event.data;
         self.registration.showNotification(title, {
@@ -82,7 +97,12 @@ self.addEventListener('message', (event) => {
 // 通知タップでアプリを前面に（data.url があればそのイベントへ直接開く）
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const targetUrl = (event.notification.data && event.notification.data.url) || './index.html';
+    let targetUrl = (event.notification.data && event.notification.data.url) || './index.html';
+    // 遷移先は自サイト内だけに限る（監査 L14）
+    try {
+        const u = new URL(targetUrl, self.location.href);
+        targetUrl = (u.origin === self.location.origin) ? u.href : './index.html';
+    } catch (e) { targetUrl = './index.html'; }
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
             for (const client of clientList) {

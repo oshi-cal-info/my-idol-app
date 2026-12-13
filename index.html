@@ -21,9 +21,9 @@
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon-192.png">
     <meta name="theme-color" content="#f9a8d4">
-    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/isToday.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/locale/ja.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/plugin/isToday.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/locale/ja.js"></script>
     <script>
         dayjs.extend(window.dayjs_plugin_isToday);
         dayjs.locale('ja');
@@ -1765,7 +1765,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
         try { if (new URLSearchParams(location.search).get('owner') === '1') localStorage.setItem('oshi_owner_traffic', '1'); if (localStorage.getItem('oshi_owner_traffic') === '1') gtag('set', 'user_properties', { owner_traffic: 'self' }); } catch (e) {}
-        gtag('config', 'G-8M7KLCRHDB');
+        gtag('config', 'G-8M7KLCRHDB', { page_location: location.origin + location.pathname });
     </script>
 </head>
 <body>
@@ -1900,7 +1900,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
     <footer class="max-w-md mx-auto px-4 pb-4 text-center">
         <p class="text-[10px] text-slate-400 leading-relaxed">
             追加してほしいグループやご要望はこちらまで<br>
-            <a href="https://x.com/onelove221218" target="_blank" class="inline-flex items-center mt-1.5 px-3 py-1.5 bg-white border border-pink-100 rounded-full text-[10px] font-bold text-slate-500 hover:text-pink-500 hover:bg-pink-50 transition shadow-sm">
+            <a href="https://x.com/onelove221218" target="_blank" rel="noopener noreferrer" class="inline-flex items-center mt-1.5 px-3 py-1.5 bg-white border border-pink-100 rounded-full text-[10px] font-bold text-slate-500 hover:text-pink-500 hover:bg-pink-50 transition shadow-sm">
                 <i class="fa-brands fa-x-twitter mr-1.5"></i>管理者のXへ
             </a>
         </p>
@@ -2034,8 +2034,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             <button onclick="resetGroupsToDefault()" class="mt-2 w-full py-1.5 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
-            <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-0617</div>
+            <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-1740</div>
             </div>
         </div>
     </div>
@@ -2504,6 +2504,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         </div>
     </div>
 
+    <!-- 通知ディープリンクの確認シート（公開ページの「通知で受け取る」から来たとき。監査 M8） -->
+    <div id="notify-link-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-[80] hidden flex items-end sm:items-center justify-center" onclick="dismissNotifyLink_()">
+        <div class="sheet-card w-full max-w-sm p-5 pb-6" onclick="event.stopPropagation()">
+            <div class="flex items-start space-x-3">
+                <span class="fa-solid fa-bell text-pink-500 text-lg" style="margin-top:2px"></span>
+                <p id="notify-link-text" class="text-sm font-bold text-slate-700 leading-relaxed"></p>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-4">
+                <button type="button" onclick="dismissNotifyLink_()" class="py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">今はしない</button>
+                <button type="button" onclick="acceptNotifyLink_()" class="py-3 bg-pink-500 text-white font-bold rounded-2xl transition text-xs">受け取る</button>
+            </div>
+        </div>
+    </div>
+
     <!-- インストールおすすめシート（ホーム画面追加の案内。初めて行く予定を付けた直後か2回目の訪問で出す） -->
     <div id="install-ask-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-[80] hidden flex items-end sm:items-center justify-center" onclick="dismissInstallPrompt()">
         <div class="sheet-card w-full max-w-sm p-5 pb-6" onclick="event.stopPropagation()">
@@ -2782,9 +2796,56 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
         }
 
-        function signOutUser() {
+        // 端末内に残す個人データの所有者記録（監査 M6）。
+        // ログアウトやアカウント切り替わりで、前の人のデータを次の人に引き継がないために使う。
+        const LOCAL_OWNER_KEY_ = 'oshi_local_owner';
+
+        function readLocalOwner_() {
+            try {
+                const o = JSON.parse(localStorage.getItem(LOCAL_OWNER_KEY_) || 'null');
+                return (o && o.uid) ? o : null;
+            } catch (e) { return null; }
+        }
+
+        function writeLocalOwner_(user) {
+            try {
+                if (user) localStorage.setItem(LOCAL_OWNER_KEY_, JSON.stringify({ uid: user.uid, anon: !!user.isAnonymous }));
+                else localStorage.removeItem(LOCAL_OWNER_KEY_);
+            } catch (e) {}
+        }
+
+        // 端末内の個人系データ（同期対象・下書き・最寄り駅など）を消す。
+        // 公開データのキャッシュ（予定・レギュレーション等）は個人情報ではないので残す。
+        function clearLocalPersonalData_() {
+            const keys = [
+                'oshi_cal_groups', 'oshi_cal_filter_presets', 'oshi_cal_filter_selection',
+                'oshi_cal_manual_events', 'oshi_cal_event_history', 'oshi_cal_event_overrides',
+                'oshi_cal_personal_memos', 'oshi_cal_attend_logs', 'oshi_cal_favorites',
+                'oshi_cal_had_favorite', 'oshi_cal_home_station', 'oshi_cal_recent_searches',
+                'oshi_cal_busy_cache', 'oshi_cal_notify_enabled'
+            ];
+            try {
+                keys.forEach(k => localStorage.removeItem(k));
+                const draftKeys = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.indexOf(REPORT_DRAFT_KEY_PREFIX_) === 0) draftKeys.push(k);
+                }
+                draftKeys.forEach(k => localStorage.removeItem(k));
+            } catch (e) {}
+            writeLocalOwner_(null);
+        }
+
+        async function signOutUser() {
             if (!auth) return;
-            auth.signOut();
+            // 前のアカウント宛の通知が届き続けないよう、先にこの端末のトークンを外す
+            try { await unregisterPushToken(); } catch (e) {}
+            // 共有端末・譲渡時に個人データが残らないよう端末内を片付ける
+            // （クラウド同期済みの内容は、同じアカウントで再ログインすれば戻る）
+            clearLocalPersonalData_();
+            try { await auth.signOut(); } catch (e) {}
+            // メモリ上の状態も含めて初期状態に戻すため再読み込みする
+            try { location.reload(); } catch (e) {}
         }
 
         function updateAuthUI() {
@@ -2822,6 +2883,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         async function loadCloudData() {
             if (!currentUser || !db) return;
+            // アカウント切り替わり検知（監査 M6）: 前の所有者が別の実アカウントなら、
+            // その人のローカルデータと端末内キャッシュを持ち越さない。
+            // 匿名利用からの移行（ログインなし通知登録→本ログイン）は従来どおり引き継ぐ。
+            try {
+                const prevOwner = readLocalOwner_();
+                if (prevOwner && prevOwner.uid !== currentUser.uid && !prevOwner.anon) {
+                    clearLocalPersonalData_();
+                    writeLocalOwner_(currentUser);
+                    try { await db.terminate(); await db.clearPersistence(); } catch (e) {}
+                    location.reload();
+                    return;
+                }
+                writeLocalOwner_(currentUser);
+            } catch (e) {}
             try {
                 const doc = await db.collection('users').doc(currentUser.uid).get();
                 if (doc.exists) {
@@ -4635,12 +4710,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             },
             "Onephony": {
                 x: "https://x.com/onephony_",
-                instagram: "https://www.instagram.com/onephony__official?stkn=MTIzcjRiZjVtc3Y5dA==",
-                tiktok: "https://www.tiktok.com/@onephony__official?_r=1&_t=ZS-99mHmoJeDNS",
+                instagram: "https://www.instagram.com/onephony__official",
+                tiktok: "https://www.tiktok.com/@onephony__official",
                 youtube: "https://www.youtube.com/@onephony",
                 homepage: "",
                 litlink: "https://lit.link/Onephony",
-                spotify: "https://open.spotify.com/artist/1l2hlo4d4Q9TsiQ0v5sZ6D?si=SRVFoiv_TpaLfoX-Ds1SFg&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/1l2hlo4d4Q9TsiQ0v5sZ6D",
                 applemusic: "https://music.apple.com/jp/artist/onephony/1692884863",
                 youtubemusic: "",
                 fanclub: "https://onephony.com/"
@@ -4661,22 +4736,22 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 x: "https://x.com/akaneclub_info",
                 instagram: "",
                 tiktok: "",
-                youtube: "https://youtube.com/@akaneclub?si=VgUuf5tYX0EJBleJ",
+                youtube: "https://youtube.com/@akaneclub",
                 homepage: "",
                 litlink: "",
-                spotify: "https://open.spotify.com/artist/3AyKLWQ1H1jbJAcQ187W27?si=peYwP1BeQ8SqUUpiPoKktQ&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/3AyKLWQ1H1jbJAcQ187W27",
                 applemusic: "https://music.apple.com/jp/artist/akaneclub/6793377365",
                 youtubemusic: "https://music.youtube.com/channel/UCj3Jkh7ZKhiasWI2ehRvIiw",
                 fanclub: ""
             },
             "FULIT BOX": {
                 x: "https://x.com/FULITBOX",
-                instagram: "https://www.instagram.com/fulitbox?stkn=czVkMHFiOHM0eWRs",
+                instagram: "https://www.instagram.com/fulitbox",
                 tiktok: "",
-                youtube: "https://youtube.com/@fulitbox?si=ny_XLyHuLN_t3jjl",
+                youtube: "https://youtube.com/@fulitbox",
                 homepage: "",
                 litlink: "https://lit.link/FULITBOX",
-                spotify: "https://open.spotify.com/artist/6YronPZruM6tYUeh2kaMhV?si=l-1DLNbpTWmjsNocGuW1ZA&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/6YronPZruM6tYUeh2kaMhV",
                 applemusic: "https://music.apple.com/jp/artist/fulit-box/1745846111",
                 youtubemusic: "https://music.youtube.com/channel/UC7crqotkFm4Fk-z5uTtcaRg",
                 fanclub: ""
@@ -4685,22 +4760,22 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 x: "https://x.com/merrybadtune",
                 instagram: "",
                 tiktok: "",
-                youtube: "https://youtube.com/@merrybadtune.?si=5osZHMsU8GtyKKel",
+                youtube: "https://youtube.com/@merrybadtune.",
                 homepage: "",
                 litlink: "",
-                spotify: "https://open.spotify.com/artist/2hL0PMtxHtTv5W1Z9Cusmd?si=ukJMJ11GSNqDAAceS1Tuhw&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/2hL0PMtxHtTv5W1Z9Cusmd",
                 applemusic: "https://music.apple.com/jp/artist/merry-bad-tune/1635679919",
                 youtubemusic: "https://music.youtube.com/channel/UCcwWgyLBoUKflRH08ukmr4A",
                 fanclub: ""
             },
             "STARNOTE": {
                 x: "https://x.com/starnote_idol",
-                instagram: "https://www.instagram.com/starnote.idol?stkn=cHQ5NGg5bm5mNTV2",
-                tiktok: "https://www.tiktok.com/@starnote.idol?_r=1&_t=ZS-99mIIq2Zkx8",
-                youtube: "https://youtube.com/@starnoteofficial?si=PVXViLM2v3aUjJvi",
+                instagram: "https://www.instagram.com/starnote.idol",
+                tiktok: "https://www.tiktok.com/@starnote.idol",
+                youtube: "https://youtube.com/@starnoteofficial",
                 homepage: "https://tomonia.jp/starnote/",
                 litlink: "https://lit.link/starnote",
-                spotify: "https://open.spotify.com/artist/7jGYhMnXPXbanwHv6McrOd?si=zQZLiJdeRJ2lI9KYu-jOew&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/7jGYhMnXPXbanwHv6McrOd",
                 applemusic: "https://music.apple.com/jp/artist/starnote/6788669794",
                 youtubemusic: "https://music.youtube.com/channel/UCbTDpEzGwumNa_WTsbRbDNw",
                 fanclub: ""
@@ -4709,10 +4784,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 x: "https://x.com/Kastella_OFC",
                 instagram: "https://www.instagram.com/kastella_OFC/",
                 tiktok: "",
-                youtube: "https://youtu.be/0ejnlTHQN3A?si=Er29jcR2ACQWRMY3",
+                youtube: "https://youtu.be/0ejnlTHQN3A",
                 homepage: "https://kastella.jp/",
                 litlink: "",
-                spotify: "https://open.spotify.com/artist/0lClILedbTcLXrlX7pbUDy?si=jdpuZ1fESrabjsiSL6E0GQ&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/0lClILedbTcLXrlX7pbUDy",
                 applemusic: "https://music.apple.com/jp/artist/%E3%81%8B%E3%81%99%E3%81%BF%E8%8D%89%E3%81%A8%E3%82%B9%E3%83%86%E3%83%A9/1585334195",
                 youtubemusic: "https://music.youtube.com/channel/UCGeBlsEcE941faVt0Q7dFAg",
                 fanclub: ""
@@ -4720,35 +4795,35 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             "ハルニシオン": {
                 x: "https://x.com/info_HNS",
                 instagram: "https://www.instagram.com/info_hns",
-                tiktok: "https://www.tiktok.com/@harunision.official?_r=1&_t=ZS-99mInzNYvXc",
-                youtube: "https://youtu.be/von4gD8-kUs?si=ukyzvmepmp6ByHka",
+                tiktok: "https://www.tiktok.com/@harunision.official",
+                youtube: "https://youtu.be/von4gD8-kUs",
                 homepage: "https://harunision-official.boosty.app/",
                 litlink: "",
-                spotify: "https://open.spotify.com/artist/12bj3lZnc4JCm6vQsRBH3f?si=WDyk17qQRmehSQBDjltwZQ&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/12bj3lZnc4JCm6vQsRBH3f",
                 applemusic: "https://music.apple.com/jp/artist/%E3%83%8F%E3%83%AB%E3%83%8B%E3%82%B7%E3%82%AA%E3%83%B3/1794501060",
                 youtubemusic: "https://music.youtube.com/channel/UCtjJRlrTd6KIyx9MP31k07w",
                 fanclub: "https://harunision-official.boosty.app/contents/963"
             },
             "Aivery": {
                 x: "https://x.com/Aivery__",
-                instagram: "https://www.instagram.com/aivery__official?stkn=NGJtazRxOGRvOGQ2",
-                tiktok: "https://www.tiktok.com/@aivery__official?_r=1&_t=ZS-99pVyh0LoW8",
-                youtube: "https://youtube.com/@aivery_official?si=bkhWRZXs2_vgmt9M",
+                instagram: "https://www.instagram.com/aivery__official",
+                tiktok: "https://www.tiktok.com/@aivery__official",
+                youtube: "https://youtube.com/@aivery_official",
                 homepage: "",
                 litlink: "https://lit.link/Aivery",
-                spotify: "https://open.spotify.com/artist/3A8DxrSkHUwQH8JvAZx8TS?si=BMGvG-tpQaCXmoBJfBTJMA&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/3A8DxrSkHUwQH8JvAZx8TS",
                 applemusic: "https://music.apple.com/jp/artist/aivery/1841281424",
                 youtubemusic: "https://music.youtube.com/channel/UCed_woRI69v7go6U5n6oXwg",
                 fanclub: ""
             },
             "AOAO": {
                 x: "https://x.com/AOAO_info",
-                instagram: "https://www.instagram.com/aoao.info?stkn=MXhlNHJ0azFhb2tkdg==",
+                instagram: "https://www.instagram.com/aoao.info",
                 tiktok: "https://www.tiktok.com/@aoao0627",
                 youtube: "https://www.youtube.com/@AOAO-info",
                 homepage: "https://aoao.tokyo/",
                 litlink: "",
-                spotify: "https://open.spotify.com/artist/2v0MwtoEl3KnjD6294OjMa?si=LTC72z8gRQq1yc9F_sfIPg&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/2v0MwtoEl3KnjD6294OjMa",
                 applemusic: "https://music.apple.com/jp/artist/aoao/1761474520",
                 youtubemusic: "",
                 fanclub: ""
@@ -4756,47 +4831,47 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             "UtaGe!": {
                 x: "https://x.com/info_UtaGe",
                 instagram: "",
-                tiktok: "https://www.tiktok.com/@utage.idol?_r=1&_t=ZS-99pWNI2r4Ow",
-                youtube: "https://youtube.com/@utage_idol?si=zcDXDv4nzoIilreQ",
+                tiktok: "https://www.tiktok.com/@utage.idol",
+                youtube: "https://youtube.com/@utage_idol",
                 homepage: "https://utageidol.info/",
                 litlink: "https://lit.link/utageinfo",
-                spotify: "https://open.spotify.com/artist/66hYDiKinuMpGkfBZ1y8GG?si=wjHfLhM_Ti-5HunaN77F9g&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/66hYDiKinuMpGkfBZ1y8GG",
                 applemusic: "https://music.apple.com/jp/artist/utage/1633950758",
                 youtubemusic: "https://music.youtube.com/channel/UCwQYRdQIiP03AD_NzvFl5gg",
                 fanclub: ""
             },
             "こみっきゅおん！": {
                 x: "https://x.com/comiqon",
-                instagram: "https://www.instagram.com/comiqon_official?stkn=ZGxtb2o4NDc5NXN5",
-                tiktok: "https://www.tiktok.com/@comiqon__official?_r=1&_t=ZS-99pWUXBOaTi",
-                youtube: "https://youtube.com/@comiqon?si=kXppR2bwalYzDNqf",
+                instagram: "https://www.instagram.com/comiqon_official",
+                tiktok: "https://www.tiktok.com/@comiqon__official",
+                youtube: "https://youtube.com/@comiqon",
                 homepage: "https://www.comiqon.com/",
                 litlink: "",
-                spotify: "https://open.spotify.com/artist/6ry7l9uercEsvy8Kq7mrhy?si=KcVe4gNcThmqkallswAchg&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/6ry7l9uercEsvy8Kq7mrhy",
                 applemusic: "https://music.apple.com/jp/artist/1750621383",
                 youtubemusic: "https://music.youtube.com/channel/UCmja-sL0fqnL-dpCQHhPYxQ",
                 fanclub: ""
             },
             "タイトル未定": {
                 x: "https://x.com/MiteiTitle",
-                instagram: "https://www.instagram.com/miteititle?stkn=cDhnOTZzeWw3MThj",
-                tiktok: "https://www.tiktok.com/@titlemitei?_r=1&_t=ZS-99pWfvKInti",
-                youtube: "https://youtube.com/@miteititle?si=fkMi3JfnCKqi8lTA",
+                instagram: "https://www.instagram.com/miteititle",
+                tiktok: "https://www.tiktok.com/@titlemitei",
+                youtube: "https://youtube.com/@miteititle",
                 homepage: "https://miteititle.com/",
                 litlink: "https://lit.link/miteititle",
-                spotify: "https://open.spotify.com/artist/1qls7cxRI0qSWA7D8PCA96?si=UbrDnP5tTdeSfpfDWqDaJQ&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/1qls7cxRI0qSWA7D8PCA96",
                 applemusic: "https://music.apple.com/jp/artist/1511130527",
                 youtubemusic: "https://music.youtube.com/channel/UC1fRlWOdPTEFNJdNGJMbslA",
                 fanclub: ""
             },
             "ラフ×ラフ": {
                 x: "https://x.com/roughlaugh_o",
-                instagram: "https://www.instagram.com/roughlaugh_official?stkn=OHRtOW9peXZ0MGJp",
-                tiktok: "https://www.tiktok.com/@roughlaugh_official?_r=1&_t=ZS-99pX2Y5torS",
-                youtube: "https://youtube.com/@roughlaugh_official?si=zoPdyjUtx-OV5uT3",
+                instagram: "https://www.instagram.com/roughlaugh_official",
+                tiktok: "https://www.tiktok.com/@roughlaugh_official",
+                youtube: "https://youtube.com/@roughlaugh_official",
                 homepage: "https://roughlaugh-official.com/",
                 litlink: "",
-                spotify: "https://open.spotify.com/artist/0bOCVWklbDomj5AtGVbzNO?si=7bwsJFzWR1esfeduzH4nCw&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/0bOCVWklbDomj5AtGVbzNO",
                 applemusic: "https://music.apple.com/jp/artist/%E3%83%A9%E3%83%95-%E3%83%A9%E3%83%95/1671101380",
                 youtubemusic: "https://music.youtube.com/channel/UCETGW_rKwrERFi2ivU8GJgg",
                 fanclub: ""
@@ -4804,11 +4879,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             "花いろは": {
                 x: "https://x.com/hanairoha_ww",
                 instagram: "",
-                tiktok: "https://www.tiktok.com/@hanairoha_official?_r=1&_t=ZS-99pXAv4Kfai",
-                youtube: "https://youtube.com/channel/UC8rRzQoafxs81aV7-bhWmeQ?si=opp3qkyFBD8jkOhn",
+                tiktok: "https://www.tiktok.com/@hanairoha_official",
+                youtube: "https://youtube.com/channel/UC8rRzQoafxs81aV7-bhWmeQ",
                 homepage: "https://hanairoha.com/",
                 litlink: "",
-                spotify: "https://open.spotify.com/artist/1MHhHof2OotAK9l2e1JDa0?si=xm2J2P33QdyHDlo37Vw0-w&utm_source=copy-link",
+                spotify: "https://open.spotify.com/artist/1MHhHof2OotAK9l2e1JDa0",
                 applemusic: "https://music.apple.com/jp/artist/%E8%8A%B1%E3%81%84%E3%82%8D%E3%81%AF/1558251434",
                 youtubemusic: "https://music.youtube.com/channel/UC8rRzQoafxs81aV7-bhWmeQ",
                 fanclub: ""
@@ -8632,6 +8707,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function canonGroupsInPlace_() {
             const beforeLen = groups.length;
             let changed = false;
+            // 色コードは style 属性へ直接入るため、形式外の値はここで正規化する（監査 L11）
+            groups.forEach(g => {
+                if (g.color !== undefined && !/^#[0-9a-fA-F]{6}$/.test(String(g.color || ''))) {
+                    g.color = (typeof GROUP_COLORS !== 'undefined' && GROUP_COLORS[g.name]) || '#ec4899';
+                    changed = true;
+                }
+            });
             groups = groups.filter(g => {
                 const cn = canonGroupName_(g.name);
                 if (cn === g.name) return true;
@@ -9789,7 +9871,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
 
             // フォールバック: LINEで送る（別タブで開く）+ クリップボードにもコピー
-            window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank');
+            window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank', 'noopener');
             if (navigator.clipboard) {
                 try { await navigator.clipboard.writeText(text); } catch (err) {}
             }
@@ -9945,7 +10027,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <p class="text-xs font-bold text-slate-800 mb-1 leading-snug">${escapeHtml(d.event.title)}</p>
                     <p class="text-[10px] text-slate-500 mb-0.5">ライブ: ${dayjs(d.event.date).format('M/D(dd)')}</p>
                     <p class="text-[10px] font-semibold ${urgent ? 'text-red-600' : 'text-amber-700'}">締切: ${dayjs(d.deadline).format('M/D(dd)')}</p>
-                    ${tUrl ? `<a href="${tUrl}" target="_blank" onclick="event.stopPropagation()" class="mt-2.5 flex items-center justify-center space-x-1.5 bg-gradient-to-r from-pink-500 to-purple-500 text-white text-[11px] font-bold px-3 py-2 rounded-xl shadow-sm shadow-pink-500/30 hover:opacity-95 transition"><i class="fa-solid fa-ticket"></i><span>チケット</span></a>` : ''}
+                    ${tUrl ? `<a href="${escapeHtml(tUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="mt-2.5 flex items-center justify-center space-x-1.5 bg-gradient-to-r from-pink-500 to-purple-500 text-white text-[11px] font-bold px-3 py-2 rounded-xl shadow-sm shadow-pink-500/30 hover:opacity-95 transition"><i class="fa-solid fa-ticket"></i><span>チケット</span></a>` : ''}
                 </div>
             `;
         }
@@ -10057,7 +10139,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const inner = `<i class="fa-solid fa-triangle-exclamation mr-1 text-[9px]"></i>${label}`;
             const cls = 'inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 shadow-sm';
             return x
-                ? `<a href="${x}" target="_blank" onclick="event.stopPropagation()" class="${cls}">${inner}</a>`
+                ? `<a href="${x}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="${cls}">${inner}</a>`
                 : `<span class="${cls}">${inner}</span>`;
         }
 
@@ -10065,7 +10147,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function unconfirmedNoteHtml(e) {
             if (!needsConfirm(e)) return '';
             const x = officialXUrl(e);
-            return `<div class="flex items-center space-x-2 bg-amber-50 text-amber-700 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-triangle-exclamation"></i><span>時刻・詳細が未定のままです</span>${x ? `<a href="${x}" target="_blank" onclick="event.stopPropagation()" class="underline font-bold">公式Xで確認</a>` : ''}</div>`;
+            return `<div class="flex items-center space-x-2 bg-amber-50 text-amber-700 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-triangle-exclamation"></i><span>時刻・詳細が未定のままです</span>${x ? `<a href="${x}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="underline font-bold">公式Xで確認</a>` : ''}</div>`;
         }
 
         // スプレッドシート側に<p>や<br>などのHTMLタグが文字として入っていることがあるため、
@@ -10092,13 +10174,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
             // メモ全体がURLだけの場合は「詳細ページを見る」ボタンとして表示する
             if (/^https?:\/\/\S+$/.test(raw)) {
-                return `<a href="${escapeHtml(raw)}" target="_blank" onclick="event.stopPropagation()" class="flex items-center justify-center space-x-1.5 w-full bg-purple-50 text-purple-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-purple-100 transition"><i class="fa-solid fa-circle-info"></i><span>会場・時間などの詳細を見る</span><i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-60"></i></a>`;
+                return `<a href="${escapeHtml(raw)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="flex items-center justify-center space-x-1.5 w-full bg-purple-50 text-purple-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-purple-100 transition"><i class="fa-solid fa-circle-info"></i><span>会場・時間などの詳細を見る</span><i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-60"></i></a>`;
             }
 
             // 本文中のURLはリンクに変換する
             const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
             const linesHtml = lines.map(l => {
-                const linked = escapeHtml(l).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" onclick="event.stopPropagation()" class="underline break-all">$1</a>');
+                const linked = escapeHtml(l).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="underline break-all">$1</a>');
                 return `<p>${linked}</p>`;
             }).join('');
             return `<div class="bg-purple-50/70 text-purple-700 text-[11px] font-semibold px-3 py-2.5 rounded-2xl flex items-start space-x-2"><i class="fa-solid fa-star mt-0.5 text-purple-400"></i><div class="space-y-0.5">${linesHtml}</div></div>`;
@@ -10106,6 +10188,18 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         function escapeHtml(str) {
             return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // onclick 属性内の単引用符文字列へ安全に埋めるためのエンコード（監査 M11）。
+        // encodeURIComponent は ' を変換しないため、そのままだと文字列リテラルを抜け出せる。
+        // 受け側は decodeURIComponent(...) で受ける。
+        function encArg_(s) {
+            return encodeURIComponent(String(s == null ? '' : s)).replace(/'/g, '%27');
+        }
+
+        // 色コードの検証（#RRGGBB のみ通す。不正な値は既定色に落とす。監査 L11）
+        function groupColor_(c) {
+            return /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? String(c) : '#ec4899';
         }
 
         function attendLogText(log) {
@@ -10452,7 +10546,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const s = String(memo || '');
             const found = new Set();
             (s.match(/https?:\/\/[^\s<>"'）\)]+/g) || []).forEach(u => {
-                if (TICKET_DOMAINS.some(d => u.includes(d))) found.add(u);
+                if (ticketHostOk_(u)) found.add(u);
             });
             const alt = TICKET_DOMAINS.slice().sort((a, b) => b.length - a.length).map(d => d.replace(/\./g, '\\.')).join('|');
             const re = new RegExp('(?:^|[^\\w.\\-/])((?:' + alt + ')/[\\w\\-~.?=&%#+/]*)', 'g');
@@ -10642,9 +10736,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (names.length < 2) return '';
             const chips = names.map(n => {
                 const go = groups.find(g => g.name === n);
-                const c = go ? go.color : '#ec4899';
+                const c = go ? groupColor_(go.color) : '#ec4899';
                 const isSelf = n === e.group;
-                return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isSelf ? 'ring-1' : ''}" style="background-color:${c}18;color:${c};${isSelf ? `--tw-ring-color:${c};` : ''}">${n}</span>`;
+                return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isSelf ? 'ring-1' : ''}" style="background-color:${c}18;color:${c};${isSelf ? `--tw-ring-color:${c};` : ''}">${escapeHtml(n)}</span>`;
             }).join('');
             return `
                 <div class="bg-purple-50/60 border border-purple-100 rounded-2xl px-3 py-2.5">
@@ -10707,7 +10801,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             </div>
                             <div class="flex items-center space-x-1">
                                 <button onclick="openMemoModal('${ev.id}')" title="自分用メモ" class="w-6 h-6 flex items-center justify-center ${hasMemo ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400'}"><i class="fa-solid fa-note-sticky text-[10px]"></i></button>
-                                <a href="${gcalUrl(ev)}" target="_blank" title="カレンダーに追加" class="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-slate-600"><i class="fa-solid fa-calendar-plus text-[10px]"></i></a>
+                                <a href="${gcalUrl(ev)}" target="_blank" rel="noopener noreferrer" title="カレンダーに追加" class="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-slate-600"><i class="fa-solid fa-calendar-plus text-[10px]"></i></a>
                                 <button onclick="shareEventById('${ev.id}')" title="シェア" class="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-slate-600"><i class="fa-solid fa-share-nodes text-[10px]"></i></button>
                                 <button onclick="toggleFavorite('${ev.id}')" title="お気に入り" class="w-6 h-6 flex items-center justify-center transition ${isFav ? 'text-pink-500' : 'text-slate-300 hover:text-pink-400'}"><i class="fa-solid fa-heart text-[10px]"></i></button>
                             </div>
@@ -11061,7 +11155,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const end = start.add(2, 'hour');
                 const fmt = d => d.format('YYYYMMDDTHHmmss');
                 ics += 'BEGIN:VEVENT\r\n';
-                ics += `UID:${e.id}@oshi-cal\r\n`;
+                ics += `UID:${String(e.id).replace(/[^\w\-]/g, '')}@oshi-cal\r\n`;
                 ics += `DTSTAMP:${dayjs().format('YYYYMMDDTHHmmss')}\r\n`;
                 ics += `DTSTART:${fmt(start)}\r\n`;
                 ics += `DTEND:${fmt(end)}\r\n`;
@@ -11117,10 +11211,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             let html = `<button type="button" onclick="selectGroupChip('')" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${current === '' ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-slate-500 border-slate-200'}">個人の予定</button>`;
             html += groups.filter(g => !isHiddenGroup_(g.name)).map(g => {
                 const isSelected = current === g.name;
+                const gc = groupColor_(g.color);
                 const style = isSelected
-                    ? `background-color:${g.color};color:#fff;border-color:${g.color};`
-                    : `background-color:${g.color}12;color:${g.color};border-color:${g.color}33;`;
-                return `<button type="button" onclick="selectGroupChip('${g.name.replace(/'/g, "\\'")}')" style="${style}" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition">${escapeHtml(g.name)}</button>`;
+                    ? `background-color:${gc};color:#fff;border-color:${gc};`
+                    : `background-color:${gc}12;color:${gc};border-color:${gc}33;`;
+                return `<button type="button" onclick="selectGroupChip(decodeURIComponent('${encArg_(g.name)}'))" style="${style}" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition">${escapeHtml(g.name)}</button>`;
             }).join('');
             container.innerHTML = html;
         }
@@ -11145,7 +11240,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             } else if (activeFilters.size === 0) {
                 label.innerHTML = '<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>0件のグループ（未選択）';
             } else if (activeFilters.size === 1) {
-                label.innerHTML = `<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>${[...activeFilters][0]}`;
+                label.innerHTML = `<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>${escapeHtml([...activeFilters][0])}`;
             } else {
                 label.innerHTML = `<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>${activeFilters.size}件のグループ（${filterMatchMode === 'and' ? '全組出演' : 'どれか出演'}）`;
             }
@@ -11177,7 +11272,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                                 <span class="text-xs font-bold text-slate-700">${escapeHtml(g.name)}</span>
                                 ${isOff ? '<span class="text-[10px] text-slate-400">表示オフ（グループ一覧で変更）</span>' : ''}
                             </span>
-                            <input type="checkbox" onchange="toggleFilterGroup('${g.name.replace(/'/g, "\\'")}')" ${checked ? 'checked' : ''} class="w-4 h-4 accent-pink-500">
+                            <input type="checkbox" onchange="toggleFilterGroup(decodeURIComponent('${encArg_(g.name)}'))" ${checked ? 'checked' : ''} class="w-4 h-4 accent-pink-500">
                         </span>
                     </label>
                 `;
@@ -11380,17 +11475,17 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const g = groups.find(g => g.name === name);
                 return g ? g.color : '#cbd5e1';
             };
-            const escArg = (name) => name.replace(/'/g, "\\'");
+            const escArg = (name) => encArg_(name);
             const rowHtml = (name, side) => `
                 <div class="pe-row" oncontextmenu="return false">
-                    <span class="flex items-center space-x-2" style="min-width:0;flex:1;cursor:pointer" onclick="openGroupLinksModal('${escArg(name)}')">
+                    <span class="flex items-center space-x-2" style="min-width:0;flex:1;cursor:pointer" onclick="openGroupLinksModal(decodeURIComponent('${escArg(name)}'))">
                         <span class="w-3 h-3 rounded-full" style="background-color:${colorOf(name)};flex-shrink:0"></span>
                         <span class="text-xs font-bold text-slate-700">${escapeHtml(name)}</span>
                         <span class="fa-solid fa-chevron-right text-slate-300" style="font-size:.55rem"></span>
                     </span>
                     ${side === 'in'
-                        ? `<button class="pe-btn" onclick="presetEditRemove('${escArg(name)}')">×外す</button>`
-                        : `<button class="pe-btn pe-btn-add" onclick="presetEditAdd('${escArg(name)}')">＋追加</button>`}
+                        ? `<button class="pe-btn" onclick="presetEditRemove(decodeURIComponent('${escArg(name)}'))">×外す</button>`
+                        : `<button class="pe-btn pe-btn-add" onclick="presetEditAdd(decodeURIComponent('${escArg(name)}'))">＋追加</button>`}
                 </div>`;
             const dispIn_ = p.groups.filter(n => !isHiddenGroup_(n));
             inList.innerHTML = dispIn_.length
@@ -11580,7 +11675,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             renderFilterPresets();
         }
 
+        // ディープリンク等から一時的にだけ表示するグループ（設定自体は変えない。監査 L14）
+        const tempUnhideGroups_ = new Set();
+
         function isGroupVisible(name) {
+            if (tempUnhideGroups_.has(name)) return true;
             const g = groups.find(g => g.name === name);
             return !g || g.visible !== false;
         }
@@ -12326,7 +12425,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <p class="text-xs font-black text-pink-600 mb-1.5"><i class="fa-solid fa-gift mr-1"></i>新規特典</p>
                     <p class="text-[11px] leading-relaxed text-slate-700">${body}</p>
                     <div class="flex items-center justify-between mt-2">
-                        ${t.url ? `<a href="${escapeHtml(t.url)}" target="_blank" class="text-[10px] font-bold text-purple-500">出典：公式レギュレーション <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i></a>` : '<span></span>'}
+                        ${t.url ? `<a href="${escapeHtml(t.url)}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-purple-500">出典：公式レギュレーション <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i></a>` : '<span></span>'}
                         ${t.updated ? `<span class="text-[9px] text-slate-400">${escapeHtml(t.updated)} 更新</span>` : ''}
                     </div>
                 </div></div>
@@ -12342,7 +12441,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <p class="text-xs font-black buppan-head mb-1.5"><i class="fa-solid fa-bag-shopping mr-1"></i>物販レギュレーション</p>
                     <p class="text-[11px] leading-relaxed text-slate-700">${body}</p>
                     <div class="flex items-center justify-between mt-2">
-                        ${t.url ? `<a href="${escapeHtml(t.url)}" target="_blank" class="text-[10px] font-bold text-sky-500">出典 <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i></a>` : '<span></span>'}
+                        ${t.url ? `<a href="${escapeHtml(t.url)}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-sky-500">出典 <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i></a>` : '<span></span>'}
                         ${t.updated ? `<span class="text-[9px] text-slate-400">${escapeHtml(t.updated)} 更新</span>` : ''}
                     </div>
                 </div></div>
@@ -12373,7 +12472,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <div class="p-3.5 bg-pink-50/50 border border-dashed border-pink-300 rounded-2xl mb-2">
                     <p class="text-xs font-black text-pink-600 mb-1.5"><span class="fa-solid fa-gift mr-1"></span>新規特典あり</p>
                     <p class="text-[11px] leading-relaxed text-slate-600">${m}月${d}日の公演告知で、新規特典の実施が案内されています。内容は公演ページや公式Xで確認してください。</p>
-                    ${x ? `<div class="mt-2"><a href="${x}" target="_blank" class="text-[10px] font-bold text-purple-500">公式Xで確認 <span class="fa-solid fa-arrow-up-right-from-square text-[8px]"></span></a></div>` : ''}
+                    ${x ? `<div class="mt-2"><a href="${x}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-purple-500">公式Xで確認 <span class="fa-solid fa-arrow-up-right-from-square text-[8px]"></span></a></div>` : ''}
                 </div>
             `;
         }
@@ -12458,7 +12557,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 .map(key => {
                     const meta = LINK_META[key];
                     return `
-                        <a href="${links[key]}" target="_blank" class="flex items-center justify-between p-3 bg-pink-50/40 border border-pink-100/80 rounded-2xl hover:bg-pink-100/60 transition">
+                        <a href="${links[key]}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3 bg-pink-50/40 border border-pink-100/80 rounded-2xl hover:bg-pink-100/60 transition">
                             <span class="flex items-center space-x-2 text-xs font-bold text-slate-700">
                                 <span class="${meta.icon}" style="color:${meta.color}"></span>
                                 <span>${meta.label}</span>
@@ -12854,7 +12953,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const stop = inCard ? ' onclick="event.stopPropagation()"' : '';
             const weight = inCard ? 'font-semibold' : 'font-bold';
             const hover = inCard ? ' hover:bg-pink-100 transition' : '';
-            const row = (name) => `<div class="flex space-x-2"><a href="${mapsUrl(name)}" target="_blank"${stop} class="flex-1 flex items-center space-x-2 bg-pink-50/70 text-pink-600 text-[11px] ${weight} px-3 py-2.5 rounded-2xl${hover}"><i class="fa-solid fa-location-dot"></i><span>${escapeHtml(name)}</span></a><a href="${transitUrl(name)}" target="_blank"${stop} title="乗換案内でルート検索" class="w-11 flex items-center justify-center bg-purple-50/70 text-purple-500 rounded-2xl hover:bg-purple-100 transition"><i class="fa-solid fa-train-subway"></i></a></div>`;
+            const row = (name) => `<div class="flex space-x-2"><a href="${mapsUrl(name)}" target="_blank" rel="noopener noreferrer"${stop} class="flex-1 flex items-center space-x-2 bg-pink-50/70 text-pink-600 text-[11px] ${weight} px-3 py-2.5 rounded-2xl${hover}"><i class="fa-solid fa-location-dot"></i><span>${escapeHtml(name)}</span></a><a href="${transitUrl(name)}" target="_blank" rel="noopener noreferrer"${stop} title="乗換案内でルート検索" class="w-11 flex items-center justify-center bg-purple-50/70 text-purple-500 rounded-2xl hover:bg-purple-100 transition"><i class="fa-solid fa-train-subway"></i></a></div>`;
             return parts.map(row).join('');
         }
 
@@ -12880,9 +12979,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const parts = splitVenues(loc);
             if (parts.length <= 1) {
                 const p = parts[0] || loc;
-                return `<div class="flex items-center space-x-3 mb-1"><a href="${mapsUrl(p)}" target="_blank" class="text-[11px] text-pink-600 font-semibold flex items-center hover:underline"><i class="fa-solid fa-location-dot mr-1.5 text-pink-400"></i>${escapeHtml(p)}</a><a href="${transitUrl(p)}" target="_blank" class="text-[11px] text-purple-500 font-semibold flex items-center hover:underline"><i class="fa-solid fa-train-subway mr-1"></i>ルート検索</a></div>`;
+                return `<div class="flex items-center space-x-3 mb-1"><a href="${mapsUrl(p)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-pink-600 font-semibold flex items-center hover:underline"><i class="fa-solid fa-location-dot mr-1.5 text-pink-400"></i>${escapeHtml(p)}</a><a href="${transitUrl(p)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-purple-500 font-semibold flex items-center hover:underline"><i class="fa-solid fa-train-subway mr-1"></i>ルート検索</a></div>`;
             }
-            return `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1">${parts.map(p => `<span class="inline-flex items-center space-x-2"><a href="${mapsUrl(p)}" target="_blank" class="text-[11px] text-pink-600 font-semibold flex items-center hover:underline"><i class="fa-solid fa-location-dot mr-1.5 text-pink-400"></i>${escapeHtml(p)}</a><a href="${transitUrl(p)}" target="_blank" title="ルート検索" class="text-[11px] text-purple-500 font-semibold flex items-center hover:underline"><i class="fa-solid fa-train-subway mr-1"></i>ルート</a></span>`).join('')}</div>`;
+            return `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1">${parts.map(p => `<span class="inline-flex items-center space-x-2"><a href="${mapsUrl(p)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-pink-600 font-semibold flex items-center hover:underline"><i class="fa-solid fa-location-dot mr-1.5 text-pink-400"></i>${escapeHtml(p)}</a><a href="${transitUrl(p)}" target="_blank" rel="noopener noreferrer" title="ルート検索" class="text-[11px] text-purple-500 font-semibold flex items-center hover:underline"><i class="fa-solid fa-train-subway mr-1"></i>ルート</a></span>`).join('')}</div>`;
         }
 
         // ==== 天気（Open-Meteo・APIキー不要） ====
@@ -13224,13 +13323,28 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         const TICKET_DOMAINS = ['tiget.net', 'ticketdive.com', 't-dv.com', 'livepocket.jp', 'eplus.jp', 'ticket.pia.jp', 'w.pia.jp', 't.pia.jp', 'pia.jp', 'l-tike.com', 'passmarket', 'zaiko.io', 'peatix.com', 'confetti-web.com', 'ticket.rakuten.co.jp', 'livefans.jp', 'ticketvillage.jp', 'buzz-ticket.com', 'user.my-th.jp'];
+
+        // チケットURLのホスト判定（監査 M10）。文字列の部分一致だと
+        // 「tiget.net.偽ドメイン」のような偽サイトを通してしまうため、
+        // ホスト名が許可ドメインそのものか、そのサブドメインのときだけ通す。
+        function ticketHostOk_(urlStr) {
+            try {
+                const u = new URL(urlStr);
+                if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+                const host = u.hostname.toLowerCase();
+                return TICKET_DOMAINS.some(d => {
+                    if (d.indexOf('.') === -1) return host.split('.').indexOf(d) !== -1; // passmarket のようなラベル指定
+                    return host === d || host.endsWith('.' + d);
+                });
+            } catch (e) { return false; }
+        }
         // メモから完全なチケットURLを1つ拾う。Xの表示省略で「…」や「...」で
         // 切れたURLは存在しないページ（404）になるので候補にしない（BUG #98）
         function ticketUrlFromMemo_(memo) {
             if (!memo) return '';
             const s = String(memo);
             const urls = s.match(/https?:\/\/[^\s<>"'）\)]+/g) || [];
-            const hit = urls.find(u => !/…|\.\.\./.test(u) && TICKET_DOMAINS.some(d => u.includes(d)));
+            const hit = urls.find(u => !/…|\.\.\./.test(u) && ticketHostOk_(u));
             if (hit) return hit;
             // https:// 無しで書かれたチケットURL（例: t-dv.com/xxxx、ticketvillage.jp/events/xxxx）も拾う
             const alt = TICKET_DOMAINS.slice().sort((a, b) => b.length - a.length).map(d => d.replace(/\./g, '\\.')).join('|');
@@ -13247,7 +13361,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function hasTruncatedTicketUrl_(memo) {
             const s = String(memo || '');
             const urls = s.match(/https?:\/\/[^\s<>"'）\)]+/g) || [];
-            if (urls.some(u => /…|\.\.\./.test(u) && TICKET_DOMAINS.some(d => u.includes(d)))) return true;
+            if (urls.some(u => /…|\.\.\./.test(u) && ticketHostOk_(u))) return true;
             const alt = TICKET_DOMAINS.slice().sort((a, b) => b.length - a.length).map(d => d.replace(/\./g, '\\.')).join('|');
             const re = new RegExp('(?:^|[^\\w.\\-/])((?:' + alt + ')/[\\w\\-~.?=&%#+/]*)', 'g');
             let m;
@@ -13278,7 +13392,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function venueScheduleHtml(e) {
             const loc = effectiveLocation(e);
             if (!loc) return '';
-            return splitVenues(loc).map(name => `<button onclick="event.stopPropagation(); openVenueModal('${name.replace(/'/g, "\\'")}')" class="w-full text-left text-[11px] font-semibold text-pink-500 hover:text-pink-600 px-1 py-0.5 transition"><i class="fa-solid fa-list-ul mr-1.5"></i>${escapeHtml(name)} の今後の予定を見る</button>`).join('');
+            return splitVenues(loc).map(name => `<button onclick="event.stopPropagation(); openVenueModal(decodeURIComponent('${encArg_(name)}'))" class="w-full text-left text-[11px] font-semibold text-pink-500 hover:text-pink-600 px-1 py-0.5 transition"><i class="fa-solid fa-list-ul mr-1.5"></i>${escapeHtml(name)} の今後の予定を見る</button>`).join('');
         }
 
         function openVenueModal(name) {
@@ -13289,8 +13403,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             document.getElementById('venue-modal-name').textContent = name;
             document.getElementById('venue-modal-sub').textContent = '今後の予定 ' + list.length + ' 件';
             document.getElementById('venue-modal-links').innerHTML = `
-                <a href="${mapsUrl(name)}" target="_blank" class="flex-1 flex items-center justify-center space-x-1.5 bg-pink-50/70 text-pink-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-pink-100 transition"><i class="fa-solid fa-location-dot"></i><span>地図で見る</span></a>
-                <a href="${transitUrl(name)}" target="_blank" class="flex-1 flex items-center justify-center space-x-1.5 bg-purple-50/70 text-purple-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-purple-100 transition"><i class="fa-solid fa-train-subway"></i><span>ルート検索</span></a>`;
+                <a href="${mapsUrl(name)}" target="_blank" rel="noopener noreferrer" class="flex-1 flex items-center justify-center space-x-1.5 bg-pink-50/70 text-pink-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-pink-100 transition"><i class="fa-solid fa-location-dot"></i><span>地図で見る</span></a>
+                <a href="${transitUrl(name)}" target="_blank" rel="noopener noreferrer" class="flex-1 flex items-center justify-center space-x-1.5 bg-purple-50/70 text-purple-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-purple-100 transition"><i class="fa-solid fa-train-subway"></i><span>ルート検索</span></a>`;
             const body = document.getElementById('venue-modal-list');
             if (!list.length) {
                 body.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">今後の予定はまだありません</p>';
@@ -13491,8 +13605,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <h3 class="font-bold text-slate-800 text-sm mb-1">${escapeHtml(name)}</h3>
                     <p class="text-[11px] text-slate-400 mb-2">今後の予定 ${list.length} 件</p>
                     <div class="flex space-x-2 mb-3">
-                        <a href="${mapsUrl(name)}" target="_blank" class="flex-1 flex items-center justify-center space-x-1.5 bg-white text-pink-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl border border-pink-100 hover:bg-pink-50 transition"><i class="fa-solid fa-location-dot"></i><span>地図で見る</span></a>
-                        <a href="${transitUrl(name)}" target="_blank" class="flex-1 flex items-center justify-center space-x-1.5 bg-white text-purple-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl border border-pink-100 hover:bg-purple-50 transition"><i class="fa-solid fa-train-subway"></i><span>ルート検索</span></a>
+                        <a href="${mapsUrl(name)}" target="_blank" rel="noopener noreferrer" class="flex-1 flex items-center justify-center space-x-1.5 bg-white text-pink-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl border border-pink-100 hover:bg-pink-50 transition"><i class="fa-solid fa-location-dot"></i><span>地図で見る</span></a>
+                        <a href="${transitUrl(name)}" target="_blank" rel="noopener noreferrer" class="flex-1 flex items-center justify-center space-x-1.5 bg-white text-purple-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl border border-pink-100 hover:bg-purple-50 transition"><i class="fa-solid fa-train-subway"></i><span>ルート検索</span></a>
                     </div>
                     <div class="space-y-2">
                     ${list.slice(0, 60).map(e => {
@@ -13520,7 +13634,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const matches = venueMapData.filter(v => !q || v.name.toLowerCase().includes(q));
             const list = matches.slice(0, venueListLimit);
             panel.innerHTML = `<p class="text-[11px] text-slate-400 px-1 pb-2">今後の予定がある会場 ${matches.length} 件（ピンクのピンは地図に表示されます）</p>` + list.map(v => `
-                <button onclick="selectMapVenue('${v.name.replace(/'/g, "\\'")}', true)" class="w-full text-left bg-white border border-pink-50 rounded-2xl p-3 mb-2 hover:bg-pink-50/40 transition flex items-center justify-between">
+                <button onclick="selectMapVenue(decodeURIComponent('${encArg_(v.name)}'), true)" class="w-full text-left bg-white border border-pink-50 rounded-2xl p-3 mb-2 hover:bg-pink-50/40 transition flex items-center justify-between">
                     <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-location-dot ${v.geo ? 'text-pink-500' : 'text-slate-200'} mr-1.5"></i>${escapeHtml(v.name)}</span>
                     <span class="text-[10px] font-bold text-slate-400 flex-shrink-0 ml-2">${v.count}件</span>
                 </button>`).join('') + (matches.length > list.length ? `
@@ -13664,7 +13778,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const chipOf_ = e => {
                 const go = groups.find(g => g.name === e.group);
                 const c = go ? go.color : '#ec4899';
-                return `<span onclick="event.stopPropagation(); openGroupLinksModal('${e.group.replace(/'/g, "\\'")}')" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${c}18; color: ${c};">${escapeHtml(e.group)}</span>`;
+                return `<span onclick="event.stopPropagation(); openGroupLinksModal(decodeURIComponent('${encArg_(e.group)}'))" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${c}18; color: ${c};">${escapeHtml(e.group)}</span>`;
             };
             // 出演組が多いイベント（SPARK等）ではチップが画面を埋めてしまうため、
             // 13組以上は先頭12組だけ出し、残りはトグルで展開する（2026-12-05 岩崎の依頼）
@@ -13680,7 +13794,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const detChipOf_ = name => {
                 const go = groups.find(g => g.name === name);
                 const c = go ? go.color : '#ec4899';
-                return `<span onclick="event.stopPropagation(); openGroupLinksModal('${name.replace(/'/g, "\\'")}')" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${c}18; color: ${c};">${escapeHtml(name)}</span>`;
+                return `<span onclick="event.stopPropagation(); openGroupLinksModal(decodeURIComponent('${encArg_(name)}'))" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${c}18; color: ${c};">${escapeHtml(name)}</span>`;
             };
             const detectedHtml = detectedGroups.length ? `
                     <div class="mb-4">
@@ -13721,8 +13835,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         ${renderRegulationHtml(e)}
                         ${renderMemoHtml(e)}
                         <div class="flex space-x-2">
-                            ${ticketUrl(e) ? `<a href="${ticketUrl(e)}" target="_blank" onclick="event.stopPropagation()" class="flex-1 flex items-center justify-center space-x-1.5 bg-gradient-to-r from-pink-500 to-purple-500 text-white text-[11px] font-bold px-3 py-2.5 rounded-2xl shadow-sm shadow-pink-500/30 hover:opacity-95 transition"><i class="fa-solid fa-ticket"></i><span>チケット</span></a>` : ''}
-                            <a href="${gcalUrl(e)}" target="_blank" onclick="event.stopPropagation()" class="flex-1 flex items-center justify-center space-x-1.5 bg-slate-50 text-slate-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-slate-100 transition"><i class="fa-solid fa-calendar-plus"></i><span>Googleカレンダーに追加</span></a>
+                            ${ticketUrl(e) ? `<a href="${escapeHtml(ticketUrl(e))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="flex-1 flex items-center justify-center space-x-1.5 bg-gradient-to-r from-pink-500 to-purple-500 text-white text-[11px] font-bold px-3 py-2.5 rounded-2xl shadow-sm shadow-pink-500/30 hover:opacity-95 transition"><i class="fa-solid fa-ticket"></i><span>チケット</span></a>` : ''}
+                            <a href="${gcalUrl(e)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="flex-1 flex items-center justify-center space-x-1.5 bg-slate-50 text-slate-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-slate-100 transition"><i class="fa-solid fa-calendar-plus"></i><span>Googleカレンダーに追加</span></a>
                             <button onclick="event.stopPropagation(); shareEventById('${e.id}')" title="シェア" class="w-11 flex items-center justify-center bg-slate-50 text-slate-500 rounded-2xl hover:bg-slate-100 transition"><i class="fa-solid fa-share-nodes"></i></button>
                         </div>
                         ${!e.isSheet
@@ -13766,13 +13880,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 showPastEvents = true;
                 updatePastToggleUI();
             }
-            // 対象グループ自体が非表示だと辿れないので、そのグループだけ表示に戻す
+            // 対象グループ自体が非表示だと辿れないので、そのグループだけ一時的に表示する
+            // （リンクを踏んだだけで表示設定が変わって保存されるのを防ぐ。監査 L14）
             if (targetEvent.group && !isGroupVisible(targetEvent.group)) {
-                const gi = groups.findIndex(g => g.name === targetEvent.group);
-                if (gi >= 0) {
-                    groups[gi].visible = true;
-                    saveUserData();
-                }
+                tempUnhideGroups_.add(targetEvent.group);
             }
             if (!matchesEventFilters(targetEvent)) {
                 clearFilter();
@@ -14180,13 +14291,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         return;
                     }
                     const plRow = pl ? `
-                        <a href="${escapeHtml(pl.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="flex items-center space-x-2 py-1.5 px-2 rounded-xl hover:bg-white transition">
+                        <a href="${escapeHtml(pl.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="flex items-center space-x-2 py-1.5 px-2 rounded-xl hover:bg-white transition">
                             <i class="fa-brands fa-spotify text-[10px]" style="color:#1DB954"></i>
                             <span class="text-[11px] font-bold" style="color:#1DB954">公式プレイリスト（${escapeHtml(pl.title)}）</span>
                             <i class="fa-solid fa-arrow-up-right-from-square text-[8px] text-slate-300"></i>
                         </a>` : '';
                     const rows = tracks.map(t => `
-                        <a href="${escapeHtml(t.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="flex items-center space-x-2 py-1.5 px-2 rounded-xl hover:bg-white transition">
+                        <a href="${escapeHtml(t.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="flex items-center space-x-2 py-1.5 px-2 rounded-xl hover:bg-white transition">
                             <i class="fa-solid fa-music text-[10px]" style="color:#1DB954"></i>
                             <span class="text-[11px] font-semibold text-slate-600">${escapeHtml(t.title)}</span>
                         </a>`).join('');
@@ -14264,7 +14375,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <p class="text-[10px] font-black text-slate-400 px-1"><i class="fa-solid fa-note-sticky mr-1"></i>会場メモ（${escapeHtml(m.name || '')}）</p>
                     ${rows}
                     <div class="flex items-center justify-between px-1">
-                        ${src ? `<a href="${escapeHtml(src)}" target="_blank" onclick="event.stopPropagation()" class="text-[9px] font-bold text-slate-400">出典：公式サイト等 <i class="fa-solid fa-arrow-up-right-from-square text-[7px]"></i></a>` : '<span></span>'}
+                        ${src ? `<a href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="text-[9px] font-bold text-slate-400">出典：公式サイト等 <i class="fa-solid fa-arrow-up-right-from-square text-[7px]"></i></a>` : '<span></span>'}
                         ${m.checked ? `<span class="text-[9px] text-slate-300">${escapeHtml(m.checked)} 調べ</span>` : ''}
                     </div>
                 </div>
@@ -15008,11 +15119,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const text = (ta && ta.value || '').trim() || '（内容未記入）';
             const body = text + '\n\n' + feedbackDiag_();
             if (kind === 'github') {
-                window.open('https://github.com/oshi-cal-info/my-idol-app/issues/new?title=' + encodeURIComponent('【報告】' + text.slice(0, 40)) + '&body=' + encodeURIComponent(body), '_blank');
+                window.open('https://github.com/oshi-cal-info/my-idol-app/issues/new?title=' + encodeURIComponent('【報告】' + text.slice(0, 40)) + '&body=' + encodeURIComponent(body), '_blank', 'noopener');
             } else if (kind === 'mail') {
                 location.href = 'mailto:itsuiwa123@muse.ai?subject=' + encodeURIComponent('Oshi-Cal 不具合報告・要望') + '&body=' + encodeURIComponent(body);
             } else if (kind === 'x') {
-                window.open('https://x.com/intent/post?text=' + encodeURIComponent('@onelove221218 Oshi-Calの報告です：' + text.slice(0, 90)), '_blank');
+                window.open('https://x.com/intent/post?text=' + encodeURIComponent('@onelove221218 Oshi-Calの報告です：' + text.slice(0, 90)), '_blank', 'noopener');
             }
         }
 
@@ -15092,8 +15203,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const dateLabel = dayjs(rep.date).isValid() ? dayjs(rep.date).format('M月D日(dd)') : rep.date;
                 const chips = [...new Set(p.list.map(e => e.group))].map(n => {
                     const go = groups.find(g => g.name === n);
-                    const c = go ? go.color : '#ec4899';
-                    return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color:${c}18;color:${c};">${n}</span>`;
+                    const c = go ? groupColor_(go.color) : '#ec4899';
+                    return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color:${c}18;color:${c};">${escapeHtml(n)}</span>`;
                 }).join('');
                 resultHtml = `
                     <div class="mt-3 pt-3 border-t border-purple-100">
@@ -15179,7 +15290,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                                 ${memo ? `<div class="bg-amber-50 rounded-2xl px-3 py-2.5 space-y-1">${memo.split('\n').map(l => `<p class="text-[11px] font-semibold text-amber-700">${escapeHtml(l)}</p>`).join('')}</div>` : ''}
                                 ${attendLogs[e.id] ? `<div class="bg-sky-50 rounded-2xl px-3 py-2.5"><p class="text-[11px] font-semibold text-sky-600"><i class="fa-solid fa-camera mr-1"></i>${attendLogText(attendLogs[e.id])}</p></div>` : ''}
                                 <div class="flex space-x-2">
-                                    <a href="${gcalUrl(e)}" target="_blank" class="flex-1 flex items-center justify-center space-x-1.5 bg-slate-50 text-slate-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-calendar-plus"></i><span>カレンダー</span></a>
+                                    <a href="${gcalUrl(e)}" target="_blank" rel="noopener noreferrer" class="flex-1 flex items-center justify-center space-x-1.5 bg-slate-50 text-slate-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-calendar-plus"></i><span>カレンダー</span></a>
                                     <button onclick="shareEventById('${e.id}')" class="w-11 flex items-center justify-center bg-slate-50 text-slate-500 rounded-2xl"><i class="fa-solid fa-share-nodes"></i></button>
                                 </div>
                             </div>
@@ -15809,9 +15920,23 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         // プロフィールアイコンの表示部品（画像があれば img、無ければ名前の頭文字の丸）
+        // プロフィールアイコンとして表示してよい形式か（監査 L10）。
+        // 任意の外部URLを img に出すと閲覧者のIP等が相手に伝わる（トラッキング）ため、
+        // 端末内で作った画像データと、Google／X の画像ドメインだけに限る。
+        function profileIconOk_(icon) {
+            const s = String(icon || '');
+            if (/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(s)) return true;
+            try {
+                const u = new URL(s);
+                if (u.protocol !== 'https:') return false;
+                const h = u.hostname.toLowerCase();
+                return h === 'pbs.twimg.com' || h.endsWith('.googleusercontent.com');
+            } catch (e) { return false; }
+        }
+
         function profileIconHtml_(icon, name, px) {
             const s = px || 28;
-            if (icon) return `<img src="${escapeHtml(icon)}" alt="" class="rounded-full object-cover flex-shrink-0" style="width:${s}px;height:${s}px;">`;
+            if (icon && profileIconOk_(icon)) return `<img src="${escapeHtml(icon)}" alt="" class="rounded-full object-cover flex-shrink-0" style="width:${s}px;height:${s}px;">`;
             const ch = escapeHtml(String(name || '?').slice(0, 1));
             return `<span class="rounded-full bg-pink-100 text-pink-500 font-bold flex items-center justify-center flex-shrink-0" style="width:${s}px;height:${s}px;font-size:${Math.max(10, Math.round(s * 0.45))}px;">${ch}</span>`;
         }
@@ -16561,6 +16686,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             let s = null;
             try { s = JSON.parse(localStorage.getItem(reportDraftKey_(target)) || 'null'); } catch (e) {}
             if (!s || s.v !== 1 || !s.ym) return null;
+            // 下書きは30日で失効させる（書きかけが端末に残り続けないように。監査 L13）
+            if (s.savedAt && (Date.now() - s.savedAt) > 30 * 24 * 60 * 60 * 1000) {
+                clearReportLocalDraft_(target);
+                return null;
+            }
             return s;
         }
 
@@ -17684,7 +17814,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </div>
                 <p class="text-[11px] font-bold text-slate-500 mt-2">${nums.join(' ・ ')}</p>
                 <div class="text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap bg-white border border-slate-100 rounded-2xl px-3 py-2.5 mt-2">${escapeHtml(item.bodyText || '')}</div>
-                ${reportTagsOf_(item).length ? `<div class="flex flex-wrap gap-1.5 mt-2">${reportTagsOf_(item).map(t => `<button onclick="openReportTag_(decodeURIComponent('${encodeURIComponent(t).replace(/'/g, '%27')}'))" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-600 text-[10px] font-bold">#${escapeHtml(t)}</button>`).join('')}</div>` : ''}
+                ${reportTagsOf_(item).length ? `<div class="flex flex-wrap gap-1.5 mt-2">${reportTagsOf_(item).map(t => `<button onclick="openReportTag_(decodeURIComponent('${encArg_(t)}'))" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-600 text-[10px] font-bold">#${escapeHtml(t)}</button>`).join('')}</div>` : ''}
                 ${hlRows ? `<p class="fld-label mt-3">行ったライブ</p><div class="space-y-1.5">${hlRows}</div>` : ''}
                 ${(item.photos && item.photos.length) ? `<div id="public-report-photos"><p class="text-[10px] text-slate-300 mt-2">写真を読み込み中…</p></div>` : ''}
                 <div class="mt-3">
@@ -18376,8 +18506,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <div>
                     <p class="fld-label">ルート検索（${escapeHtml(origin)} から）</p>
                     <div class="flex space-x-2">
-                        <a href="${gmapsDir}" target="_blank" class="flex-1 flex items-center justify-center space-x-1.5 bg-pink-50/70 text-pink-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-pink-100 transition"><i class="fa-solid fa-map-location-dot"></i><span>Googleマップで経路</span></a>
-                        <a href="${yahooDir}" target="_blank" class="flex-1 flex items-center justify-center space-x-1.5 bg-purple-50/70 text-purple-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-purple-100 transition"><i class="fa-solid fa-train-subway"></i><span>乗換案内で検索</span></a>
+                        <a href="${gmapsDir}" target="_blank" rel="noopener noreferrer" class="flex-1 flex items-center justify-center space-x-1.5 bg-pink-50/70 text-pink-600 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-pink-100 transition"><i class="fa-solid fa-map-location-dot"></i><span>Googleマップで経路</span></a>
+                        <a href="${yahooDir}" target="_blank" rel="noopener noreferrer" class="flex-1 flex items-center justify-center space-x-1.5 bg-purple-50/70 text-purple-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-purple-100 transition"><i class="fa-solid fa-train-subway"></i><span>乗換案内で検索</span></a>
                     </div>
                 </div>
                 <div id="trip-wx-slot"></div>
@@ -18660,7 +18790,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             box.innerHTML = searchCoGroups.map(name => {
                 const go = groups.find(g => g.name === name);
                 const c = go ? go.color : '#ec4899';
-                return `<button onclick="toggleSearchCoGroup_(decodeURIComponent('${encodeURIComponent(name)}'))" class="gchip on"><span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${c}"></span>${escapeHtml(name)}<i class="fa-solid fa-xmark text-[9px]"></i></button>`;
+                return `<button onclick="toggleSearchCoGroup_(decodeURIComponent('${encArg_(name)}'))" class="gchip on"><span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${c}"></span>${escapeHtml(name)}<i class="fa-solid fa-xmark text-[9px]"></i></button>`;
             }).join('') + `<button onclick="clearSearchCo_()" class="gchip">すべて外す</button>`;
         }
         function renderSearchCoList_() {
@@ -18685,7 +18815,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 return;
             }
             box.innerHTML = take.map(x => `
-                <button onclick="toggleSearchCoGroup_(decodeURIComponent('${encodeURIComponent(x.name)}'))" class="co-row${x.sel ? ' sel' : ''}">
+                <button onclick="toggleSearchCoGroup_(decodeURIComponent('${encArg_(x.name)}'))" class="co-row${x.sel ? ' sel' : ''}">
                     <span class="co-row-in">
                         <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${x.color || '#ec4899'}"></span>
                         <span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(x.name)}</span>
@@ -18763,7 +18893,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 let h = '';
                 if (recents.length) {
                     h += `<div class="mb-4"><div class="flex items-center justify-between mb-2"><p class="text-[10px] font-black text-slate-400 tracking-wider">最近の検索</p><button onclick="clearRecents_()" class="text-[10px] font-bold text-slate-300">消去</button></div><div class="flex flex-wrap gap-1.5">`
-                        + recents.map(q => `<button onclick="applySearch_(decodeURIComponent('${encodeURIComponent(q)}'))" class="gchip"><i class="fa-solid fa-clock-rotate-left text-[9px]"></i>${escapeHtml(q)}</button>`).join('')
+                        + recents.map(q => `<button onclick="applySearch_(decodeURIComponent('${encArg_(q)}'))" class="gchip"><i class="fa-solid fa-clock-rotate-left text-[9px]"></i>${escapeHtml(q)}</button>`).join('')
                         + `</div></div>`;
                 }
                 if (tops.length) {
@@ -18771,7 +18901,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         + tops.map(([name, n]) => {
                             const go = groups.find(g => g.name === name);
                             const c = go ? go.color : '#ec4899';
-                            return `<button onclick="applySearch_(decodeURIComponent('${encodeURIComponent(name)}'))" class="w-full flex items-center space-x-2.5 bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3 mb-1.5 text-left"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${c}"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(name)}</span><span class="text-[10px] font-semibold text-slate-400">今後の予定 ${n}件</span></button>`;
+                            return `<button onclick="applySearch_(decodeURIComponent('${encArg_(name)}'))" class="w-full flex items-center space-x-2.5 bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3 mb-1.5 text-left"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${c}"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(name)}</span><span class="text-[10px] font-semibold text-slate-400">今後の予定 ${n}件</span></button>`;
                         }).join('');
                 }
                 container.innerHTML = h || `<p class="text-center text-xs text-slate-400 py-8">タイトル・グループ名・会場で検索できます</p>`;
@@ -18816,8 +18946,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const tTake = [...tMap.values()].sort((a, b) => a.date < b.date ? -1 : 1).slice(0, Math.max(0, 10 - gTake.length - vTake.length));
                 if (gTake.length || vTake.length || tTake.length) {
                     suggestHtml = `<p class="text-[10px] font-black text-slate-400 tracking-wider mb-2">候補</p>`
-                        + gTake.map(s => `<button onclick="openSuggestGroupDetail_(decodeURIComponent('${encodeURIComponent(s.name)}'))" class="w-full flex items-center space-x-2.5 bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3 mb-1.5 text-left"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${s.color || '#ec4899'}"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(s.name)}</span><span class="text-[10px] font-semibold text-slate-400">今後の予定 ${s.n}件</span></button>`).join('')
-                        + vTake.map(v => `<button onclick="applySearch_(decodeURIComponent('${encodeURIComponent(v.name)}'))" class="w-full flex items-center space-x-2.5 bg-white/60 border border-slate-100 rounded-2xl p-3 mb-1.5 text-left"><i class="fa-solid fa-location-dot text-slate-300 text-xs flex-shrink-0"></i><span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(v.name)}</span><span class="text-[10px] font-semibold text-slate-400">今後の予定 ${v.n}件</span></button>`).join('')
+                        + gTake.map(s => `<button onclick="openSuggestGroupDetail_(decodeURIComponent('${encArg_(s.name)}'))" class="w-full flex items-center space-x-2.5 bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3 mb-1.5 text-left"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${s.color || '#ec4899'}"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(s.name)}</span><span class="text-[10px] font-semibold text-slate-400">今後の予定 ${s.n}件</span></button>`).join('')
+                        + vTake.map(v => `<button onclick="applySearch_(decodeURIComponent('${encArg_(v.name)}'))" class="w-full flex items-center space-x-2.5 bg-white/60 border border-slate-100 rounded-2xl p-3 mb-1.5 text-left"><i class="fa-solid fa-location-dot text-slate-300 text-xs flex-shrink-0"></i><span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(v.name)}</span><span class="text-[10px] font-semibold text-slate-400">今後の予定 ${v.n}件</span></button>`).join('')
                         + tTake.map(t => `<button onclick="openSuggestEventDetail_('${t.id}')" class="w-full flex items-center space-x-2.5 bg-white/60 border border-slate-100 rounded-2xl p-3 mb-1.5 text-left"><i class="fa-solid fa-ticket text-slate-300 text-xs flex-shrink-0"></i><span class="min-w-0 flex-1"><span class="block text-xs font-bold text-slate-700 truncate">${escapeHtml(t.title)}</span><span class="block text-[10px] font-semibold text-slate-400 truncate">${escapeHtml(t.group)} ・ ${escapeHtml(t.date)}</span></span></button>`).join('')
                         + `<div class="border-t border-pink-100/70 my-3"></div>`;
                 }
@@ -19196,7 +19326,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     ? list.map(e => {
                         const go = groups.find(g => g.name === e.group);
                         const c = go ? go.color : '#ec4899';
-                        return `<span onclick="event.stopPropagation(); openGroupLinksModal('${e.group.replace(/'/g, "\\'")}')" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${c}18; color: ${c};">${escapeHtml(e.group)}</span>`;
+                        return `<span onclick="event.stopPropagation(); openGroupLinksModal(decodeURIComponent('${encArg_(e.group)}'))" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${c}18; color: ${c};">${escapeHtml(e.group)}</span>`;
                       }).join('')
                     : `<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500"><i class="fa-solid fa-user text-[9px] mr-1"></i>個人の予定</span>`;
 
@@ -19763,7 +19893,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const url = new URL(window.location.href);
             url.hash = '';
             url.searchParams.set('view', 'favorites');
-            window.open(url.toString(), '_blank');
+            window.open(url.toString(), '_blank', 'noopener');
         }
 
         // ==== 通知まわり ====
@@ -19906,6 +20036,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 本人がボタンを押して来ているので、案2シートは挟まず直接 requestPermission へ進み、
         // 案2の「回答済みフラグ」でも止めない（フラグ自体も変更しない）。
         // 登録経路は toggleNotifySetting / acceptNotifyPrompt と同一。
+        let notifyLinkPending_ = null; // 確認シートで承認待ちのグループ名
+
         async function handleNotifyDeepLink(name) {
             // リロードで案内が繰り返し出ないよう、パラメータは先に消しておく
             try {
@@ -19913,9 +20045,34 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 ['group', 'notify', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(k => u.searchParams.delete(k));
                 window.history.replaceState({}, '', u.pathname + u.search + u.hash);
             } catch (e) {}
+            const g = groups.find(x => x.name === name);
+            if (!g) return; // 見つからなければ通常起動のまま（エラーは出さない）
+            // 第三者が配ったリンクでも同じことが起きてしまうため、いきなり設定変更や
+            // 通知登録はせず、確認シートで本人のタップを受けてから進める（監査 M8）
+            const modal = document.getElementById('notify-link-modal');
+            const text = document.getElementById('notify-link-text');
+            if (!modal || !text) { proceedNotifyDeepLink_(name); return; }
+            notifyLinkPending_ = name;
+            text.textContent = `${name}を推し登録して、新しい予定とチケット締切の通知を受け取りますか？`;
+            modal.classList.remove('hidden');
+        }
+
+        function dismissNotifyLink_() {
+            notifyLinkPending_ = null;
+            closeModal('notify-link-modal');
+        }
+
+        async function acceptNotifyLink_() {
+            const name = notifyLinkPending_;
+            notifyLinkPending_ = null;
+            closeModal('notify-link-modal');
+            if (name) await proceedNotifyDeepLink_(name);
+        }
+
+        async function proceedNotifyDeepLink_(name) {
             try {
                 const g = groups.find(x => x.name === name);
-                if (!g) return; // 見つからなければ通常起動のまま（エラーは出さない）
+                if (!g) return;
                 // (a) そのグループを表示ONにする（通知オフ設定にしていた場合も、本人の意思を優先して戻す）
                 let changed = false;
                 if (g.visible === false) { g.visible = true; changed = true; }
