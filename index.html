@@ -2024,7 +2024,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             <div class="xl-cal bg-white rounded-3xl p-4 shadow-sm border border-pink-100/60">
                 <div class="flex justify-between items-center mb-4 px-2">
                     <button onclick="changeMonth(-1)" class="w-8 h-8 rounded-full bg-pink-50 flex items-center justify-center text-pink-600 hover:bg-pink-100 transition"><i class="fa-solid fa-chevron-left text-xs"></i></button>
-                    <h3 id="calendar-title" class="font-bold text-slate-800 text-sm">2026年 9月</h3>
+                    <button type="button" onclick="openMonthJump_()" class="flex items-center space-x-1 px-2.5 py-1.5 rounded-full hover:bg-pink-50 transition" aria-label="年月を選んで移動">
+                        <h3 id="calendar-title" class="font-bold text-slate-800 text-sm">2026年 9月</h3>
+                        <i class="fa-solid fa-caret-down text-pink-400 text-xs"></i>
+                    </button>
                     <button onclick="changeMonth(1)" class="w-8 h-8 rounded-full bg-pink-50 flex items-center justify-center text-pink-600 hover:bg-pink-100 transition"><i class="fa-solid fa-chevron-right text-xs"></i></button>
                 </div>
                 <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-400 mb-2">
@@ -2191,7 +2194,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-1957</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-2036</div>
             </div>
         </div>
     </div>
@@ -2246,8 +2249,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <input type="hidden" id="modal-edit-id" value="">
                 <div>
                     <label class="fld-label">グループ（任意）</label>
+                    <div class="relative mb-2">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 text-xs"></i>
+                        <input type="text" id="modal-group-search" placeholder="グループ名で検索" oninput="renderGroupChips()" onkeydown="if(event.key==='Enter'){event.preventDefault();}" class="fld" style="padding-left:2.3rem">
+                    </div>
                     <div id="modal-group-chips" class="flex flex-wrap gap-1.5 mb-2"></div>
-                    <input type="text" id="modal-group-custom" oninput="renderGroupChips()" placeholder="上から選ぶか、新しいグループ名を入力" class="fld">
+                    <input type="text" id="modal-group-custom" oninput="onModalGroupNameInput_()" placeholder="上から選ぶか、新しいグループ名を入力" class="fld">
                     <p class="text-[10px] text-slate-400 mt-1 px-1">チップをタップで選択。空欄なら「個人の予定」、まだ無いグループ名を入力すると新しく追加されます。</p>
                 </div>
                 <div>
@@ -2530,13 +2537,30 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         </div>
     </div>
 
+    <!-- 年月ジャンプ（月表示のタイトルタップで開く） -->
+    <div id="month-jump-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('month-jump-modal')">
+        <div class="dlg-card w-full max-w-sm p-6 space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-base text-slate-800 flex items-center"><i class="fa-solid fa-calendar-days text-pink-500 mr-2"></i>年月を選ぶ</h3>
+                <button onclick="closeModal('month-jump-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex items-center justify-between px-1">
+                <button onclick="shiftMonthJumpYear_(-1)" class="w-8 h-8 rounded-full bg-pink-50 flex items-center justify-center text-pink-600 hover:bg-pink-100 transition"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                <p id="mj-year-label" class="font-bold text-slate-800 text-sm">2026年</p>
+                <button onclick="shiftMonthJumpYear_(1)" class="w-8 h-8 rounded-full bg-pink-50 flex items-center justify-center text-pink-600 hover:bg-pink-100 transition"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+            </div>
+            <div id="mj-months" class="grid grid-cols-4 gap-2"></div>
+            <button onclick="jumpToMonth_(dayjs().year(), dayjs().month() + 1)" class="btn-primary" style="width:100%">今月へ移動</button>
+        </div>
+    </div>
+
     <!-- 予定検索 -->
     <div id="search-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex items-start justify-center p-4 pt-16" onclick="closeSearchModal()">
         <div class="dlg-card w-full max-w-sm p-5 max-h-[80vh] overflow-y-auto" onclick="event.stopPropagation()">
             <div class="flex items-center space-x-2 mb-3">
                 <div class="relative flex-1">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 text-xs"></i>
-                    <input id="search-input" type="text" placeholder="タイトル・グループ・会場で検索" oninput="renderSearchResults()" class="fld" style="padding-left:2.3rem">
+                    <input id="search-input" type="text" placeholder="タイトル・グループ・会場で検索" oninput="onSearchInput_()" class="fld" style="padding-left:2.3rem">
                 </div>
                 <button onclick="closeSearchModal()" class="w-9 h-9 rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -8878,6 +8902,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // ライブ熱量（月表示の日別件数の濃淡、2026-12-13）。デフォルト ON、設定は端末に保存。
         let monthHeat_ = (() => { try { return localStorage.getItem('oshiMonthHeat') !== '0'; } catch (e) { return true; } })();
         let monthHeatMap_ = null; // 'YYYY-MM-DD' -> 件数（renderMonthView が表示のたびに作り直す）
+        let monthCellEvents_ = null; // 'YYYY-MM-DD' -> その日の予定（絞り込み後）。renderMonthView が1回の走査で作る
+        let monthGroupColor_ = null; // グループ名 -> 色。月セルのドット用に renderMonthView が作る
         function monthHeatLevel_(count) {
             if (!count) return 0;
             if (count >= 60) return 4;
@@ -8916,7 +8942,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 「みらくる☆ふぉーぜ」と「…-ZERO-」は文字部分が違うので混同しない。
         function hiddenNorm_(s) { return (s || '').normalize('NFKC').toLowerCase().replace(/[^0-9a-z\u3041-\u3096\u30a1-\u30f6\u4e00-\u9fa0\u30fc]/g, ''); }
         const HIDDEN_GROUP_SET_ = new Set(HIDDEN_GROUPS.map(n => hiddenNorm_(n)));
-        function isHiddenGroup_(name) { return !!name && HIDDEN_GROUP_SET_.has(hiddenNorm_(name)); }
+        // 正規化は同じ名前に対して何度も走るので、結果を使い回す（全件走査の共通税対策）
+        const hiddenNormCache_ = new Map();
+        function hiddenNormCached_(s) {
+            let v = hiddenNormCache_.get(s);
+            if (v === undefined) { v = hiddenNorm_(s); hiddenNormCache_.set(s, v); }
+            return v;
+        }
+        function isHiddenGroup_(name) { return !!name && HIDDEN_GROUP_SET_.has(hiddenNormCached_(name)); }
         // groups / filterPresets の表記ゆれをその場で統一する。変更したら true。
         function canonGroupsInPlace_() {
             const beforeLen = groups.length;
@@ -10105,6 +10138,23 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return `https://calendar.google.com/calendar/render?${params.toString()}`;
         }
 
+        // ==== 高速化の土台（2026-12-13） ====
+        // 予定の日時ソートキー（数値）のキャッシュ。比較のたびに new Date() を作ると
+        // 全件ソートが数百ms かかるため、予定ごとに1回だけ数値化して使い回す。
+        // 日付・時刻が変わったら引き直す（searchHaystack_ と同じ署名方式）。
+        const eventTimeKeyCache_ = new WeakMap();
+        function eventTimeKey_(e) {
+            const hit = eventTimeKeyCache_.get(e);
+            if (hit && hit.d === e.date && hit.t === e.time) return hit.key;
+            const d = e.date || '';
+            let key = (((+d.slice(0, 4)) || 0) * 10000 + ((+d.slice(5, 7)) || 0) * 100 + ((+d.slice(8, 10)) || 0)) * 1440;
+            const t = e.time || '';
+            key += (((+t.slice(0, 2)) || 0) * 60) + ((+t.slice(3, 5)) || 0);
+            eventTimeKeyCache_.set(e, { d: e.date, t: e.time, key });
+            return key;
+        }
+        function byEventTime_(a, b) { return eventTimeKey_(a) - eventTimeKey_(b); }
+
         // ==== ④ チケット締切の抽出 ====
         // メモ本文から「〜9/13(日)23:59まで」のような締切日を拾う
         function extractDeadlines(e) {
@@ -10171,6 +10221,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return found;
         }
 
+        // 締切抽出のキャッシュ。extractDeadlines は正規表現を何度も回すので重く、
+        // render() のたびに全件へ実行すると数百ms かかっていた。予定の内容
+        // （日付＋メモ）が変わらない限り結果は同じなので、予定ごとに使い回す。
+        const deadlinesCache_ = new WeakMap();
+        function extractDeadlinesCached_(e) {
+            const sig = (e.date || '') + '|' + (e.regulation || '');
+            const hit = deadlinesCache_.get(e);
+            if (hit && hit.sig === sig) return hit.val;
+            const val = extractDeadlines(e);
+            deadlinesCache_.set(e, { sig, val });
+            return val;
+        }
+
         // 今日以降で、締切が近い順に並べた一覧を返す
         function getUpcomingDeadlines(daysAhead = 14) {
             const today = dayjs().startOf('day');
@@ -10179,7 +10242,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
             events.forEach(e => {
                 if (!matchesEventFilters(e)) return;
-                extractDeadlines(e).forEach(d => {
+                extractDeadlinesCached_(e).forEach(d => {
                     const dd = dayjs(d.date);
                     if (dd.isBefore(today) || dd.isAfter(limit)) return;
                     list.push({
@@ -10280,7 +10343,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // カード上に出す「締切間近」バッジ
         function deadlineBadgeHtml(e) {
             const today = dayjs().startOf('day');
-            const ds = extractDeadlines(e)
+            const ds = extractDeadlinesCached_(e)
                 .map(d => ({ ...d, daysLeft: dayjs(d.date).diff(today, 'day') }))
                 .filter(d => d.daysLeft >= 0 && d.daysLeft <= 14)
                 // 先行・抽選を優先して表示する
@@ -10500,9 +10563,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function render() {
             if (sheetDataReady) hideBootSplash_();
             sortGroups();
-            renderGroupDropdowns();
+            // モーダルの中身（グループチップ439件・絞り込み一覧439行）は、開いている
+            // 時だけ描く。開く側が必ず描くので、閉じている間の毎回の再描画は省く
+            // （render のたびに数百件のDOMを作り直すのが画面の固まりの一因だった）
+            const eventModalEl = document.getElementById('event-modal');
+            if (eventModalEl && !eventModalEl.classList.contains('hidden')) renderGroupDropdowns();
             renderGroupManagementList();
-            renderFilterGroupList();
+            const filterModalEl = document.getElementById('filter-modal');
+            if (filterModalEl && !filterModalEl.classList.contains('hidden')) renderFilterGroupList();
             updateFilterSummaryLabel();
             updateFavBadge();
             updateDeadlineBadge();
@@ -11039,7 +11107,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         async function shareFavoritesToSns() {
             const favEvents = events
                 .filter(e => favorites.has(e.id))
-                .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+                .sort((a, b) => byEventTime_(a, b));
 
             if (favEvents.length === 0) {
                 alert('お気に入りのライブがまだありません');
@@ -11078,7 +11146,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             });
             return Object.values(liveMap)
                 .map(list => list.slice().sort((a, b) => a.time.localeCompare(b.time)))
-                .sort((a, b) => new Date(a[0].date + ' ' + a[0].time) - new Date(b[0].date + ' ' + b[0].time));
+                .sort((a, b) => byEventTime_(a[0], b[0]));
         }
 
         function drawRoundRect(ctx, x, y, w, h, r) {
@@ -11416,22 +11484,66 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             renderGroupChips();
         }
 
+        let groupChipsGen_ = 0; // チップ段階描画の世代（描き直したら古い続きは捨てる）
+        let chipsSelKey_ = undefined; // 直近に描いたチップの選択キー（名前欄の入力で再描画が要るかの判定用）
         function renderGroupChips() {
             const container = document.getElementById('modal-group-chips');
             const input = document.getElementById('modal-group-custom');
             if (!container || !input) return;
             const current = input.value;
+            chipsSelKey_ = (current === '' || groups.some(g => g.name === current)) ? current : null;
+            const query = (document.getElementById('modal-group-search')?.value || '').trim().toLowerCase();
+            const gen = ++groupChipsGen_;
 
-            let html = `<button type="button" onclick="selectGroupChip('')" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${current === '' ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-slate-500 border-slate-200'}">個人の予定</button>`;
-            html += groups.filter(g => !isHiddenGroup_(g.name)).map(g => {
+            const personalHtml = `<button type="button" onclick="selectGroupChip('')" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${current === '' ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-slate-500 border-slate-200'}">個人の予定</button>`;
+            const chipHtml = g => {
                 const isSelected = current === g.name;
                 const gc = groupColor_(g.color);
                 const style = isSelected
                     ? `background-color:${gc};color:#fff;border-color:${gc};`
                     : `background-color:${gc}12;color:${gc};border-color:${gc}33;`;
                 return `<button type="button" onclick="selectGroupChip(decodeURIComponent('${encArg_(g.name)}'))" style="${style}" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition">${escapeHtml(g.name)}</button>`;
-            }).join('');
-            container.innerHTML = html;
+            };
+
+            if (query) {
+                // 検索中は、名前が一致したグループのチップだけを描く
+                const matched = groups.filter(g => !isHiddenGroup_(g.name) && g.name.toLowerCase().includes(query));
+                container.innerHTML = personalHtml + matched.map(chipHtml).join('')
+                    + (matched.length ? '' : `<p class="text-[10px] text-slate-400 px-1 py-1 w-full">一致するグループがありません。下の欄に入力すると新しいグループとして追加されます</p>`);
+                return;
+            }
+
+            // 検索なし：まず先頭ぶんだけ描き、残りは次のフレームから少しずつ足す
+            // （開いた瞬間に439個のボタンを一気に作ると固まるため）
+            const all = groups.filter(g => !isHiddenGroup_(g.name));
+            const FIRST = 120;
+            let head = all.slice(0, FIRST);
+            let rest = all.slice(FIRST);
+            // 選択中のグループが先頭に入っていない場合は先頭に含めて、すぐ見えるようにする
+            if (current && !head.some(g => g.name === current)) {
+                const sel = all.find(g => g.name === current);
+                if (sel) { head = [sel, ...head]; rest = rest.filter(g => g.name !== current); }
+            }
+            container.innerHTML = personalHtml + head.map(chipHtml).join('');
+            let idx = 0;
+            const step = () => {
+                if (gen !== groupChipsGen_ || idx >= rest.length) return;
+                const part = rest.slice(idx, idx + 160);
+                idx += part.length;
+                container.insertAdjacentHTML('beforeend', part.map(chipHtml).join(''));
+                if (idx < rest.length) requestAnimationFrame(step);
+            };
+            if (rest.length) requestAnimationFrame(step);
+        }
+
+        // グループ名の入力欄の入力：チップの選択表示を合わせるためだけに使う。
+        // 一致するグループが変わった時だけチップを描き直す（1文字ごとの全件再描画をやめる）
+        function onModalGroupNameInput_() {
+            const input = document.getElementById('modal-group-custom');
+            if (!input) return;
+            const v = input.value;
+            const key = (v === '' || groups.some(g => g.name === v)) ? v : null;
+            if (key !== chipsSelKey_) renderGroupChips();
         }
 
         function selectGroupChip(name) {
@@ -11892,9 +12004,31 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // ディープリンク等から一時的にだけ表示するグループ（設定自体は変えない。監査 L14）
         const tempUnhideGroups_ = new Set();
 
+        // グループ名 -> グループ本体の索引。予定ごとの絞り込み判定で groups.find を
+        // 回すと全件走査が遅くなるため、件数が変わった時だけ作り直して使い回す
+        // （本体は同じオブジェクトなので、表示オン/オフの変更はそのまま反映される）
+        let groupByNameMap_ = null;
+        let groupByNameLen_ = -1;
+        let groupByNameFirst_ = null;
+        let groupByNameLast_ = null;
+        function groupByName_(name) {
+            // 件数と先頭・末尾オブジェクトの同一性で、丸ごとの差し替えを検知する。
+            // 表示オン/オフ等の変更は同じオブジェクトへの変更なので、索引を
+            // 持ったままでもそのまま反映される。改名（canon）は必ず差し替えの
+            // 直後にだけ走るため、この検知で足りる。
+            if (!groupByNameMap_ || groupByNameLen_ !== groups.length
+                || groupByNameFirst_ !== groups[0]
+                || groupByNameLast_ !== groups[groups.length - 1]) {
+                groupByNameMap_ = new Map(groups.map(g => [g.name, g]));
+                groupByNameLen_ = groups.length;
+                groupByNameFirst_ = groups[0] || null;
+                groupByNameLast_ = groups[groups.length - 1] || null;
+            }
+            return groupByNameMap_.get(name);
+        }
         function isGroupVisible(name) {
             if (tempUnhideGroups_.has(name)) return true;
-            const g = groups.find(g => g.name === name);
+            const g = groupByName_(name);
             return !g || g.visible !== false;
         }
 
@@ -12317,7 +12451,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </div>
                 <button onclick="groupActionLinks()" class="${rowCls}">
                     <span class="fa-solid fa-link text-purple-500 w-5 text-center flex-shrink-0"></span>
-                    <span class="text-xs font-bold text-slate-700">${(tokutenByGroup[g.name] || tokutenFlagEvent_(g.name)) ? '公式リンク・新規特典を見る' : '公式リンクを見る'}${linkCount > 0 ? `（${linkCount}件）` : '（未登録）'}</span>
+                    <span class="text-xs font-bold text-slate-700">${(tokutenByGroup[g.name] || tokutenFlagEventCached_(g.name)) ? '公式リンク・新規特典を見る' : '公式リンクを見る'}${linkCount > 0 ? `（${linkCount}件）` : '（未登録）'}</span>
                 </button>
                 <button onclick="groupActionToggleVisible()" class="${rowCls}">
                     <span class="fa-solid ${isHidden ? 'fa-eye-slash' : 'fa-eye'} text-slate-400 w-5 text-center flex-shrink-0"></span>
@@ -12676,8 +12810,21 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return best;
         }
 
+        // tokutenFlagEvent_ は全件走査なので、結果をグループ単位で使い回す。
+        // 予定の件数・端のID・日付が変わったら捨て直す（おすすめ判定等で
+        // 何百回も呼ばれるため、そのままでは描画のたびに重くなる）
+        let tokutenFlagCache_ = new Map();
+        let tokutenFlagSig_ = '';
+        function tokutenFlagEventCached_(groupName) {
+            const first = events[0], last = events[events.length - 1];
+            const sig = events.length + '|' + (first ? first.id : '') + '|' + (last ? last.id : '') + '|' + dayjs().format('YYYY-MM-DD');
+            if (tokutenFlagSig_ !== sig) { tokutenFlagCache_ = new Map(); tokutenFlagSig_ = sig; }
+            if (!tokutenFlagCache_.has(groupName)) tokutenFlagCache_.set(groupName, tokutenFlagEvent_(groupName));
+            return tokutenFlagCache_.get(groupName);
+        }
+
         function tokutenFlagHtml(groupName) {
-            const e = tokutenFlagEvent_(groupName);
+            const e = tokutenFlagEventCached_(groupName);
             if (!e) return '';
             const parts = e.date.split('-');
             const m = Number(parts[1]), d = Number(parts[2]);
@@ -13430,11 +13577,15 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     daysLeft: dayjs(target.date).diff(dayjs().startOf('day'), 'day')
                 };
             }
-            const future = events
-                .filter(e => e.date >= todayStr && matchesEventFilters(e))
-                .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
-            if (future.length === 0) return null;
-            const target = future[0];
+            // 全件ソートせず、一番早い1件だけを1回の走査で探す（高速化）
+            let target = null;
+            let targetKey = Infinity;
+            events.forEach(e => {
+                if (e.date < todayStr || !matchesEventFilters(e)) return;
+                const k = eventTimeKey_(e);
+                if (k < targetKey) { targetKey = k; target = e; }
+            });
+            if (!target) return null;
             return {
                 event: target,
                 isFav: false,
@@ -13613,7 +13764,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const todayStr = dayjs().format('YYYY-MM-DD');
             const list = events
                 .filter(e => e.date >= todayStr && splitVenues(effectiveLocation(e)).includes(name))
-                .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+                .sort((a, b) => byEventTime_(a, b));
             document.getElementById('venue-modal-name').textContent = name;
             document.getElementById('venue-modal-sub').textContent = '今後の予定 ' + list.length + ' 件';
             document.getElementById('venue-modal-links').innerHTML = `
@@ -13812,7 +13963,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const todayStr = dayjs().format('YYYY-MM-DD');
                 const list = events
                     .filter(e => e.date >= todayStr && splitVenues(effectiveLocation(e)).includes(name))
-                    .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+                    .sort((a, b) => byEventTime_(a, b));
                 const panel = document.getElementById('venue-map-panel');
                 panel.innerHTML = `
                     <button onclick="backToVenueList()" class="text-[11px] font-bold text-pink-500 mb-2"><i class="fa-solid fa-chevron-left mr-1"></i>会場一覧に戻る</button>
@@ -13952,7 +14103,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             detailEventId = eventId;
             const list = sortByStageStart_((e0.group ? events.filter(e => favGroupKey(e) === favGroupKey(e0)) : [e0])
                 .filter(e => !isHiddenGroup_(e.group))
-                .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time)));
+                .sort((a, b) => byEventTime_(a, b)));
             if (!list.length) return; // 絶対に表示しないグループだけの詳細は開かない
             document.getElementById('event-detail-body').innerHTML = liveDetailHtml(list);
             hydrateSpotifyTracks_();
@@ -14728,6 +14879,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function recoCandidates() {
             const today = dayjs().startOf('day');
             const until = today.add(13, 'day');
+            const todayStr = today.format('YYYY-MM-DD');
+            const untilStr = until.format('YYYY-MM-DD');
             const busyDates = new Set(events.filter(e => favorites.has(e.id)).map(e => e.date));
             const favGroups = new Set(events.filter(e => favorites.has(e.id) && e.group).map(e => e.group));
             const favLiveKeys = new Set(events.filter(e => favorites.has(e.id)).map(favGroupKey));
@@ -14755,8 +14908,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const dayClassByKey = {};
             events.forEach(e => {
                 if (!e.group) return;
-                const d = dayjs(e.date);
-                if (!d.isValid() || d.isBefore(today) || d.isAfter(until)) return;
+                // 日付は文字列のまま範囲判定する（dayjs を予定ごとに作ると重い）
+                if (!e.date || e.date < todayStr || e.date > untilStr) return;
                 if (busyDates.has(e.date)) return;
                 const dc = calDayClass(e.date);
                 if (dc.type === 'busy') return;
@@ -14769,7 +14922,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
             const perkCache = {};
             const hasPerk = g => {
-                if (!(g in perkCache)) perkCache[g] = !!(tokutenByGroup[g] || tokutenFlagEvent_(g));
+                if (!(g in perkCache)) perkCache[g] = !!(tokutenByGroup[g] || tokutenFlagEventCached_(g));
                 return perkCache[g];
             };
 
@@ -14978,6 +15131,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function hashigoCandidates() {
             const today = dayjs().startOf('day');
             const until = today.add(HASHIGO_HORIZON_DAYS, 'day');
+            const todayStr = today.format('YYYY-MM-DD');
+            const untilStr = until.format('YYYY-MM-DD');
             const favGroups = new Set(events.filter(e => favorites.has(e.id) && e.group).map(e => e.group));
             const attendedGroups = new Set();
             Object.keys(attendLogs).forEach(id => {
@@ -14990,8 +15145,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             events.forEach(e => {
                 if (!e.group) return;
                 if (isHiddenGroup_(e.group)) return;
-                const d = dayjs(e.date);
-                if (!d.isValid() || d.isBefore(today) || d.isAfter(until)) return;
+                // 日付は文字列のまま範囲判定する（dayjs を予定ごとに作ると重い）
+                if (!e.date || e.date < todayStr || e.date > untilStr) return;
                 const k = favGroupKey(e);
                 if (!byLive.has(k)) byLive.set(k, []);
                 byLive.get(k).push(e);
@@ -15350,6 +15505,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function rouletteCandidates() {
             const today = dayjs().startOf('day');
             const until = today.add(6, 'day');
+            const todayStr = today.format('YYYY-MM-DD');
+            const untilStr = until.format('YYYY-MM-DD');
             const favLiveKeys = new Set(events.filter(e => favorites.has(e.id)).map(favGroupKey));
             const favGroups = new Set(events.filter(e => favorites.has(e.id) && e.group).map(e => e.group));
 
@@ -15368,8 +15525,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const byLive = new Map();
             events.forEach(e => {
                 if (!e.group) return;
-                const d = dayjs(e.date);
-                if (!d.isValid() || d.isBefore(today) || d.isAfter(until)) return;
+                // 日付は文字列のまま範囲判定する（dayjs を予定ごとに作ると重い）
+                if (!e.date || e.date < todayStr || e.date > untilStr) return;
                 if (!matchesEventFilters(e)) return;
                 const k = favGroupKey(e);
                 if (favLiveKeys.has(k)) return;
@@ -15449,12 +15606,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         // 今日の現場バナーの追従位置はヘッダーの実測の高さに合わせる（タブがヘッダーに入り高さが変わるため、固定値では合わない）
+        // offsetHeight の読み取りは、描画直後だとレイアウト計算をその場で
+        // 引き起こして重くなるため、次のフレームにまとめて行う
+        let todayBannerFixQueued_ = false;
         function fixTodayBannerOffset() {
-            const header = document.querySelector('header');
-            const banner = document.querySelector('.today-live-banner');
-            if (header && banner) {
-                banner.style.top = (header.offsetHeight + 8) + 'px';
-            }
+            if (todayBannerFixQueued_) return;
+            todayBannerFixQueued_ = true;
+            requestAnimationFrame(() => {
+                todayBannerFixQueued_ = false;
+                const header = document.querySelector('header');
+                const banner = document.querySelector('.today-live-banner');
+                if (header && banner) {
+                    banner.style.top = (header.offsetHeight + 8) + 'px';
+                }
+            });
         }
 
         function todayLiveCardHtml() {
@@ -19684,7 +19849,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const e0 = events.find(e => e.id === eventId);
             if (!e0) return;
             const list = (e0.group ? events.filter(e => favGroupKey(e) === favGroupKey(e0)) : [e0])
-                .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+                .sort((a, b) => byEventTime_(a, b));
             document.getElementById('trip-modal').classList.remove('hidden');
             tripRenderPlan_(list);
         }
@@ -20058,7 +20223,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const { qNorm, qKana } = searchQueryPrep_(rawQuery);
             const seen = new Set();
             const lives = [];
-            const sorted = events.slice().sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+            const sorted = events.slice().sort((a, b) => byEventTime_(a, b));
             for (const e of sorted) {
                 if (isHiddenGroup_(e.group)) continue; // 絶対に表示しないグループ
                 if (!searchCoMatches_(e)) continue;
@@ -20102,6 +20267,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     </div>
                 `;
             }).join('');
+        }
+
+        // 検索欄の入力は少し待ってから描く（1文字ごとの全件走査で固まるのを防ぐ）。
+        // 候補タップなど他の経路は renderSearchResults() を直接呼ぶので即時反映のまま。
+        let searchInputTimer_ = null;
+        function onSearchInput_() {
+            if (searchInputTimer_) clearTimeout(searchInputTimer_);
+            searchInputTimer_ = setTimeout(() => { searchInputTimer_ = null; renderSearchResults(); }, 180);
         }
 
         function renderSearchResults() {
@@ -20187,7 +20360,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     const hay = searchHaystack_(e);
                     return hay.includes(qNorm) || (qKana && hay.includes(qKana));
                 })
-                .sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time))
+                .sort((a, b) => byEventTime_(a, b))
                 .slice(0, 50) : [];
 
             if (matches.length === 0) {
@@ -20232,7 +20405,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             while (listSegments && listSegIdx < listSegments.length) {
                 const seg = listSegments[listSegIdx];
                 if (used > 0 && used + seg.count > budget) break;
-                html += seg.html;
+                html += segmentHtml_(seg);
                 used += seg.count;
                 listSegIdx++;
                 if (used >= budget) break;
@@ -20411,7 +20584,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function renderListView() {
             const container = document.getElementById('view-list');
 
-            let filtered = events.slice().sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+            let filtered = events.slice().sort((a, b) => byEventTime_(a, b));
             filtered = filtered.filter(e => matchesEventFilters(e));
 
             // 過去の予定（今日より前）は、トグルがオフの間は表示しない
@@ -20466,7 +20639,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
             let filtered = events.filter(e => favorites.has(e.id));
             filtered = filtered.filter(e => matchesEventFilters(e));
-            filtered = filtered.sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+            filtered = filtered.sort((a, b) => byEventTime_(a, b));
 
             const todayStr = dayjs().format('YYYY-MM-DD');
             if (!showPastEvents) {
@@ -20506,29 +20679,42 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             });
 
             const lives = [...liveMap.values()].sort(
-                (a, b) => new Date(a[0].date + ' ' + a[0].time) - new Date(b[0].date + ' ' + b[0].time)
+                (a, b) => byEventTime_(a[0], b[0])
             );
 
+            // ここでは日付ごとの束に分けるだけにして、HTMLは必要になった時に
+            // segmentHtml_ が組み立てる（全件ぶんのHTML生成が数秒かかるため）
             const segments = [];
-            let segHtml = '';
-            let segCount = 0;
-            let lastDate = '';
-
+            let cur = null;
             lives.forEach(list => {
+                const date = list[0].date;
+                if (!cur || cur.date !== date) {
+                    cur = { date, lives: [], count: 0, html: null };
+                    segments.push(cur);
+                }
+                cur.lives.push(list);
+                cur.count++;
+            });
+            return segments;
+        }
+
+        // セグメント（1日分）のHTMLを組み立てる。初めて必要になった時だけ作り、使い回す
+        function segmentHtml_(seg) {
+            if (seg.html != null) return seg.html;
+            let segHtml = '';
+            seg.lives.forEach(list => {
                 const rep = list[0];
                 const isMulti = list.length > 1;
                 const dateFormatted = dayjs(rep.date).isValid() ? dayjs(rep.date).format('M月D日(dd)') : rep.date;
                 const isToday = dayjs(rep.date).isToday();
 
-                if (rep.date !== lastDate) {
-                    if (segHtml) { segments.push({ html: segHtml, count: segCount }); segHtml = ''; segCount = 0; }
+                if (list === seg.lives[0]) {
                     segHtml += `
                         <div data-date="${escapeHtml(rep.date)}" class="scroll-mt-[140px] flex items-center space-x-2 pt-3 pb-1 px-1">
                             <h3 class="font-extrabold text-slate-700 text-sm">${dateFormatted}</h3>
                             ${isToday ? '<span class="px-2 py-0.5 bg-pink-500 text-white text-[10px] font-bold rounded-full shadow-sm shadow-pink-500/30">今日</span>' : ''}
                         </div>
                     `;
-                    lastDate = rep.date;
                 }
 
                 const cardKey = 'live_' + list.map(e => e.id).join('|');
@@ -20596,20 +20782,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     </div>
                     </div>
                 `;
-                segCount++;
             });
-            if (segHtml) segments.push({ html: segHtml, count: segCount });
-            return segments;
+            seg.html = segHtml;
+            return seg.html;
         }
 
         // 従来の呼び出し用：全セグメントを連結したHTMLを返す
         function buildEventCardsHtml(filtered, isGoingView) {
-            return buildEventCardSegments(filtered, isGoingView).map(s => s.html).join('');
+            return buildEventCardSegments(filtered, isGoingView).map(s => segmentHtml_(s)).join('');
         }
 
         // 日セル1個分のHTML（月表示のセル格納化：前後の月の日も薄く埋める）
         function monthCellHtml_(dateStr, dayNum, dim) {
-            const dayEvents = events.filter(e => e.date === dateStr && matchesEventFilters(e) && (!monthShowFavoritesOnly || favorites.has(e.id)));
+            // 日別の予定は renderMonthView が1回の走査で用意した索引から引く
+            const dayEvents = monthCellEvents_ ? (monthCellEvents_.get(dateStr) || []) : events.filter(e => e.date === dateStr && matchesEventFilters(e) && (!monthShowFavoritesOnly || favorites.has(e.id)));
             const hasSpecial = dayEvents.some(e => specialEventInfo(e));
             const isSelected = selectedDate === dateStr;
             const isToday = dayjs().format('YYYY-MM-DD') === dateStr;
@@ -20620,8 +20806,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             dayEvents.forEach(e => {
                 if (colors.length >= 3 || !e.group || seen.has(e.group)) return;
                 seen.add(e.group);
-                const go = groups.find(g => g.name === e.group);
-                colors.push(go ? go.color : '#ec4899');
+                colors.push(monthGroupColor_ && monthGroupColor_.has(e.group) ? monthGroupColor_.get(e.group) : '#ec4899');
             });
             const dots = colors.length
                 ? `<span class="dots">${colors.map(c => `<span class="cdot" style="background:${c}"></span>`).join('')}</span>`
@@ -20639,11 +20824,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             updateMonthModeButtons();
             // ライブ熱量：読み込み済みイベント全件（絞り込み不問）の日別件数を数える。
             // 未来分は全組・全期間が読み込み済み。過去月は表示時に読み込まれた月だけが対象。
-            monthHeatMap_ = null;
-            if (monthHeat_) {
-                monthHeatMap_ = {};
-                events.forEach(e => { if (e.date) monthHeatMap_[e.date] = (monthHeatMap_[e.date] || 0) + 1; });
-            }
+            // 熱量カウントとセル用の日別一覧を、予定全件の1回の走査でまとめて作る
+            // （以前は42セルそれぞれが全件を絞り込み直していて重かった）。
+            monthHeatMap_ = monthHeat_ ? {} : null;
+            monthCellEvents_ = new Map();
+            monthGroupColor_ = new Map(groups.map(g => [g.name, g.color]));
+            events.forEach(e => {
+                if (!e.date) return;
+                if (monthHeatMap_) monthHeatMap_[e.date] = (monthHeatMap_[e.date] || 0) + 1;
+                if (!matchesEventFilters(e)) return;
+                if (monthShowFavoritesOnly && !favorites.has(e.id)) return;
+                if (!monthCellEvents_.has(e.date)) monthCellEvents_.set(e.date, []);
+                monthCellEvents_.get(e.date).push(e);
+            });
             const heatBtn = document.getElementById('month-heat-btn');
             if (heatBtn) { heatBtn.classList.toggle('on', monthHeat_); heatBtn.setAttribute('aria-pressed', monthHeat_ ? 'true' : 'false'); }
             const heatLegend = document.getElementById('month-heat-legend');
@@ -20696,11 +20889,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
             const strip = document.getElementById('week-strip');
             const weekdayNames = ['日', '月', '火', '水', '木', '金', '土'];
+            // 7日分をまとめて1回の走査で引く（日ごとに全件を絞り込み直さない）
+            const weekDates_ = new Set();
+            for (let i = 0; i < 7; i++) weekDates_.add(currentWeek.add(i, 'day').format('YYYY-MM-DD'));
+            const weekByDate_ = new Map();
+            events.forEach(e => {
+                if (!weekDates_.has(e.date) || !matchesEventFilters(e)) return;
+                if (!weekByDate_.has(e.date)) weekByDate_.set(e.date, []);
+                weekByDate_.get(e.date).push(e);
+            });
             let html = '';
             for (let i = 0; i < 7; i++) {
                 const d = currentWeek.add(i, 'day');
                 const dateStr = d.format('YYYY-MM-DD');
-                const dayEvents = events.filter(e => e.date === dateStr && matchesEventFilters(e));
+                const dayEvents = weekByDate_.get(dateStr) || [];
                 const count = dayEvents.length;
                 const hasSpecial = count > 0 && dayEvents.some(e => specialEventInfo(e));
                 const isSelected = selectedDate === dateStr;
@@ -20983,6 +21185,50 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!fullDataLoaded && currentMonth.isBefore(dayjs().startOf('month'))) ensurePastMonth(currentMonth.format('YYYY-MM'));
         }
 
+        // ==== 年月ジャンプ（タイトルタップで年・月を選んで直接移動） ====
+        let monthJumpYear_ = null;
+        function openMonthJump_() {
+            monthJumpYear_ = currentMonth.year();
+            renderMonthJump_();
+            document.getElementById('month-jump-modal').classList.remove('hidden');
+        }
+        function shiftMonthJumpYear_(d) {
+            const y = (monthJumpYear_ || currentMonth.year()) + d;
+            if (y < 2020 || y > 2030) return;
+            monthJumpYear_ = y;
+            renderMonthJump_();
+        }
+        function renderMonthJump_() {
+            const y = monthJumpYear_ || currentMonth.year();
+            const label = document.getElementById('mj-year-label');
+            if (label) label.textContent = y + '年';
+            const grid = document.getElementById('mj-months');
+            if (!grid) return;
+            const curY = currentMonth.year(), curM = currentMonth.month() + 1;
+            const thisY = dayjs().year(), thisM = dayjs().month() + 1;
+            let html = '';
+            for (let m = 1; m <= 12; m++) {
+                const isCur = y === curY && m === curM;
+                const isThis = y === thisY && m === thisM;
+                html += `<button onclick="jumpToMonth_(${y}, ${m})" class="py-2.5 rounded-2xl text-xs font-bold border transition ${isCur ? 'bg-pink-500 text-white border-pink-500' : 'bg-white text-slate-600 border-slate-200'}">${m}月${isThis && !isCur ? '<span class="block text-[9px] font-bold text-pink-400">今月</span>' : ''}</button>`;
+            }
+            grid.innerHTML = html;
+        }
+        function jumpToMonth_(y, m) {
+            const target = dayjs(`${y}-${String(m).padStart(2, '0')}-01`);
+            if (!target.isValid()) return;
+            currentMonth = target.startOf('month');
+            // 選択日も移動先の月へ寄せる（今月なら今日、それ以外は1日）
+            const now = dayjs();
+            selectedDate = (target.year() === now.year() && target.month() === now.month())
+                ? now.format('YYYY-MM-DD')
+                : target.format('YYYY-MM-DD');
+            closeModal('month-jump-modal');
+            // 過去月は renderMonthView 内の ensurePastMonth が月単位で読み込み、
+            // 取得後に loadPastMonth_ → render() で再描画される
+            renderMonthView();
+        }
+
         function toggleMenu() {
             const menu = document.getElementById('side-menu');
             const panel = menu.querySelector('div > div');
@@ -21017,6 +21263,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!e) return;
             document.getElementById('modal-edit-id').value = id;
             document.getElementById('modal-group-custom').value = e.group || '';
+            const groupSearchEl = document.getElementById('modal-group-search');
+            if (groupSearchEl) groupSearchEl.value = '';
             document.getElementById('modal-title').value = e.title;
             document.getElementById('modal-date').value = e.date;
             document.getElementById('modal-time').value = e.time;
@@ -21550,7 +21798,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
             if (newOnes.length === 0) return;
 
-            const sorted = newOnes.slice().sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+            const sorted = newOnes.slice().sort((a, b) => byEventTime_(a, b));
             const first = sorted[0];
             const dateFormatted = dayjs(first.date).isValid() ? dayjs(first.date).format('M/D') : first.date;
             const body = newOnes.length === 1
