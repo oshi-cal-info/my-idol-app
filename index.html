@@ -2267,7 +2267,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2248</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2326</div>
             </div>
         </div>
     </div>
@@ -2530,6 +2530,30 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
     <div id="group-action-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center" onclick="closeModal('group-action-modal')">
         <div class="sheet-card w-full max-w-sm p-5 pb-6 max-h-[85vh] overflow-y-auto" onclick="event.stopPropagation()">
             <div id="group-action-body"></div>
+        </div>
+    </div>
+
+    <!-- 画像シェア範囲選択モーダル -->
+    <div id="share-range-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-[80] hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) closeModal('share-range-modal')">
+        <div class="sheet-card w-full max-w-sm p-5 pb-6" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between px-1" style="margin:10px 10px 8px">
+                <span class="font-bold text-sm text-slate-800">画像シェアの範囲</span>
+                <button onclick="closeModal('share-range-modal')" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center flex-shrink-0 ml-2"><span class="fa-solid fa-xmark"></span></button>
+            </div>
+            <button onclick="chooseShareRange_(false)" class="w-full flex items-center space-x-3 p-3 rounded-2xl hover:bg-pink-50/60 transition text-left">
+                <span class="fa-solid fa-calendar-days text-pink-500 w-5 text-center flex-shrink-0"></span>
+                <span>
+                    <span class="block text-xs font-bold text-slate-700">先の予定だけ</span>
+                    <span id="share-range-future-sub" class="block text-[11px] text-slate-400 font-semibold mt-0.5"></span>
+                </span>
+            </button>
+            <button onclick="chooseShareRange_(true)" class="w-full flex items-center space-x-3 p-3 rounded-2xl hover:bg-pink-50/60 transition text-left">
+                <span class="fa-solid fa-clock-rotate-left text-purple-500 w-5 text-center flex-shrink-0"></span>
+                <span>
+                    <span class="block text-xs font-bold text-slate-700">過去の予定も含める</span>
+                    <span id="share-range-all-sub" class="block text-[11px] text-slate-400 font-semibold mt-0.5"></span>
+                </span>
+            </button>
         </div>
     </div>
 
@@ -9499,6 +9523,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         sheetDrag_('event-detail-modal', () => closeEventDetail());
         sheetDrag_('group-list-modal', () => closeModal('group-list-modal'));
         sheetDrag_('group-action-modal', () => closeModal('group-action-modal'));
+        sheetDrag_('share-range-modal', () => closeModal('share-range-modal'));
         sheetDrag_('venue-modal', () => closeModal('venue-modal'));
         sheetDrag_('group-links-modal', () => closeModal('group-links-modal'));
 
@@ -11389,12 +11414,37 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             ctx.restore();
         }
 
+        // 画像シェアの対象範囲の振り分け：先の予定（今日以降）が既定。
+        // getFavoriteLives() 自体は日付で絞らない（端末の履歴から復元された過去分も含む）ため、ここで範囲を分ける
+        function shareFavSplit_() {
+            const all = getFavoriteLives();
+            const todayStr = dayjs().format('YYYY-MM-DD');
+            const future = all.filter(list => list[0] && list[0].date >= todayStr);
+            return { all, future };
+        }
+
         async function shareImageOfFavorites() {
-            const lives = getFavoriteLives();
-            if (lives.length === 0) {
+            const { all, future } = shareFavSplit_();
+            if (all.length === 0) {
                 alert('お気に入りのライブがまだありません');
                 return;
             }
+            // 過去分が無いとき・先の予定が無いときは、選ばせずそのまま作る
+            if (all.length === future.length) { generateShareImageOfFavorites_(future, false); return; }
+            if (future.length === 0) { generateShareImageOfFavorites_(all, true); return; }
+            document.getElementById('share-range-future-sub').textContent = `これからの予定 ${future.length} 件`;
+            document.getElementById('share-range-all-sub').textContent = `全 ${all.length} 件（過去 ${all.length - future.length} 件を含む）`;
+            document.getElementById('share-range-modal').classList.remove('hidden');
+        }
+
+        function chooseShareRange_(includePast) {
+            closeModal('share-range-modal');
+            const { all, future } = shareFavSplit_();
+            generateShareImageOfFavorites_(includePast ? all : future, includePast);
+        }
+
+        async function generateShareImageOfFavorites_(lives, includePast) {
+            if (!lives || lives.length === 0) return;
             const FONT = '"Zen Maru Gothic", sans-serif';
             try { await Promise.all([document.fonts.load('900 58px "Zen Maru Gothic"'), document.fonts.load('700 30px "Zen Maru Gothic"'), document.fonts.load('500 28px "Zen Maru Gothic"')]); } catch (e) {}
             const pal = shareFavPalette_();
@@ -11510,7 +11560,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
                 ctx.fillStyle = pal.onVariant;
                 ctx.font = '700 27px ' + FONT;
-                const sub = `MY LIVE SCHEDULE ・ 全${lives.length}件` + (pageCount > 1 ? ` ・ ${pageIndex + 1} / ${pageCount}` : '');
+                const sub = `MY LIVE SCHEDULE ・ 全${lives.length}件` + (includePast ? ' ・ 過去の予定を含む' : '') + (pageCount > 1 ? ` ・ ${pageIndex + 1} / ${pageCount}` : '');
                 ctx.fillText(sub, PAD + 118, 158);
 
                 let y = HEADER_H;
