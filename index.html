@@ -2036,6 +2036,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             <button id="past-toggle-btn" onclick="togglePastEvents()" title="過去の予定を表示" class="mini-btn">
                 <i class="fa-solid fa-clock-rotate-left"></i>
             </button>
+            <button id="geo-near-btn" onclick="toggleGeoMode_('near')" title="現在地から近い順（今日〜今週末）" class="mini-btn">
+                <i class="fa-solid fa-location-dot"></i>
+            </button>
+            <button id="geo-go-btn" onclick="toggleGeoMode_('go')" title="今から行けるライブ" class="mini-btn">
+                <i class="fa-solid fa-person-running"></i>
+            </button>
         </div>
 
         <!-- リストビュー -->
@@ -2227,6 +2233,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-cloud-sun-rain mr-1.5"></i> <span id="wxfx-toggle-label">天気の演出：オン</span>
             </button>
             <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">公演カードの中に、その公演の天気に合わせた雨・雪・晴れの演出を薄く出します。オフにすると、カウントダウンカード内の演出も含めて全部止まります。</p>
+            <button id="geo-toggle-btn" onclick="toggleGeoEnabled_()" class="mt-3 w-full py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">
+                <i class="fa-solid fa-location-dot mr-1.5"></i> <span id="geo-toggle-label">位置情報の利用：オン</span>
+            </button>
+            <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">「近くのライブ」「今から行ける」で使う現在地は、あなたの端末の中だけで計算し、サーバーへ送ったり保存したりしません。位置を取るのは、それらのボタンを押したときだけです。オフにすると、位置を取る処理自体が止まります。</p>
             </div>
             <div class="drawer-sec">
                 <p class="fld-label">ツール</p>
@@ -2255,7 +2265,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2241</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2159</div>
             </div>
         </div>
     </div>
@@ -15122,6 +15132,206 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return out.slice(0, 3);
         }
 
+        // ==== 位置情報パーソナライズ（端末内処理のみ） ====
+        // 現在地はメモリ上の変数 geoPos_ にだけ持つ。localStorage・Firestore・外部APIへ
+        // 座標を送る経路は作らない（保存されるのは「利用する/しない」の設定だけ）。
+        // 取得は「近くのライブ」「今から行ける」のボタンを押したときだけ。起動時の自動取得はしない。
+        // 設定オフのときは geoAcquire_ が即座に諦める＝取得コード自体が動かない。
+        const GEO_ENABLED_KEY_ = 'oshi_geo_enabled';
+        let geoPos_ = null;   // {lat, lon, at} メモリのみ。再読み込みで消える
+        let geoMode_ = 'off'; // 'off' | 'near' | 'go'
+        let geoBusy_ = false;
+
+        function geoEnabled_() {
+            try { return localStorage.getItem(GEO_ENABLED_KEY_) !== '0'; } catch (e) { return true; }
+        }
+        function updateGeoToggleUI_() {
+            const label = document.getElementById('geo-toggle-label');
+            const btn = document.getElementById('geo-toggle-btn');
+            if (label) label.textContent = geoEnabled_() ? '位置情報の利用：オン' : '位置情報の利用：オフ';
+            if (btn) btn.classList.toggle('opacity-50', !geoEnabled_());
+        }
+        function toggleGeoEnabled_() {
+            const next = !geoEnabled_();
+            try { localStorage.setItem(GEO_ENABLED_KEY_, next ? '1' : '0'); } catch (e) {}
+            if (!next) { geoPos_ = null; geoMode_ = 'off'; updateGeoModeUI_(); }
+            updateGeoToggleUI_();
+            render();
+            showSnackbar_(next ? '位置情報の利用をオンにしました' : '位置情報の利用をオフにしました');
+        }
+
+        function geoAcquire_(done) {
+            if (!geoEnabled_()) {
+                showSnackbar_('位置情報の利用がオフです。メニューの「画面と演出」からオンにできます');
+                if (done) done(false);
+                return;
+            }
+            if (!('geolocation' in navigator)) {
+                showSnackbar_('このブラウザは位置情報に対応していません');
+                if (done) done(false);
+                return;
+            }
+            if (geoBusy_) return;
+            geoBusy_ = true;
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    geoBusy_ = false;
+                    geoPos_ = { lat: pos.coords.latitude, lon: pos.coords.longitude, at: Date.now() };
+                    if (done) done(true);
+                },
+                () => {
+                    geoBusy_ = false;
+                    showSnackbar_('現在地を取得できませんでした（位置情報の許可設定をご確認ください）');
+                    if (done) done(false);
+                },
+                { timeout: 10000, maximumAge: 300000 }
+            );
+        }
+
+        function toggleGeoMode_(mode) {
+            if (!geoEnabled_()) {
+                showSnackbar_('位置情報の利用がオフです。メニューの「画面と演出」からオンにできます');
+                return;
+            }
+            if (geoMode_ === mode) { geoModeOff_(); return; }
+            const apply = ok => { if (ok) { geoMode_ = mode; updateGeoModeUI_(); render(); } };
+            if (geoPos_ && Date.now() - geoPos_.at < 10 * 60 * 1000) apply(true);
+            else geoAcquire_(apply);
+        }
+        function geoModeOff_() {
+            geoMode_ = 'off';
+            updateGeoModeUI_();
+            render();
+        }
+        function geoRefresh_() {
+            geoAcquire_(ok => { if (ok) render(); });
+        }
+        function updateGeoModeUI_() {
+            const near = document.getElementById('geo-near-btn');
+            const go = document.getElementById('geo-go-btn');
+            if (near) near.className = 'mini-btn' + (geoMode_ === 'near' ? ' on' : '');
+            if (go) go.className = 'mini-btn' + (geoMode_ === 'go' ? ' on' : '');
+        }
+
+        // 束ねた公演の会場までの直線距離（km）。現在地が無い・座標が引けない場合は null。
+        function geoListKm_(list) {
+            if (!geoPos_ || !list || !list.length) return null;
+            for (const e of list) {
+                const loc = effectiveLocation(e);
+                if (!loc) continue;
+                const c = tripVenueCoords_(loc);
+                if (c) return tripDistanceKm_(geoPos_, c);
+            }
+            return null;
+        }
+        function geoKmLabel_(km) {
+            if (km === null || km === undefined) return '';
+            return km < 10 ? '約' + km.toFixed(1) + 'km' : '約' + Math.round(km) + 'km';
+        }
+
+        // カードに出す距離バッジ。現在地を取得した時だけ、その場で計算して表示する（保存しない）。
+        function geoBadgeHtml_(list) {
+            if (!geoPos_) return '';
+            const km = geoListKm_(list);
+            if (km === null) return '';
+            let extra = '';
+            if (geoMode_ === 'go') {
+                const slack = geoSlackMin_(list);
+                if (slack !== null && slack >= 0) extra = ' ・ あと約' + slack + '分の余裕';
+            }
+            return `<span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-500"><i class="fa-solid fa-location-dot mr-1 text-[9px]"></i>${geoKmLabel_(km)}${extra}</span>`;
+        }
+
+        // 「今から行ける」判定：所要時間の目安（直線距離×3.5分/km＋乗り換え・徒歩ぶん10分）と
+        // 開演時刻を比べ、今出れば間に合う余裕（分）を返す。判定できなければ null。
+        const GEO_TRAVEL_MIN_PER_KM_ = 3.5;
+        const GEO_TRAVEL_BASE_MIN_ = 10;
+        function geoSlackMin_(list) {
+            if (!geoPos_ || !list || !list.length) return null;
+            const km = geoListKm_(list);
+            if (km === null) return null;
+            let start = null;
+            list.forEach(e => {
+                const m = hashigoTimeMin_(e.time);
+                if (m !== null && (start === null || m < start)) start = m;
+            });
+            if (start === null) return null;
+            const now = dayjs();
+            const nowMin = now.hour() * 60 + now.minute();
+            return Math.floor(start - nowMin - (km * GEO_TRAVEL_MIN_PER_KM_ + GEO_TRAVEL_BASE_MIN_));
+        }
+        // 今日の予定のうち「今から行ける」ものだけに絞る（束ね単位で判定し、行単位で残す）
+        function geoReachableEvents_(filtered) {
+            const liveMap = new Map();
+            filtered.forEach(e => {
+                const key = e.group ? favGroupKey(e) : 'solo__' + e.id;
+                if (!liveMap.has(key)) liveMap.set(key, []);
+                liveMap.get(key).push(e);
+            });
+            const keep = new Set();
+            liveMap.forEach(list => {
+                const s = geoSlackMin_(list);
+                if (s !== null && s >= 0) list.forEach(e => keep.add(e.id));
+            });
+            return filtered.filter(e => keep.has(e.id));
+        }
+
+        // 近い順モードのセグメント：距離帯ごとに束ね、中は距離→時刻順
+        function geoBandOf_(km) {
+            if (km === null) return { key: 4, label: '距離が分からない会場' };
+            if (km < 3) return { key: 0, label: '現在地から 〜3km' };
+            if (km < 10) return { key: 1, label: '現在地から 3〜10km' };
+            if (km < 25) return { key: 2, label: '現在地から 10〜25km' };
+            return { key: 3, label: '現在地から 25km〜' };
+        }
+        function buildGeoNearSegments_(filtered) {
+            const liveMap = new Map();
+            filtered.forEach(e => {
+                const key = e.group ? favGroupKey(e) : 'solo__' + e.id;
+                if (!liveMap.has(key)) liveMap.set(key, []);
+                liveMap.get(key).push(e);
+            });
+            const lives = [...liveMap.values()].map(list => ({ list, km: geoListKm_(list) }));
+            lives.sort((a, b) => {
+                const ka = a.km === null ? Infinity : a.km;
+                const kb = b.km === null ? Infinity : b.km;
+                if (ka !== kb) return ka - kb;
+                return byEventTime_(a.list[0], b.list[0]);
+            });
+            const segments = [];
+            let cur = null;
+            lives.forEach(item => {
+                const band = geoBandOf_(item.km);
+                if (!cur || cur.bandKey !== band.key) {
+                    cur = { date: item.list[0].date, bandKey: band.key, bandLabel: band.label, lives: [], count: 0, html: null };
+                    segments.push(cur);
+                }
+                cur.lives.push(item.list);
+                cur.count++;
+            });
+            return segments;
+        }
+
+        // 位置情報モード中の状態バー（モード名・取得時刻・再取得/解除）
+        function geoStatusBarHtml_() {
+            if (geoMode_ === 'off' || !geoPos_) return '';
+            const mins = Math.max(0, Math.round((Date.now() - geoPos_.at) / 60000));
+            const when = mins <= 0 ? 'たった今' : '約' + mins + '分前';
+            const title = geoMode_ === 'near' ? '現在地から近い順（今日〜今週末）' : '今から行けるライブ（今日）';
+            return `
+                <div class="xl-span bg-white border-2 border-purple-200 rounded-3xl px-4 py-3 shadow-sm flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-black text-slate-800"><i class="fa-solid fa-location-dot text-purple-500 mr-1.5"></i>${title}</p>
+                        <p class="text-[10px] text-slate-400 font-semibold mt-0.5">現在地は${when}に取得 ・ 端末の中だけで使っています（保存・送信なし）</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button type="button" onclick="geoRefresh_()" class="text-[10px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-500">再取得</button>
+                        <button type="button" onclick="geoModeOff_()" class="text-[10px] font-bold px-2.5 py-1.5 rounded-full bg-purple-100 text-purple-500">解除</button>
+                    </div>
+                </div>
+            `;
+        }
+
         // ==== パーソナル見どころ（あなた向け） ====
         // 推しランク・行く予定・参戦履歴から、端末内でルールベースに組み立てる個人版の見どころ。
         // 外部AI・外部送信は使わない（無料運用の範囲）。全員共通の見どころメモ（midokoro.json）とは別物。
@@ -21266,6 +21476,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 filtered = filtered.filter(e => e.date >= todayStr);
             }
 
+            // 位置情報モード（端末内のみ）：近い順は今日〜今週の日曜までを距離帯で並べる
+            let geoSegments = null;
+            if (geoPos_ && geoMode_ === 'near') {
+                const weekEndStr = dayjs().add((7 - dayjs().day()) % 7, 'day').format('YYYY-MM-DD');
+                filtered = filtered.filter(e => e.date >= todayStr && e.date <= weekEndStr);
+                geoSegments = buildGeoNearSegments_(filtered);
+            }
+
             if (filtered.length === 0) {
                 teardownListObserver_();
                 listSegments = null;
@@ -21276,7 +21494,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <p class="text-xs text-slate-400 font-medium">予定がありません</p>
                     </div>
                 ` : skeletonCardsHtml_(3);
-                container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + emptyBox;
+                container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + emptyBox;
                 initSpecialSwipe_(container);
                 fixTodayBannerOffset();
                 hydrateWeather();
@@ -21284,11 +21502,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
 
             teardownListObserver_();
-            listSegments = buildEventCardSegments(filtered);
+            listSegments = geoSegments || buildEventCardSegments(filtered);
             listSegIdx = 0;
             const firstHtml = takeListSegments_(LIST_CHUNK_CARDS);
             const hasMore = listSegIdx < listSegments.length;
-            container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + firstHtml
+            container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + firstHtml
                 + (hasMore ? '<div id="list-sentinel" class="py-5 text-center text-[11px] text-slate-300"><i class="fa-solid fa-ellipsis"></i></div>' : '');
             initSpecialSwipe_(container);
             if (hasMore) {
@@ -21382,12 +21600,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const isToday = dayjs(rep.date).isToday();
 
                 if (list === seg.lives[0]) {
+                    if (seg.bandLabel) {
+                        segHtml += `
+                        <div class="flex items-center space-x-2 pt-3 pb-1 px-1">
+                            <h3 class="font-extrabold text-slate-700 text-sm"><i class="fa-solid fa-location-dot text-purple-500 mr-1.5"></i>${escapeHtml(seg.bandLabel)}</h3>
+                        </div>
+                    `;
+                    } else {
                     segHtml += `
                         <div data-date="${escapeHtml(rep.date)}" class="scroll-mt-[140px] flex items-center space-x-2 pt-3 pb-1 px-1">
                             <h3 class="font-extrabold text-slate-700 text-sm">${dateFormatted}</h3>
                             ${isToday ? '<span class="px-2 py-0.5 bg-pink-500 text-white text-[10px] font-bold rounded-full shadow-sm shadow-pink-500/30">今日</span>' : ''}
                         </div>
                     `;
+                    }
                 }
 
                 const cardKey = 'live_' + list.map(e => e.id).join('|');
@@ -21447,6 +21673,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                                 ${deadlineBadgeHtml(rep)}
                                 ${unconfirmedBadgeHtml(rep)}
                                 ${weatherBadgeHtml(rep)}
+                                ${geoBadgeHtml_(list)}
+                                ${seg.bandLabel ? `<span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">${dateFormatted}</span>` : ''}
                                 ${multiVenueBadgeHtml(rep)}
                                 ${!isMulti ? stageBadgeHtml(rep) : ''}
                                 ${chipsHtml}
@@ -22645,6 +22873,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (maybeRefreshCalBusy_()) { const cap = document.querySelector('#boot-splash .bs-cap'); if (cap) cap.textContent = 'データ確認中…'; } // カレンダー連携の自動更新は起動時の読み込み中に含める（2026-11-28 岩崎の案）
             updateTiltUI();
             updateWxFxUI();
+            updateGeoToggleUI_();
+            updateGeoModeUI_();
             startTilt_(); // 傾き演出（許可が要る端末ではトグルを押すまで始まらない）
             await fetchSheetData();
 
