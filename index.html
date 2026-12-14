@@ -2267,7 +2267,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2323</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2247</div>
             </div>
         </div>
     </div>
@@ -9624,33 +9624,51 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!animate) { void ind.offsetWidth; ind.classList.remove('no-anim'); }
         }
 
+        // バー1本分のピル装着（装着済みのバーには何もしない共通処理）。
+        // ピルは選択中ボタンの背景そのもの（ボタン自身の背景は透明にしている）ため、
+        // ピルが無いバーでは --on-primary の濃い文字がトラックの濃い背景に直接乗り、
+        // ダーク系テーマでは同系色になって読めなくなる（BUG #106）。
+        function segIndAttach_(bar) {
+            if (!bar || bar.dataset.segIndInit) return;
+            bar.dataset.segIndInit = '1';
+            const animatedSync = b => segIndSync_(b, true);
+            const ind = document.createElement('span');
+            ind.className = 'seg-ind';
+            ind.setAttribute('aria-hidden', 'true');
+            bar.insertBefore(ind, bar.firstChild);
+            bar.querySelectorAll('.seg-btn').forEach(b =>
+                new MutationObserver(() => animatedSync(bar)).observe(b, { attributes: true, attributeFilter: ['class'] }));
+            new IntersectionObserver(es => {
+                if (es.some(e => e.isIntersecting)) {
+                    segIndSync_(bar, false);
+                    // モーダル表示直後はフォント差し替え等でレイアウトが遅れて動くことがあるため、落ち着いてからもう一度合わせる
+                    setTimeout(() => segIndSync_(bar, false), 480);
+                }
+            }).observe(bar);
+            if ('ResizeObserver' in window) new ResizeObserver(() => segIndSync_(bar, Date.now() < (bar._segAnimUntil || 0))).observe(bar);
+            bar.addEventListener('click', () => requestAnimationFrame(() => animatedSync(bar)));
+        }
+
         (function initSegInds_() {
             const bars = [...document.querySelectorAll('.seg-bar')];
-            if (bars.length === 0) return;
             // 選択変更では1回だけ滑らせる。バー幅が後から変わった場合は ResizeObserver が
             // 補正する（滑走中ならアニメーションのまま目標だけ差し替え、終わっていれば即合わせ）
-            const animatedSync = bar => segIndSync_(bar, true);
-            bars.forEach(bar => {
-                const ind = document.createElement('span');
-                ind.className = 'seg-ind';
-                ind.setAttribute('aria-hidden', 'true');
-                bar.insertBefore(ind, bar.firstChild);
-                bar.querySelectorAll('.seg-btn').forEach(b =>
-                    new MutationObserver(() => animatedSync(bar)).observe(b, { attributes: true, attributeFilter: ['class'] }));
-                new IntersectionObserver(es => {
-                    if (es.some(e => e.isIntersecting)) {
-                        segIndSync_(bar, false);
-                        // モーダル表示直後はフォント差し替え等でレイアウトが遅れて動くことがあるため、落ち着いてからもう一度合わせる
-                        setTimeout(() => segIndSync_(bar, false), 480);
-                    }
-                }).observe(bar);
-                if ('ResizeObserver' in window) new ResizeObserver(() => segIndSync_(bar, Date.now() < (bar._segAnimUntil || 0))).observe(bar);
-                bar.addEventListener('click', () => requestAnimationFrame(() => animatedSync(bar)));
-            });
+            bars.forEach(segIndAttach_);
             const syncAll = () => bars.forEach(b => segIndSync_(b, false));
             window.addEventListener('resize', syncAll);
             requestAnimationFrame(syncAll);
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncAll);
+            // 後から innerHTML で差し込まれるバー（グループモーダルの mini セグ等）にも
+            // ピルを付ける。変化の検知は rAF に寄せて1フレーム1回の走査に抑える（BUG #106）。
+            let segScanQueued_ = false;
+            new MutationObserver(() => {
+                if (segScanQueued_) return;
+                segScanQueued_ = true;
+                requestAnimationFrame(() => {
+                    segScanQueued_ = false;
+                    document.querySelectorAll('.seg-bar:not([data-seg-ind-init])').forEach(segIndAttach_);
+                });
+            }).observe(document.body, { childList: true, subtree: true });
         })();
 
         // 未来分は静的ファイル（data/future.csv）を優先して読み、取れなければ従来の
