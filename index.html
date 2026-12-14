@@ -2255,7 +2255,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2212</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2221</div>
             </div>
         </div>
     </div>
@@ -20699,6 +20699,135 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             searchInputTimer_ = setTimeout(() => { searchInputTimer_ = null; renderSearchResults(); }, 180);
         }
 
+        // ==== 自然文検索: 「今週末 都内 昼 対バン」のような文を条件に変換して絞り込む ====
+        // 端末内のルールベース変換のみ（外部AIは使わない）。条件として読めた要素が
+        // 無い文は null を返し、従来のキーワード検索にそのまま任せる。
+        const NL_TOKYO_AREAS_ = ['渋谷', '原宿・代々木', '恵比寿', '六本木', '下北沢', '赤羽', '新宿', '池袋', '大塚', '中野', '高田馬場', '品川・五反田', '秋葉原', '神田', '上野', '浅草', '日暮里', '有明・豊洲', '新木場', '銀座・有楽町', '日比谷・東京', '吉祥寺', '立川', '町田', '蒲田', '羽田'];
+        function parseNaturalQuery_(raw) {
+            let rest = String(raw || '');
+            if (!rest.trim()) return null;
+            const today = dayjs().startOf('day');
+            const cond = { labels: [] };
+            let strong = false; // 日付・時間帯・形式など、意図が明確な条件が読めたか
+            const eat = (re, fn, label, isStrong) => {
+                const m = rest.match(re);
+                if (!m) return false;
+                fn(m);
+                rest = rest.replace(re, ' ');
+                if (label) cond.labels.push(label);
+                if (isStrong) strong = true;
+                return true;
+            };
+            const dow = today.day();
+            // --- 期間 ---
+            if (!eat(/来週末/, () => { const mon = today.add((1 - dow + 7) % 7 || 7, 'day'); const sat = mon.add(5, 'day'); cond.from = sat.format('YYYY-MM-DD'); cond.to = sat.add(1, 'day').format('YYYY-MM-DD'); }, '来週末', true)) {
+                eat(/今週末|週末/, () => { const sat = dow === 0 ? today.subtract(1, 'day') : today.add(6 - dow, 'day'); cond.from = (sat.isBefore(today) ? today : sat).format('YYYY-MM-DD'); cond.to = sat.add(1, 'day').format('YYYY-MM-DD'); }, '今週末', true);
+            }
+            if (!cond.from) {
+                if (eat(/今日|本日/, () => { cond.from = cond.to = today.format('YYYY-MM-DD'); }, '今日', true)) {}
+                else if (eat(/明日/, () => { cond.from = cond.to = today.add(1, 'day').format('YYYY-MM-DD'); }, '明日', true)) {}
+                else if (eat(/明後日/, () => { cond.from = cond.to = today.add(2, 'day').format('YYYY-MM-DD'); }, '明後日', true)) {}
+                else if (eat(/今週/, () => { cond.from = today.format('YYYY-MM-DD'); cond.to = today.add((7 - dow) % 7, 'day').format('YYYY-MM-DD'); }, '今週', true)) {}
+                else if (eat(/来週/, () => { const mon = today.add((1 - dow + 7) % 7 || 7, 'day'); cond.from = mon.format('YYYY-MM-DD'); cond.to = mon.add(6, 'day').format('YYYY-MM-DD'); }, '来週', true)) {}
+                else if (eat(/今月/, () => { cond.from = today.format('YYYY-MM-DD'); cond.to = today.endOf('month').format('YYYY-MM-DD'); }, '今月', true)) {}
+                else if (eat(/(\d{1,2})月(\d{1,2})日/, (m) => { const d = dayjs(`${today.year()}-${('0' + m[1]).slice(-2)}-${('0' + m[2]).slice(-2)}`); if (d.isValid()) { cond.from = cond.to = d.format('YYYY-MM-DD'); } }, '日付指定', true)) {}
+            }
+            // --- 時間帯 ---
+            const timeEat = (re, min, max, label) => eat(re, () => { cond.timeMin = min; cond.timeMax = max; }, label, true);
+            if (!timeEat(/午前|朝(?!ラー)/, 0, 12 * 60, '午前')) {
+                if (!timeEat(/お昼|昼(?!食)/, 11 * 60, 16 * 60, '昼')) {
+                    if (!timeEat(/午後/, 12 * 60, 17 * 60, '午後')) {
+                        if (!timeEat(/夕方/, 16 * 60, 19 * 60, '夕方')) timeEat(/夜/, 17 * 60, 24 * 60, '夜');
+                    }
+                }
+            }
+            // --- エリア ---
+            eat(/都内|東京/, () => { cond.areas = NL_TOKYO_AREAS_; }, '都内');
+            if (!cond.areas) {
+                const keys = VENUE_AREAS.map(a => a[0]).sort((a, b) => b.length - a.length);
+                for (const k of keys) {
+                    if (rest.includes(k)) { cond.areas = [k]; cond.labels.push(k); rest = rest.split(k).join(' '); break; }
+                }
+            }
+            // --- 形式・その他 ---
+            eat(/対バン/, () => { cond.format = 'taiban'; }, '対バン', true);
+            eat(/ワンマン|単独/, () => { cond.format = 'oneman'; }, 'ワンマン', true);
+            eat(/フェス|FES/i, () => { cond.format = 'fes'; }, 'フェス', true);
+            eat(/特典会/, () => { cond.keywordExtra = '特典会'; }, '特典会', true);
+            eat(/無料/, () => { cond.keywordExtra = '無料'; }, '無料', true);
+            eat(/生誕/, () => { cond.keywordExtra = '生誕'; }, '生誕', true);
+            eat(/周年/, () => { cond.keywordExtra = '周年'; }, '周年', true);
+            eat(/推し/, () => { cond.oshiOnly = true; }, '推し組だけ', true);
+            cond.rest = rest.replace(/[\s　]+/g, ' ').trim();
+            if (!cond.labels.length) return null;
+            if (!strong && cond.labels.length < 2) return null; // エリア1語だけ等は従来検索に任せる
+            return cond;
+        }
+        function naturalEventOk_(e, cond, kwNorm, kwKana) {
+            if (isHiddenGroup_(e.group)) return false;
+            if (cond.from && (e.date < cond.from || e.date > cond.to)) return false;
+            if (!cond.from && e.date < dayjs().format('YYYY-MM-DD')) return false;
+            if (cond.timeMin !== undefined) {
+                const min = hashigoTimeMin_(e.time);
+                if (min === null || min < cond.timeMin || min >= cond.timeMax) return false;
+            }
+            if (cond.areas) {
+                const area = venueAreaOf(effectiveLocation(e)) || venueAreaOf(e.title);
+                if (!area || !cond.areas.includes(area)) return false;
+            }
+            if (cond.format) {
+                const n = searchCoLiveGroups_(e).size;
+                if (cond.format === 'taiban' && n < 2) return false;
+                if (cond.format === 'oneman' && !(n <= 1 || /ワンマン|単独|ONE ?MAN/i.test(e.title || ''))) return false;
+                if (cond.format === 'fes' && !/フェス|FES/i.test(e.title || '')) return false;
+            }
+            if (cond.oshiOnly) {
+                if (!e.group) return false;
+                const g = groups.find(x => x.name === e.group);
+                if (!g || ((g.rank || 0) <= 0 && g.notify === false)) return false;
+            }
+            if (cond.keywordExtra) {
+                const hay = searchHaystack_(e);
+                if (!hay.includes(searchNorm_(cond.keywordExtra))) return false;
+            }
+            if (kwNorm) {
+                const hay = searchHaystack_(e);
+                if (!(hay.includes(kwNorm) || (kwKana && hay.includes(kwKana)))) return false;
+            }
+            return true;
+        }
+        function renderNaturalResults_(container, rawQuery, cond) {
+            const { qNorm, qKana } = cond.rest ? searchQueryPrep_(cond.rest) : { qNorm: '', qKana: '' };
+            const matches = events.filter(e => naturalEventOk_(e, cond, qNorm, qKana)).sort((a, b) => byEventTime_(a, b)).slice(0, 50);
+            const chips = cond.labels.map(l => `<span class="gchip" style="cursor:default"><i class="fa-solid fa-wand-magic-sparkles text-[9px]"></i>${escapeHtml(l)}</span>`).join('')
+                + (cond.rest ? `<span class="gchip" style="cursor:default">${escapeHtml(cond.rest)}</span>` : '');
+            let h = `<div class="mb-3"><p class="text-[10px] font-black text-slate-400 tracking-wider mb-2">条件として読み取りました</p><div class="flex flex-wrap gap-1.5">${chips}</div></div>`;
+            if (!matches.length) {
+                container.innerHTML = h + `<p class="text-center text-xs text-slate-400 py-8">条件に合う予定が見つかりませんでした</p>`;
+                return;
+            }
+            h += `<p class="text-[10px] font-black text-slate-400 tracking-wider mb-2">${matches.length}件</p>`;
+            container.innerHTML = h + matches.map(e => {
+                const go = groups.find(g => g.name === e.group);
+                const c = go ? go.color : (e.group ? '#ec4899' : '#94a3b8');
+                const isFav = favorites.has(e.id);
+                const dateFormatted = dayjs(e.date).isValid() ? dayjs(e.date).format('YYYY/M/D(dd)') : e.date;
+                return `
+                    <div class="flex items-center justify-between bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3 cursor-pointer mb-2" onclick="recordSearch_(); closeSearchModal(); jumpToEvent('${e.id}')">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center space-x-2 mb-1">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0" style="background-color:${c}18;color:${c};">${escapeHtml(e.group || '個人の予定')}</span>
+                                <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">${dateFormatted} ${e.time}</span>
+                            </div>
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(e.title)}</p>
+                            ${effectiveLocation(e) ? `<p class="text-[10px] text-slate-400 truncate"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(effectiveLocation(e))}</p>` : ''}
+                        </div>
+                        <button onclick="event.stopPropagation(); toggleFavorite('${e.id}'); renderSearchResults();" class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ml-2 transition ${isFav ? 'text-pink-500' : 'text-slate-300 hover:text-pink-400'}"><i class="fa-solid fa-heart"></i></button>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function renderSearchResults() {
             const container = document.getElementById('search-results');
             const rawQuery = document.getElementById('search-input').value.trim();
@@ -20708,6 +20837,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (searchCoGroups.length) {
                 renderSearchCoResults_(container, rawQuery);
                 return;
+            }
+
+            // 自然文（「今週末 都内 昼 対バン」など）として読める文は条件検索に回す
+            if (query) {
+                const nlCond = parseNaturalQuery_(rawQuery);
+                if (nlCond) { renderNaturalResults_(container, rawQuery, nlCond); return; }
             }
 
             if (!query) {
@@ -20727,7 +20862,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             return `<button onclick="applySearch_(decodeURIComponent('${encArg_(name)}'))" class="w-full flex items-center space-x-2.5 bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3 mb-1.5 text-left"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${c}"></span><span class="text-xs font-bold text-slate-700 flex-1 truncate">${escapeHtml(name)}</span><span class="text-[10px] font-semibold text-slate-400">今後の予定 ${n}件</span></button>`;
                         }).join('');
                 }
-                container.innerHTML = h || `<p class="text-center text-xs text-slate-400 py-8">タイトル・グループ名・会場で検索できます</p>`;
+                container.innerHTML = h || `<p class="text-center text-xs text-slate-400 py-8">タイトル・グループ名・会場で検索できます<br><span class="text-[10px]">「今週末 都内 昼 対バン」のような探し方もできます</span></p>`;
                 return;
             }
 
