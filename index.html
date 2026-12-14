@@ -2255,7 +2255,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2152</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2203</div>
             </div>
         </div>
     </div>
@@ -9077,6 +9077,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (typeof g.visible === 'undefined') g.visible = true;
                 if (typeof g.notify === 'undefined') g.notify = true;
                 if (typeof g.rank !== 'number') g.rank = 0;
+                if (typeof g.notifyType !== 'string') g.notifyType = 'all';
             });
             migrateLegacyIds();
             ensureLinkGroups_();
@@ -12243,6 +12244,22 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (index >= 0) cycleGroupRank(index);
         }
 
+        // ==== 通知の種類（グループごと）: all=すべて / new=新規・変更のみ / deadline=締切のみ ====
+        // 保存は groups[].notifyType としてローカル＋Firestoreに載り、送信側（GAS push_sender）が同じ値で絞る。
+        const NOTIFY_TYPES_ = [['all', 'すべて'], ['new', '新規・変更'], ['deadline', '締切']];
+        function notifyTypeLabel_(t) {
+            return t === 'deadline' ? '締切のみ' : (t === 'new' ? '新規・変更のみ' : 'すべて');
+        }
+        function setGroupNotifyType(index, type) {
+            const g = groups[index];
+            if (!g) return;
+            g.notifyType = type;
+            saveUserData();
+            renderGroupList();
+            render();
+            openGroupLinksModal(g.name);
+        }
+
         function matchesActiveFilters(eventGroup) {
             if (!eventGroup) return true; // グループ無しの個人予定は常に表示
             if (isHiddenGroup_(eventGroup)) return false; // 絶対に表示しないグループ
@@ -12469,7 +12486,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         </span>
                         <span class="flex-1 min-w-0">
                             <span class="gl-name block text-[13px] font-bold ${isHidden ? 'text-slate-400' : 'text-slate-800'} truncate">${escapeHtml(g.name)}</span>
-                            <span class="gl-sub block text-[10px] text-slate-400 truncate">${(typeof LINK_ONLY_GROUPS !== 'undefined' && LINK_ONLY_GROUPS.has(g.name)) ? '公式リンクのみ（予定は未対応）' : `未来のライブ ${futureCounts[g.name] || 0}件`}${(g.rank || 0) > 0 ? ` ・ 推し★${g.rank}` : ''}${notifyOff ? ' ・ 通知オフ' : ''}${agencyText_(g.name) ? ` ・ ${escapeHtml(agencyText_(g.name))}` : ''}</span>
+                            <span class="gl-sub block text-[10px] text-slate-400 truncate">${(typeof LINK_ONLY_GROUPS !== 'undefined' && LINK_ONLY_GROUPS.has(g.name)) ? '公式リンクのみ（予定は未対応）' : `未来のライブ ${futureCounts[g.name] || 0}件`}${(g.rank || 0) > 0 ? ` ・ 推し★${g.rank}` : ''}${notifyOff ? ' ・ 通知オフ' : ((g.notifyType && g.notifyType !== 'all') ? ` ・ 通知は${notifyTypeLabel_(g.notifyType)}` : '')}${agencyText_(g.name) ? ` ・ ${escapeHtml(agencyText_(g.name))}` : ''}</span>
                         </span>
                         <span class="gl-cluster flex items-center gap-2.5 flex-shrink-0" style="margin-right:6px">
                             <button type="button" aria-label="推しランクを切り替え" title="推しランク（タップで変更）" onpointerdown="event.stopPropagation()" onpointerup="event.stopPropagation()" onclick="event.stopPropagation(); glRankClick(${si})" class="gl-rank flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${(g.rank || 0) > 0 ? 'rank-on' : 'text-slate-300'}">${(g.rank || 0) > 0 ? `<span class="rank-star-num">★${g.rank}</span>` : '<i class="fa-regular fa-star text-sm"></i>'}</button>
@@ -13087,6 +13104,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                                 ${[0, 1, 2, 3].map(r => `<button type="button" class="seg-btn ${(g.rank || 0) === r ? 'on' : ''}" onclick="event.stopPropagation(); setGroupRank(${idx}, ${r})">${r === 0 ? 'なし' : '★' + r}</button>`).join('')}
                             </span>
                         </div>
+                        <div class="${rowCls}" style="cursor:default">
+                            ${icon('fa-solid fa-sliders', '#94a3b8')}
+                            <span class="text-xs font-bold text-slate-700">通知の種類</span>
+                            <span class="seg-bar mini" style="margin:0 0 0 auto">
+                                ${NOTIFY_TYPES_.map(([v, l]) => `<button type="button" class="seg-btn ${(g.notifyType || 'all') === v ? 'on' : ''}" onclick="event.stopPropagation(); setGroupNotifyType(${idx}, '${v}')">${l}</button>`).join('')}
+                            </span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 leading-relaxed px-1">通知オンのときの受け取る種類です。「締切」はチケット締切の前日・当日だけを受け取ります。</p>
                         <div onclick="linksModalSubscribe_()" class="${rowCls}">
                             ${icon('fa-solid fa-calendar-plus', '#94a3b8')}
                             <span class="text-xs font-bold text-slate-700">Googleカレンダーで購読</span>
