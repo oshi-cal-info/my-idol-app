@@ -2267,7 +2267,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2247</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2248</div>
             </div>
         </div>
     </div>
@@ -11338,203 +11338,290 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             ctx.fillText(label, px + 22, y);
         }
 
+        // 行く予定シェア画像のパレット：生成時点のアプリテーマ（CSS変数）から取る
+        // Beer の生成済み変数は body 側に付く（documentElement には初期フォールバックしか無い）ため body から読む
+        function shareFavPalette_() {
+            const dark = document.body.classList.contains('dark') || document.documentElement.classList.contains('dark');
+            const cs = getComputedStyle(document.body);
+            const v = (name, fb) => { const t = (cs.getPropertyValue(name) || '').trim(); return t || fb; };
+            return {
+                dark,
+                bgTop: v('--background', dark ? '#171017' : '#fff8fb'),
+                bgBottom: v('--surface-container', dark ? '#241722' : '#fdeef6'),
+                card: v('--surface-container-lowest', dark ? '#120c11' : '#ffffff'),
+                onSurface: v('--on-surface', dark ? '#f3e4ec' : '#241a20'),
+                onVariant: v('--on-surface-variant', dark ? '#cdb9c4' : '#554349'),
+                outline: v('--outline-variant', dark ? '#524149' : '#d7c1cb'),
+                primary: v('--primary', '#e77fb0'),
+                tertiary: v('--tertiary', '#a78bfa'),
+                surfaceHigh: v('--surface-container-high', dark ? '#2f1e2a' : '#fae4f0')
+            };
+        }
+        // #rrggbb 同士を ratio（other の割合 0〜1）で混ぜる。canvas には color-mix が無いため
+        function mixHex_(hex, other, ratio) {
+            const m1 = /^#([0-9a-fA-F]{6})$/.exec(hex || '');
+            const m2 = /^#([0-9a-fA-F]{6})$/.exec(other || '');
+            if (!m1 || !m2) return hex;
+            const a = parseInt(m1[1], 16), b = parseInt(m2[1], 16);
+            const ch = (x, y) => Math.round(x + (y - x) * ratio);
+            const r = ch(a >> 16, b >> 16), g = ch((a >> 8) & 255, (b >> 8) & 255), bl = ch(a & 255, b & 255);
+            return '#' + [r, g, bl].map(n => n.toString(16).padStart(2, '0')).join('');
+        }
+        function hexToRgba_(hex, alpha) {
+            const m = /^#([0-9a-fA-F]{6})$/.exec(hex || '');
+            if (!m) return null;
+            const n = parseInt(m[1], 16);
+            return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+        }
+        // 行く予定シェア画像の柔らかい装飾（テーマ色の淡い円2つ＋小さなドット）
+        // softBlobs_ は推し活まとめ等と共用なので、テーマ色を差し替えられる行く予定専用版を別に持つ
+        function shareFavBlobs_(ctx, W, H, pal) {
+            ctx.save();
+            ctx.globalAlpha = pal.dark ? 0.16 : 0.30;
+            ctx.fillStyle = pal.primary;
+            ctx.beginPath(); ctx.arc(W - 40, 30, 190, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = pal.dark ? 0.14 : 0.28;
+            ctx.fillStyle = pal.tertiary;
+            ctx.beginPath(); ctx.arc(30, H - 30, 160, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = pal.dark ? 0.35 : 0.5;
+            ctx.fillStyle = pal.primary;
+            [[W - 270, 130, 7], [120, 215, 6], [W - 150, H - 200, 6], [70, H - 330, 5]].forEach(function (p) { ctx.beginPath(); ctx.arc(p[0], p[1], p[2], 0, Math.PI * 2); ctx.fill(); });
+            ctx.restore();
+        }
+
         async function shareImageOfFavorites() {
             const lives = getFavoriteLives();
             if (lives.length === 0) {
                 alert('お気に入りのライブがまだありません');
                 return;
             }
-            try { await Promise.all([document.fonts.load('800 60px "M PLUS Rounded 1c"'), document.fonts.load('700 30px "M PLUS Rounded 1c"')]); } catch (e) {}
+            const FONT = '"Zen Maru Gothic", sans-serif';
+            try { await Promise.all([document.fonts.load('900 58px "Zen Maru Gothic"'), document.fonts.load('700 30px "Zen Maru Gothic"'), document.fonts.load('500 28px "Zen Maru Gothic"')]); } catch (e) {}
+            const pal = shareFavPalette_();
 
-            const MAX_ITEMS = 40; // 画像に入れる最大件数
-            const GRID_THRESHOLD = 6; // これより多いと2列（横並び）表示に切り替える
-            const shown = lives.slice(0, MAX_ITEMS);
-            const extra = lives.length - shown.length;
-            const useGrid = shown.length > GRID_THRESHOLD;
+            // 件数で3段階の自動調整：〜12件=現行サイズ／13〜30件=カードと文字を一段小さく／31件〜=3列＋最小サイズ
+            let M;
+            if (lives.length >= 31) {
+                M = { COLS: 3, COL_GAP: 16, ROW_GAP: 14, CARD_PAD: 15, RADIUS: 20, DATE_FONT: 19, DATE_H: 25, GAP1: 8, TITLE_FONT: 21, TITLE_LH: 27, GAP2: 8, TITLE_MAX: 2, CHIP_H: 30, CHIP_FONT: 16, CHIP_PAD: 11, CHIP_GAP: 7, CHIP_ROW_GAP: 7 };
+            } else if (lives.length >= 13) {
+                M = { COLS: 2, COL_GAP: 20, ROW_GAP: 18, CARD_PAD: 20, RADIUS: 24, DATE_FONT: 23, DATE_H: 30, GAP1: 10, TITLE_FONT: 26, TITLE_LH: 33, GAP2: 10, TITLE_MAX: 2, CHIP_H: 36, CHIP_FONT: 19, CHIP_PAD: 14, CHIP_GAP: 8, CHIP_ROW_GAP: 8 };
+            } else if (lives.length <= 6) {
+                M = { COLS: 1, COL_GAP: 24, ROW_GAP: 28, CARD_PAD: 32, RADIUS: 28, DATE_FONT: 32, DATE_H: 46, GAP1: 12, TITLE_FONT: 38, TITLE_LH: 46, GAP2: 14, TITLE_MAX: 1, CHIP_H: 52, CHIP_FONT: 26, CHIP_PAD: 20, CHIP_GAP: 10, CHIP_ROW_GAP: 10 };
+            } else {
+                M = { COLS: 2, COL_GAP: 24, ROW_GAP: 24, CARD_PAD: 26, RADIUS: 28, DATE_FONT: 26, DATE_H: 34, GAP1: 12, TITLE_FONT: 30, TITLE_LH: 38, GAP2: 14, TITLE_MAX: 2, CHIP_H: 42, CHIP_FONT: 22, CHIP_PAD: 16, CHIP_GAP: 10, CHIP_ROW_GAP: 10 };
+            }
 
             const WIDTH = 1080;
             const PAD = 56;
             const HEADER_H = 230;
-            const COLS = useGrid ? 2 : 1;
-            const COL_GAP = 24;
-            const ROW_GAP = useGrid ? 24 : 28;
-            const CARD_PAD = useGrid ? 26 : 32;
-            const CHIP_H = useGrid ? 42 : 52;
-            const CHIP_GAP = 10;
-            const CHIP_FONT = useGrid ? '700 22px "M PLUS Rounded 1c", sans-serif' : '700 26px "M PLUS Rounded 1c", sans-serif';
-            const CHIP_TEXT_PAD = useGrid ? 16 : 20;
-            const DATE_FONT = useGrid ? '700 26px "M PLUS Rounded 1c", sans-serif' : '700 32px "M PLUS Rounded 1c", sans-serif';
-            const DATE_H = useGrid ? 34 : 46;
-            const TITLE_FONT = useGrid ? '700 30px "M PLUS Rounded 1c", sans-serif' : '700 38px "M PLUS Rounded 1c", sans-serif';
-            const TITLE_LINE_H = useGrid ? 38 : 46;
-            const TITLE_MAX_LINES = useGrid ? 2 : 1;
-            const cardW = (WIDTH - PAD * 2 - COL_GAP * (COLS - 1)) / COLS;
-            const contentWidth = cardW - CARD_PAD * 2;
+            const FOOTER_H = 110;
+            const MAX_PAGE_H = 2400; // 1枚の高さ上限。超える分は2枚目に分ける
+            const cardW = (WIDTH - PAD * 2 - M.COL_GAP * (M.COLS - 1)) / M.COLS;
+            const contentWidth = cardW - M.CARD_PAD * 2;
 
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
+            const measCtx = document.createElement('canvas').getContext('2d');
+            // ダークではグループ色を面の色と混ぜて落とす（アプリのダーク規則に合わせる）
+            const adjColor = (color) => (/^#[0-9a-fA-F]{6}$/.test(color || '') && pal.dark) ? mixHex_(color, pal.surfaceHigh, 0.25) : color;
 
             // 各カードの中身と高さを先に計算する
-            const cardsData = shown.map(list => {
+            const cardsData = lives.map(list => {
                 const rep = list[0];
-                ctx.font = TITLE_FONT;
-                const titleLines = wrapTextLines(ctx, rep.title, contentWidth, TITLE_MAX_LINES);
+                measCtx.font = `700 ${M.TITLE_FONT}px ` + FONT;
+                const titleLines = wrapTextLines(measCtx, rep.title, contentWidth, M.TITLE_MAX);
 
-                ctx.font = CHIP_FONT;
+                measCtx.font = `700 ${M.CHIP_FONT}px ` + FONT;
                 const chipRows = [[]];
                 let rowWidth = 0;
                 list.forEach(ev => {
-                    const label = truncateText(ctx, ev.group || '個人の予定', contentWidth - CHIP_TEXT_PAD * 2);
-                    const chipW = ctx.measureText(label).width + CHIP_TEXT_PAD * 2;
+                    const label = truncateText(measCtx, ev.group || '個人の予定', contentWidth - M.CHIP_PAD * 2);
+                    const chipW = measCtx.measureText(label).width + M.CHIP_PAD * 2;
                     if (rowWidth + chipW > contentWidth && rowWidth > 0) {
                         chipRows.push([]);
                         rowWidth = 0;
                     }
                     chipRows[chipRows.length - 1].push({ ev, label, chipW });
-                    rowWidth += chipW + CHIP_GAP;
+                    rowWidth += chipW + M.CHIP_GAP;
                 });
 
-                const cardHeight = CARD_PAD * 2 + DATE_H + 12 + titleLines.length * TITLE_LINE_H + 14 + chipRows.length * (CHIP_H + 10) - 10;
+                const cardHeight = M.CARD_PAD * 2 + M.DATE_H + M.GAP1 + titleLines.length * M.TITLE_LH + M.GAP2 + chipRows.length * (M.CHIP_H + M.CHIP_ROW_GAP) - M.CHIP_ROW_GAP;
                 return { rep, titleLines, chipRows, cardHeight };
             });
 
-            // 行ごとに並べる（2列のときは同じ行のカードの高さをそろえる）
+            // 行ごとに並べる（同じ行のカードの高さをそろえる）
             const rows = [];
-            for (let i = 0; i < cardsData.length; i += COLS) {
-                const rowCards = cardsData.slice(i, i + COLS);
+            for (let i = 0; i < cardsData.length; i += M.COLS) {
+                const rowCards = cardsData.slice(i, i + M.COLS);
                 rows.push({ cards: rowCards, height: Math.max(...rowCards.map(c => c.cardHeight)) });
             }
 
-            const totalRowsHeight = rows.reduce((sum, r) => sum + r.height + ROW_GAP, 0);
-            const extraNoteH = extra > 0 ? 60 : 0;
-            const footerH = 110;
-            const HEIGHT = Math.round(HEADER_H + totalRowsHeight + extraNoteH + footerH + PAD);
-
-            canvas.width = WIDTH;
-            canvas.height = HEIGHT;
-
-            const bg = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-            bg.addColorStop(0, '#fff8fb');
-            bg.addColorStop(1, '#fdeef7');
-            ctx.fillStyle = bg;
-            ctx.fillRect(0, 0, WIDTH, HEIGHT);
-            softBlobs_(ctx, WIDTH, HEIGHT);
-
-            // ヘッダー：グラデーションの角丸バッジ＋タイトル（アプリの淡ピンク基調）
-            const badgeG = ctx.createLinearGradient(PAD, 52, PAD + 92, 144);
-            badgeG.addColorStop(0, '#f9a8d4');
-            badgeG.addColorStop(1, '#d8b4fe');
-            ctx.fillStyle = badgeG;
-            drawRoundRect(ctx, PAD, 52, 92, 92, 26);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '800 50px ' + SHARE_FONT;
-            ctx.textAlign = 'center';
-            ctx.fillText('推', PAD + 46, 118);
-            ctx.textAlign = 'left';
-
-            ctx.fillStyle = '#402b3d';
-            ctx.font = '800 58px ' + SHARE_FONT;
-            ctx.fillText('推し活スケジュール', PAD + 118, 112);
-
-            ctx.fillStyle = '#96748c';
-            ctx.font = '700 27px ' + SHARE_FONT;
-            ctx.fillText(`MY LIVE SCHEDULE ・ 全${lives.length}件`, PAD + 118, 158);
-
-            let y = HEADER_H;
-            rows.forEach(row => {
-                row.cards.forEach((card, colIndex) => {
-                    const { rep, titleLines, chipRows } = card;
-                    const x = PAD + colIndex * (cardW + COL_GAP);
-                    const h = row.height;
-
-                    ctx.fillStyle = '#ffffff';
-                    ctx.shadowColor = 'rgba(221, 91, 157, 0.13)';
-                    ctx.shadowBlur = 24;
-                    ctx.shadowOffsetY = 8;
-                    drawRoundRect(ctx, x, y, cardW, h, useGrid ? 28 : 36);
-                    ctx.fill();
-                    ctx.shadowColor = 'transparent';
-                    ctx.shadowBlur = 0;
-                    ctx.shadowOffsetY = 0;
-                    ctx.strokeStyle = 'rgba(233, 150, 195, 0.45)';
-                    ctx.lineWidth = 2;
-                    drawRoundRect(ctx, x, y, cardW, h, useGrid ? 28 : 36);
-                    ctx.stroke();
-
-                    // 左端にグループ色のライン
-                    const firstGroup = groups.find(g => g.name === rep.group);
-                    ctx.fillStyle = firstGroup ? firstGroup.color : '#dd5b9d';
-                    drawRoundRect(ctx, x + 10, y + 22, 6, h - 44, 3);
-                    ctx.fill();
-
-                    let cy = y + CARD_PAD;
-                    const dateFormatted = dayjs(rep.date).isValid() ? dayjs(rep.date).format('M/D(dd)') : rep.date;
-                    ctx.fillStyle = '#96748c';
-                    ctx.font = DATE_FONT;
-                    ctx.fillText(`${dateFormatted}  ${rep.time}`, x + CARD_PAD, cy + DATE_H - 10);
-                    cy += DATE_H + 12;
-
-                    ctx.fillStyle = '#402b3d';
-                    ctx.font = TITLE_FONT;
-                    titleLines.forEach(line => {
-                        ctx.fillText(line, x + CARD_PAD, cy + TITLE_LINE_H - 10);
-                        cy += TITLE_LINE_H;
-                    });
-                    cy += 14;
-
-                    chipRows.forEach(chipRow => {
-                        let cx = x + CARD_PAD;
-                        chipRow.forEach(({ ev, label, chipW }) => {
-                            const groupObj = groups.find(g => g.name === ev.group);
-                            const color = groupObj ? groupObj.color : '#dd5b9d';
-                            ctx.fillStyle = /^#[0-9a-fA-F]{6}$/.test(color) ? color + '26' : color;
-                            drawRoundRect(ctx, cx, cy, chipW, CHIP_H, CHIP_H / 2);
-                            ctx.fill();
-                            ctx.fillStyle = color;
-                            ctx.font = CHIP_FONT;
-                            ctx.fillText(label, cx + CHIP_TEXT_PAD, cy + CHIP_H / 2 + (useGrid ? 8 : 9));
-                            cx += chipW + CHIP_GAP;
-                        });
-                        cy += CHIP_H + 10;
-                    });
+            // 行をページに詰める（1枚 ≤ MAX_PAGE_H、最大2枚。入り切らない分は「ほか N 件」）
+            let extra = 0;
+            const pages = [];
+            {
+                const budget = MAX_PAGE_H - 60; // 末尾の「ほか N 件」の行ぶんを常に空けておく
+                let cur = [], curH = HEADER_H + FOOTER_H + PAD;
+                rows.forEach(row => {
+                    const add = row.height + M.ROW_GAP;
+                    if (cur.length && curH + add > budget) { pages.push(cur); cur = []; curH = HEADER_H + FOOTER_H + PAD; }
+                    cur.push(row); curH += add;
                 });
-                y += row.height + ROW_GAP;
-            });
-
-            if (extra > 0) {
-                ctx.fillStyle = '#96748c';
-                ctx.font = '600 28px "M PLUS Rounded 1c", sans-serif';
-                ctx.fillText(`ほか ${extra} 件`, PAD, y + 36);
-                y += extraNoteH;
+                if (cur.length) pages.push(cur);
+                if (pages.length > 2) {
+                    const kept = pages.slice(0, 2);
+                    const keptCount = kept.reduce((n, p) => n + p.reduce((m2, r) => m2 + r.cards.length, 0), 0);
+                    extra = lives.length - keptCount;
+                    pages.length = 0;
+                    pages.push(kept[0], kept[1]);
+                }
             }
 
-            ctx.fillStyle = '#96748c';
-            ctx.font = '700 26px ' + SHARE_FONT;
-            ctx.fillText('#推し活 #OshiCal', PAD, y + 56);
-            shareWordmark_(ctx, WIDTH, y + 56, PAD);
+            const drawPage = (pageRows, pageIndex, pageCount, isLast) => {
+                const rowsH = pageRows.reduce((s, r) => s + r.height + M.ROW_GAP, 0);
+                const noteH = (isLast && extra > 0) ? 60 : 0;
+                const HEIGHT = Math.round(HEADER_H + rowsH + noteH + FOOTER_H + PAD);
+                const canvas = document.createElement('canvas');
+                canvas.width = WIDTH;
+                canvas.height = HEIGHT;
+                const ctx = canvas.getContext('2d');
 
-            canvas.toBlob(async (blob) => {
-                if (!blob) { alert('画像の作成に失敗しました'); return; }
-                const file = new File([blob], 'oshi-cal-schedule.png', { type: 'image/png' });
+                const bg = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+                bg.addColorStop(0, pal.bgTop);
+                bg.addColorStop(1, pal.bgBottom);
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, WIDTH, HEIGHT);
+                shareFavBlobs_(ctx, WIDTH, HEIGHT, pal);
 
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({ files: [file], title: 'Oshi-Cal', text: '推し活スケジュール' });
-                        return;
-                    } catch (e) { /* キャンセルや失敗時はダウンロードにフォールバック */ }
+                // ヘッダー：グラデーションの角丸バッジ＋タイトル（アプリの基調色グラデーション）
+                const badgeG = ctx.createLinearGradient(PAD, 52, PAD + 92, 144);
+                badgeG.addColorStop(0, pal.primary);
+                badgeG.addColorStop(1, pal.tertiary);
+                ctx.fillStyle = badgeG;
+                drawRoundRect(ctx, PAD, 52, 92, 92, 26);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 50px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.fillText('推', PAD + 46, 118);
+                ctx.textAlign = 'left';
+
+                ctx.fillStyle = pal.onSurface;
+                ctx.font = '900 58px ' + FONT;
+                ctx.fillText('推し活スケジュール', PAD + 118, 112);
+
+                ctx.fillStyle = pal.onVariant;
+                ctx.font = '700 27px ' + FONT;
+                const sub = `MY LIVE SCHEDULE ・ 全${lives.length}件` + (pageCount > 1 ? ` ・ ${pageIndex + 1} / ${pageCount}` : '');
+                ctx.fillText(sub, PAD + 118, 158);
+
+                let y = HEADER_H;
+                pageRows.forEach(row => {
+                    row.cards.forEach((card, colIndex) => {
+                        const { rep, titleLines, chipRows } = card;
+                        const x = PAD + colIndex * (cardW + M.COL_GAP);
+                        const h = row.height;
+
+                        ctx.fillStyle = pal.card;
+                        const sh = hexToRgba_(pal.primary, pal.dark ? 0.25 : 0.13);
+                        if (sh) { ctx.shadowColor = sh; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; }
+                        drawRoundRect(ctx, x, y, cardW, h, M.RADIUS);
+                        ctx.fill();
+                        ctx.shadowColor = 'transparent';
+                        ctx.shadowBlur = 0;
+                        ctx.shadowOffsetY = 0;
+                        ctx.strokeStyle = pal.outline;
+                        ctx.lineWidth = 2;
+                        drawRoundRect(ctx, x, y, cardW, h, M.RADIUS);
+                        ctx.stroke();
+
+                        // 左端にグループ色のライン
+                        const firstGroup = groups.find(g => g.name === rep.group);
+                        ctx.fillStyle = adjColor(firstGroup ? firstGroup.color : '#dd5b9d');
+                        drawRoundRect(ctx, x + 10, y + 22, 6, h - 44, 3);
+                        ctx.fill();
+
+                        let cy = y + M.CARD_PAD;
+                        const dateFormatted = dayjs(rep.date).isValid() ? dayjs(rep.date).format('M/D(dd)') : rep.date;
+                        ctx.fillStyle = pal.onVariant;
+                        ctx.font = `700 ${M.DATE_FONT}px ` + FONT;
+                        ctx.fillText(`${dateFormatted}  ${rep.time}`, x + M.CARD_PAD, cy + M.DATE_FONT);
+                        cy += M.DATE_H + M.GAP1;
+
+                        ctx.fillStyle = pal.onSurface;
+                        ctx.font = `700 ${M.TITLE_FONT}px ` + FONT;
+                        titleLines.forEach((line, li) => {
+                            ctx.fillText(line, x + M.CARD_PAD, cy + Math.round(M.TITLE_LH * 0.74) + li * M.TITLE_LH);
+                        });
+                        cy += titleLines.length * M.TITLE_LH + M.GAP2;
+
+                        chipRows.forEach(chipRow => {
+                            let cx = x + M.CARD_PAD;
+                            chipRow.forEach(({ ev, label, chipW }) => {
+                                const groupObj = groups.find(g => g.name === ev.group);
+                                const raw = groupObj ? groupObj.color : '#dd5b9d';
+                                ctx.fillStyle = /^#[0-9a-fA-F]{6}$/.test(raw) ? raw + (pal.dark ? '33' : '26') : raw;
+                                drawRoundRect(ctx, cx, cy, chipW, M.CHIP_H, M.CHIP_H / 2);
+                                ctx.fill();
+                                ctx.fillStyle = adjColor(raw);
+                                ctx.font = `700 ${M.CHIP_FONT}px ` + FONT;
+                                ctx.fillText(label, cx + M.CHIP_PAD, cy + M.CHIP_H / 2 + Math.round(M.CHIP_FONT * 0.36));
+                                cx += chipW + M.CHIP_GAP;
+                            });
+                            cy += M.CHIP_H + M.CHIP_ROW_GAP;
+                        });
+                    });
+                    y += row.height + M.ROW_GAP;
+                });
+
+                if (isLast && extra > 0) {
+                    ctx.fillStyle = pal.onVariant;
+                    ctx.font = '500 28px ' + FONT;
+                    ctx.fillText(`ほか ${extra} 件`, PAD, y + 36);
+                    y += noteH;
                 }
 
-                const url = URL.createObjectURL(blob);
+                ctx.fillStyle = pal.onVariant;
+                ctx.font = '700 26px ' + FONT;
+                ctx.fillText('#推し活 #OshiCal', PAD, y + 56);
+                // ワードマーク（グラデーションのピルに白文字）
+                const wmLabel = 'Oshi-Cal';
+                ctx.font = '900 27px ' + FONT;
+                const tw = ctx.measureText(wmLabel).width;
+                const pw = tw + 44, ph = 52, px = WIDTH - PAD - pw, py = y + 56 - 38;
+                const wg = ctx.createLinearGradient(px, py, px + pw, py + ph);
+                wg.addColorStop(0, pal.primary);
+                wg.addColorStop(1, pal.tertiary);
+                ctx.fillStyle = wg;
+                drawRoundRect(ctx, px, py, pw, ph, ph / 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(wmLabel, px + 22, y + 56);
+
+                return canvas;
+            };
+
+            const canvases = pages.map((p, i) => drawPage(p, i, pages.length, i === pages.length - 1));
+            const blobs = await Promise.all(canvases.map(c => new Promise(res => c.toBlob(res, 'image/png'))));
+            if (blobs.some(b => !b)) { alert('画像の作成に失敗しました'); return; }
+            const files = blobs.map((b, i) => new File([b], pages.length > 1 ? `oshi-cal-schedule-${i + 1}.png` : 'oshi-cal-schedule.png', { type: 'image/png' }));
+
+            if (navigator.canShare && navigator.canShare({ files })) {
+                try {
+                    await navigator.share({ files, title: 'Oshi-Cal', text: '推し活スケジュール' });
+                    return;
+                } catch (e) { /* キャンセルや失敗時はダウンロードにフォールバック */ }
+            }
+
+            blobs.forEach((b, i) => {
+                const url = URL.createObjectURL(b);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = 'oshi-cal-schedule.png';
+                a.download = files[i].name;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
-                alert('画像を保存したよ。SNSアプリから画像を選んで投稿してね。');
-            }, 'image/png');
+            });
+            alert('画像を保存したよ。SNSアプリから画像を選んで投稿してね。');
         }
 
         function escapeIcsText(str) {
