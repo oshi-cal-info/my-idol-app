@@ -1776,6 +1776,9 @@ body.dark .buppan-frame { background: linear-gradient(var(--frame-bg), var(--fra
 #group-links-modal .dlg-card.has-gc .tokuten-frame, #group-links-modal .dlg-card.has-gc .buppan-frame { --frame-bg: color-mix(in srgb, var(--gc) 10%, var(--surface-container-lowest)); }
 .gl-agency-sel { margin: 0; flex: 1; min-width: 0; height: 32px; block-size: 32px; min-height: 0; border-radius: 999px; border: 1px solid var(--outline-variant); background-color: var(--surface-container); color: var(--on-surface); font-size: 11px; font-weight: 700; padding: 0 1.7rem 0 .8rem; appearance: none; -webkit-appearance: none; box-sizing: border-box; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a08b99' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .65rem center; background-size: 11px 11px; }
 .gl-row { height: 62px; }
+.rank-stars { color: #f59e0b; font-size: 9px; font-weight: 900; margin-left: 4px; letter-spacing: .3px; }
+.gl-rank.rank-on { color: #f59e0b; }
+.rank-star-num { font-size: 11px; font-weight: 900; line-height: 1; }
 .gl-row .gl-av { width: 40px; height: 40px; }
 .gl-row .gl-name { line-height: 1.5; }
 .gl-row .gl-sub { line-height: 1.45; }
@@ -2202,6 +2205,15 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <button type="button" data-tmode="time" onclick="setThemeMode('time')" class="seg-btn">時間で自動</button>
                 </div>
                 <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">「時間で自動」は、7時〜19時がライト、それ以外はダークになります。</p>
+                <p class="fld-label" style="margin:.9rem 0 .35rem">起動時の画面</p>
+                <div class="seg-bar" style="margin-top:0" id="start-view-seg">
+                    <button type="button" data-sview="list" onclick="setStartView('list')" class="seg-btn">リスト</button>
+                    <button type="button" data-sview="going" onclick="setStartView('going')" class="seg-btn">行く予定</button>
+                    <button type="button" data-sview="week" onclick="setStartView('week')" class="seg-btn">週</button>
+                    <button type="button" data-sview="month" onclick="setStartView('month')" class="seg-btn">月</button>
+                    <button type="button" data-sview="oshi" onclick="setStartView('oshi')" class="seg-btn">推し組だけ</button>
+                </div>
+                <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">アプリを開いたときに最初に表示する画面です。「推し組だけ」は、★を付けたグループで絞り込んだリストを開きます。</p>
             <button id="tilt-toggle-btn" onclick="toggleTilt()" class="mt-3 w-full py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">
                 <i class="fa-solid fa-mobile-screen mr-1.5"></i> <span id="tilt-toggle-label">傾き演出：オン</span>
             </button>
@@ -2238,7 +2250,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261213-2159</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2145</div>
             </div>
         </div>
     </div>
@@ -9059,6 +9071,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             groups.forEach(g => {
                 if (typeof g.visible === 'undefined') g.visible = true;
                 if (typeof g.notify === 'undefined') g.notify = true;
+                if (typeof g.rank !== 'number') g.rank = 0;
             });
             migrateLegacyIds();
             ensureLinkGroups_();
@@ -11650,7 +11663,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <span class="frow-in">
                             <span class="flex items-center space-x-2">
                                 <span class="w-3 h-3 rounded-full" style="background-color:${g.color}"></span>
-                                <span class="text-xs font-bold text-slate-700">${escapeHtml(g.name)}</span>
+                                <span class="text-xs font-bold text-slate-700">${escapeHtml(g.name)}</span>${rankStarsHtml_(g.rank || 0)}
                                 ${isOff ? '<span class="text-[10px] text-slate-400">表示オフ（グループ一覧で変更）</span>' : ''}
                             </span>
                             <input type="checkbox" onchange="toggleFilterGroup(decodeURIComponent('${encArg_(g.name)}'))" ${checked ? 'checked' : ''} class="w-4 h-4 accent-pink-500">
@@ -12188,6 +12201,40 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             render();
         }
 
+        // ==== 推しランク（★0〜3）: グループごとの「推し度」。並び順とバッジに反映する（2026-12-14） ====
+        function groupRank_(name) {
+            if (!name) return 0;
+            const g = groups.find(g => g.name === name);
+            return g && typeof g.rank === 'number' ? g.rank : 0;
+        }
+        function rankStarsHtml_(rank) {
+            if (!rank || rank <= 0) return '';
+            return `<span class="rank-stars" title="推しランク">★${rank > 1 ? '×' + rank : ''}</span>`;
+        }
+        function cycleGroupRank(index) {
+            const g = groups[index];
+            if (!g) return;
+            g.rank = ((typeof g.rank === 'number' ? g.rank : 0) + 1) % 4;
+            saveUserData();
+            renderGroupList();
+            renderFilterGroupList();
+            render();
+        }
+        function setGroupRank(index, rank) {
+            const g = groups[index];
+            if (!g) return;
+            g.rank = rank;
+            saveUserData();
+            renderGroupList();
+            renderFilterGroupList();
+            render();
+            openGroupLinksModal(g.name);
+        }
+        function glRankClick(si) {
+            const index = glResolveIndex_(si);
+            if (index >= 0) cycleGroupRank(index);
+        }
+
         function matchesActiveFilters(eventGroup) {
             if (!eventGroup) return true; // グループ無しの個人予定は常に表示
             if (isHiddenGroup_(eventGroup)) return false; // 絶対に表示しないグループ
@@ -12294,7 +12341,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let groupListSize = 'std';
         try { groupListSort = localStorage.getItem('oshi_gl_sort') || 'name'; groupListFilter = localStorage.getItem('oshi_gl_filter') || 'all'; groupListAgency = localStorage.getItem('oshi_gl_agency') || ''; groupListSize = localStorage.getItem('oshi_gl_size') || 'std'; } catch (e) {}
         if (groupListAgency && !AGENCY_LIST.some(([n]) => n === groupListAgency)) groupListAgency = '';
-        const GL_SORTS = [['name', '名前順'], ['count', 'ライブ多い順'], ['next', '次のライブが近い順']];
+        const GL_SORTS = [['rank', '推しランク順'], ['name', '名前順'], ['count', 'ライブ多い順'], ['next', '次のライブが近い順']];
         const GL_FILTERS = [['all', 'すべて'], ['visible', '表示中'], ['hidden', '非表示'], ['notify', '通知オン'], ['hasLive', 'ライブあり'], ['linkOnly', 'リンクのみ'], ['inPreset', 'プリセット内']];
         function cycleGroupListSort() {
             const i = GL_SORTS.findIndex(s => s[0] === groupListSort);
@@ -12368,6 +12415,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 }
             };
             const order = groups.map((g, index) => ({ g, index })).filter(({ g }) => passFilter(g)).sort((a, b) => {
+                if (groupListSort === 'rank') {
+                    const rd = (b.g.rank || 0) - (a.g.rank || 0);
+                    if (rd) return rd;
+                }
                 if (glPrep.qNorm) {
                     const d = (glLevel[a.g.name] !== undefined ? glLevel[a.g.name] : 9) - (glLevel[b.g.name] !== undefined ? glLevel[b.g.name] : 9);
                     if (d) return d;
@@ -12384,6 +12435,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     const bh = b.g.visible === false ? 1 : 0;
                     if (ah !== bh) return ah - bh;
                 }
+                const rdLast = (b.g.rank || 0) - (a.g.rank || 0);
+                if (rdLast) return rdLast;
                 return a.g.name.localeCompare(b.g.name, 'ja');
             });
             let shown = 0;
@@ -12408,9 +12461,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         </span>
                         <span class="flex-1 min-w-0">
                             <span class="gl-name block text-[13px] font-bold ${isHidden ? 'text-slate-400' : 'text-slate-800'} truncate">${escapeHtml(g.name)}</span>
-                            <span class="gl-sub block text-[10px] text-slate-400 truncate">${(typeof LINK_ONLY_GROUPS !== 'undefined' && LINK_ONLY_GROUPS.has(g.name)) ? '公式リンクのみ（予定は未対応）' : `未来のライブ ${futureCounts[g.name] || 0}件`}${notifyOff ? ' ・ 通知オフ' : ''}${agencyText_(g.name) ? ` ・ ${escapeHtml(agencyText_(g.name))}` : ''}</span>
+                            <span class="gl-sub block text-[10px] text-slate-400 truncate">${(typeof LINK_ONLY_GROUPS !== 'undefined' && LINK_ONLY_GROUPS.has(g.name)) ? '公式リンクのみ（予定は未対応）' : `未来のライブ ${futureCounts[g.name] || 0}件`}${(g.rank || 0) > 0 ? ` ・ 推し★${g.rank}` : ''}${notifyOff ? ' ・ 通知オフ' : ''}${agencyText_(g.name) ? ` ・ ${escapeHtml(agencyText_(g.name))}` : ''}</span>
                         </span>
                         <span class="gl-cluster flex items-center gap-2.5 flex-shrink-0" style="margin-right:6px">
+                            <button type="button" aria-label="推しランクを切り替え" title="推しランク（タップで変更）" onpointerdown="event.stopPropagation()" onpointerup="event.stopPropagation()" onclick="event.stopPropagation(); glRankClick(${si})" class="gl-rank flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${(g.rank || 0) > 0 ? 'rank-on' : 'text-slate-300'}">${(g.rank || 0) > 0 ? `<span class="rank-star-num">★${g.rank}</span>` : '<i class="fa-regular fa-star text-sm"></i>'}</button>
                             <button type="button" aria-label="通知オン/オフ" onpointerdown="event.stopPropagation()" onpointerup="event.stopPropagation()" onclick="event.stopPropagation(); glBellClick(${si})" class="gl-bell flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${notifyOff ? 'text-slate-300' : 'text-pink-500'}"><i class="fa-${notifyOff ? 'solid fa-bell-slash' : 'solid fa-bell'} text-sm"></i></button>
                             ${isHidden ? '<span class="gl-checkbox w-8 h-8 flex items-center justify-center flex-shrink-0"><span class="gl-check fa-regular fa-circle text-slate-300" style="font-size:19px;line-height:1"></span></span>' : `<span class="gl-checkbox w-8 h-8 flex items-center justify-center flex-shrink-0"><span class="gl-check fa-solid fa-circle-check" style="color:${g.color};font-size:19px;line-height:1"></span></span>`}
                         </span>
@@ -13017,6 +13071,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <div onclick="linksModalToggleNotify_()" class="${rowCls}">
                             ${icon(notifyOn ? 'fa-solid fa-bell' : 'fa-solid fa-bell-slash', notifyOn ? '#ec4899' : '#cbd5e1')}
                             <span class="text-xs font-bold text-slate-700">新着ライブの通知：${notifyOn ? 'オン' : 'オフ'}</span>
+                        </div>
+                        <div class="${rowCls}" style="cursor:default">
+                            ${icon('fa-solid fa-star', (g.rank || 0) > 0 ? '#f59e0b' : '#cbd5e1')}
+                            <span class="text-xs font-bold text-slate-700">推しランク</span>
+                            <span class="seg-bar mini" style="margin:0 0 0 auto">
+                                ${[0, 1, 2, 3].map(r => `<button type="button" class="seg-btn ${(g.rank || 0) === r ? 'on' : ''}" onclick="event.stopPropagation(); setGroupRank(${idx}, ${r})">${r === 0 ? 'なし' : '★' + r}</button>`).join('')}
+                            </span>
                         </div>
                         <div onclick="linksModalSubscribe_()" class="${rowCls}">
                             ${icon('fa-solid fa-calendar-plus', '#94a3b8')}
@@ -20985,7 +21046,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     ? list.map(e => {
                         const go = groups.find(g => g.name === e.group);
                         const c = go ? go.color : '#ec4899';
-                        return `<span onclick="event.stopPropagation(); openGroupLinksModal(decodeURIComponent('${encArg_(e.group)}'))" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${c}18; color: ${c};">${escapeHtml(e.group)}</span>`;
+                        return `<span onclick="event.stopPropagation(); openGroupLinksModal(decodeURIComponent('${encArg_(e.group)}'))" class="text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${c}18; color: ${c};">${escapeHtml(e.group)}${rankStarsHtml_(groupRank_(e.group))}</span>`;
                       }).join('')
                     : `<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500"><i class="fa-solid fa-user text-[9px] mr-1"></i>個人の予定</span>`;
 
@@ -22109,6 +22170,42 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             try { localStorage.setItem('oshiThemeMode', mode); } catch (e) {}
             applyThemeMode();
         }
+
+        // ==== 起動時の画面（リスト／行く予定／週／月／推し組だけ） ====
+        const START_VIEW_KEY_ = 'oshi_start_view';
+        function getStartView_() {
+            try {
+                const v = localStorage.getItem(START_VIEW_KEY_);
+                return ['list', 'going', 'week', 'month', 'oshi'].includes(v) ? v : 'list';
+            } catch (e) { return 'list'; }
+        }
+        function syncStartViewSeg_() {
+            const v = getStartView_();
+            document.querySelectorAll('#start-view-seg [data-sview]').forEach(b => {
+                b.classList.toggle('on', b.getAttribute('data-sview') === v);
+            });
+        }
+        function setStartView(v) {
+            try { localStorage.setItem(START_VIEW_KEY_, v); } catch (e) {}
+            syncStartViewSeg_();
+        }
+        function applyStartView_() {
+            syncStartViewSeg_();
+            const v = getStartView_();
+            if (v === 'list') return;
+            if (v === 'oshi') {
+                const ranked = groups.filter(g => (g.rank || 0) > 0 && g.visible !== false && !isHiddenGroup_(g.name)).map(g => g.name);
+                if (ranked.length) {
+                    filtersExplicit = true;
+                    activeFilters = new Set(ranked);
+                    saveFilterSelection_();
+                    updateFilterSummaryLabel();
+                }
+                switchView('list');
+                return;
+            }
+            switchView(v);
+        }
         function cycleThemeMode() {
             // ヘッダーボタンはライト⇄ダークの2値切替（端末連動はメニュー内のセグメントで選ぶ）
             setThemeMode(document.body.classList.contains('dark') ? 'light' : 'dark');
@@ -22205,6 +22302,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             // 本人の明示クリックが起点なので、案2の「回答済みフラグ」では止めない
             if (params.get('notify') === '1' && groupParam && OFFICIAL_GROUP_LINKS[groupParam] && !isHiddenGroup_(groupParam)) {
                 handleNotifyDeepLink(groupParam);
+            }
+
+            // 起動時の画面（ディープリンク等の指定が無いときだけ適用する）
+            if (!params.get('view') && !params.get('group') && !params.get('open') && !params.get('event') && !params.get('report') && !params.get('notify')) {
+                applyStartView_();
+            } else {
+                syncStartViewSeg_();
             }
 
             handleIncomingShare();
