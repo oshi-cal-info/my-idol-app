@@ -2255,7 +2255,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2203</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2212</div>
             </div>
         </div>
     </div>
@@ -15109,6 +15109,89 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return out.slice(0, 3);
         }
 
+        // ==== パーソナル見どころ（あなた向け） ====
+        // 推しランク・行く予定・参戦履歴から、端末内でルールベースに組み立てる個人版の見どころ。
+        // 外部AI・外部送信は使わない（無料運用の範囲）。全員共通の見どころメモ（midokoro.json）とは別物。
+        function personalDigestLines_() {
+            const today = dayjs().startOf('day');
+            const todayStr = today.format('YYYY-MM-DD');
+            const weekEndStr = today.add(7, 'day').format('YYYY-MM-DD');
+            const ranked = groups.filter(g => (g.rank || 0) > 0 && g.visible !== false && !isHiddenGroup_(g.name));
+            const focusNames = ranked.length ? ranked.map(g => g.name)
+                : groups.filter(g => g.notify !== false && g.visible !== false && !isHiddenGroup_(g.name)).map(g => g.name);
+            const focus = new Set(focusNames);
+            const lines = [];
+            // 1) チケット締切が3日以内
+            const dlLimit = today.add(3, 'day').format('YYYY-MM-DD');
+            let nearestDl = null;
+            events.forEach(e => {
+                if (!e.group || !focus.has(e.group) || e.date < todayStr) return;
+                extractDeadlinesCached_(e).forEach(d => {
+                    if (d.date >= todayStr && d.date <= dlLimit && (!nearestDl || d.date < nearestDl.date)) nearestDl = { date: d.date, e };
+                });
+            });
+            if (nearestDl) {
+                const dd = dayjs(nearestDl.date).diff(today, 'day');
+                lines.push({ icon: 'fa-solid fa-ticket', text: `${nearestDl.e.group} のチケット締切が${dd === 0 ? '今日' : dd === 1 ? '明日' : dayjs(nearestDl.date).format('M月D日(dd)')}です`, id: nearestDl.e.id });
+            }
+            // 2) いちばん近い「行く予定」
+            const favNext = events.filter(e => favorites.has(e.id) && e.date >= todayStr).sort((a, b) => byEventTime_(a, b))[0];
+            if (favNext) {
+                const dd = dayjs(favNext.date).diff(today, 'day');
+                lines.push({ icon: 'fa-solid fa-heart', text: `次の行く予定は${dd === 0 ? '今日' : dd === 1 ? '明日' : dayjs(favNext.date).format('M月D日(dd)')}の「${favNext.title}」です`, id: favNext.id });
+            }
+            // 3) 今週いちばん本数の多い推し組
+            const counts = {};
+            events.forEach(e => {
+                if (e.group && focus.has(e.group) && e.date >= todayStr && e.date <= weekEndStr && isGroupVisible(e.group)) counts[e.group] = (counts[e.group] || 0) + 1;
+            });
+            const top = Object.entries(counts).sort((a, b) => b[1] - a[1] || groupRank_(b[0]) - groupRank_(a[0]))[0];
+            if (top && top[1] >= 2) {
+                lines.push({ icon: 'fa-solid fa-fire', text: `今週は ${top[0]} のライブが${top[1]}本あります`, group: top[0] });
+            }
+            // 4) よく参戦するグループの今週のライブ（参戦履歴から）
+            try {
+                const attended = {};
+                Object.keys(attendLogs || {}).forEach(id => {
+                    const he = eventHistory[id];
+                    if (he && he.group) attended[he.group] = (attended[he.group] || 0) + 1;
+                });
+                const fav = Object.entries(attended).sort((a, b) => b[1] - a[1])[0];
+                if (fav && (!top || fav[0] !== top[0])) {
+                    const ev = events.filter(e => e.group === fav[0] && e.date >= todayStr && e.date <= weekEndStr).sort((a, b) => byEventTime_(a, b))[0];
+                    if (ev) lines.push({ icon: 'fa-solid fa-clock-rotate-left', text: `よく行く ${fav[0]} は${dayjs(ev.date).format('M月D日(dd)')}にライブがあります`, id: ev.id });
+                }
+            } catch (e) { /* 履歴が読めなくても他の行は出す */ }
+            // 5) ハシゴできそうな日（候補がある場合だけ。行が少ないときだけ計算する）
+            if (lines.length < 3 && favorites.size > 0) {
+                try {
+                    const pairs = hashigoCandidates().filter(pr => pr.a.date <= weekEndStr);
+                    if (pairs.length) lines.push({ icon: 'fa-solid fa-route', text: `${dayjs(pairs[0].a.date).format('M月D日(dd)')}はハシゴできそうな日です`, id: pairs[0].a.rep.id });
+                } catch (e) { /* ハシゴ判定が失敗しても続行 */ }
+            }
+            return lines.slice(0, 3);
+        }
+        function personalCardHtml() {
+            let lines = [];
+            try { lines = personalDigestLines_(); } catch (e) { return ''; }
+            if (!lines.length) return '';
+            const rows = lines.map((l, i) => `
+                <div ${l.id ? `onclick="jumpToEvent('${l.id}')"` : (l.group ? `onclick="openGroupLinksModal(decodeURIComponent('${encArg_(l.group)}'))"` : '')} class="${l.id || l.group ? 'cursor-pointer ' : ''}py-2.5 flex items-start gap-2.5" ${i ? 'style="border-top:1px solid rgba(196,181,253,.35);"' : ''}>
+                    <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-500 flex items-center justify-center flex-shrink-0"><i class="fa-solid ${l.icon.replace('fa-solid ', '')} text-[10px]"></i></span>
+                    <p class="text-xs font-bold text-slate-700 leading-relaxed pt-0.5">${escapeHtml(l.text)}</p>
+                </div>`).join('');
+            return `
+                <div class="xl-span bg-white border-2 border-purple-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-wand-magic-sparkles badge-ic"></i></span>
+                        <p class="text-xs font-black text-slate-800">あなた向け見どころ</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">推しランク・行く予定・参戦履歴から、あなたの端末の中で組み立てています</p>
+                    ${rows}
+                </div>
+            `;
+        }
+
         function recoCardHtml() {
             const recos = recoCandidates();
             if (!recos.length) return '';
@@ -20942,7 +21025,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <p class="text-xs text-slate-400 font-medium">予定がありません</p>
                     </div>
                 ` : skeletonCardsHtml_(3);
-                container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + emptyBox;
+                container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + emptyBox;
                 initSpecialSwipe_(container);
                 fixTodayBannerOffset();
                 hydrateWeather();
@@ -20954,7 +21037,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             listSegIdx = 0;
             const firstHtml = takeListSegments_(LIST_CHUNK_CARDS);
             const hasMore = listSegIdx < listSegments.length;
-            container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + firstHtml
+            container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + firstHtml
                 + (hasMore ? '<div id="list-sentinel" class="py-5 text-center text-[11px] text-slate-300"><i class="fa-solid fa-ellipsis"></i></div>' : '');
             initSpecialSwipe_(container);
             if (hasMore) {
