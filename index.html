@@ -2265,7 +2265,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2314</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2315</div>
             </div>
         </div>
     </div>
@@ -15178,19 +15178,42 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
             if (geoBusy_) return;
             geoBusy_ = true;
-            navigator.geolocation.getCurrentPosition(
-                pos => {
-                    geoBusy_ = false;
-                    geoPos_ = { lat: pos.coords.latitude, lon: pos.coords.longitude, at: Date.now() };
-                    if (done) done(true);
-                },
-                () => {
-                    geoBusy_ = false;
-                    showSnackbar_('現在地を取得できませんでした（位置情報の許可設定をご確認ください）');
-                    if (done) done(false);
-                },
-                { timeout: 10000, maximumAge: 300000 }
-            );
+            const finishGeo_ = ok => { geoBusy_ = false; if (done) done(ok); };
+            const blockedMsg_ = '位置情報の許可がブロックされています。ブラウザのサイト設定で live.oshi-cal.app の位置情報を「許可」にしてください';
+            const onGeoOk_ = pos => {
+                geoPos_ = { lat: pos.coords.latitude, lon: pos.coords.longitude, at: Date.now() };
+                finishGeo_(true);
+            };
+            const onGeoErr_ = (err, retried) => {
+                const code = err && err.code;
+                if (code === 1) { // PERMISSION_DENIED：許可がブロックされている
+                    showSnackbar_(blockedMsg_);
+                    finishGeo_(false);
+                    return;
+                }
+                if (!retried && (code === 2 || code === 3)) {
+                    // POSITION_UNAVAILABLE / TIMEOUT は高精度モードで1回だけ取り直す
+                    navigator.geolocation.getCurrentPosition(onGeoOk_, e2 => onGeoErr_(e2, true), { enableHighAccuracy: true, timeout: 20000 });
+                    return;
+                }
+                showSnackbar_('位置を特定できませんでした（電波の届く場所で、もう一度お試しください）');
+                finishGeo_(false);
+            };
+            const startGeo_ = () => {
+                navigator.geolocation.getCurrentPosition(onGeoOk_, e => onGeoErr_(e, false), { timeout: 10000, maximumAge: 300000 });
+            };
+            // 許可が既にブロックされている場合は、取得を試みず案内だけ出す
+            let permChecked_ = false;
+            try {
+                if (navigator.permissions && navigator.permissions.query) {
+                    permChecked_ = true;
+                    navigator.permissions.query({ name: 'geolocation' }).then(st => {
+                        if (st && st.state === 'denied') { showSnackbar_(blockedMsg_); finishGeo_(false); }
+                        else startGeo_();
+                    }).catch(() => startGeo_());
+                }
+            } catch (e) { permChecked_ = false; }
+            if (!permChecked_) startGeo_();
         }
 
         function toggleGeoMode_(mode) {
