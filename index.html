@@ -975,13 +975,15 @@ img { max-width: 100%; }
   background: var(--primary); color: var(--on-primary);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 38%, transparent);
 }
-.seg-bar.mini { width: fit-content; margin: 0 auto; padding: .25rem; }
-.seg-bar.mini .seg-btn { flex: none; padding: .45rem 1rem; font-size: .68rem; }
+.seg-bar.mini { width: fit-content; margin: 0 auto; padding: .25rem; grid-auto-columns: auto; }
+.seg-bar.mini .seg-btn { flex: none; padding: .45rem .6rem; font-size: .68rem; min-width: max-content; }
 /* 設定のテーマ切替バーは4項目で幅が足りず「端末に合わせる」が切れたため、このバーだけ2×2の2段組みにする（ピル同期は offset 系で縦位置も追うため対応可） (BUG #68 続報) */
 #theme-mode-seg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: row; }
 /* 2段組みではトラックの 9999px（スタジアム形）の弧が大きすぎ、隅セルのピル（高さ40px・丸みは最大で半分の20px）と幾何学的に合わず、ピルの角がトラックの輪郭からはみ出して見えた（岩崎の実機報告）。このバーだけトラックを角丸長方形（1.4rem）にし、ピルとボタンの丸みを同心の 1.1rem（= 1.4rem − padding .3rem）に揃える (BUG #68 続報5) */
 #theme-mode-seg { border-radius: 1.4rem; }
 #theme-mode-seg .seg-btn, #theme-mode-seg .seg-ind { border-radius: 1.1rem; }
+/* 起動時の画面バーは5項目で「推し組だけ」が等分幅（実測59pxに対し文字幅66px）に収まらず切れたため、ラベルを「推し組」に短縮し、このバーだけ文字と左右余白を詰める (BUG #105) */
+#start-view-seg .seg-btn { font-size: .68rem; padding-left: .1rem; padding-right: .1rem; }
 
 /* --- seg-bar sliding pill (same motion as the bottom nav) --- */
 .seg-bar { position: relative; }
@@ -2219,7 +2221,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <button type="button" data-sview="going" onclick="setStartView('going')" class="seg-btn">行く予定</button>
                     <button type="button" data-sview="week" onclick="setStartView('week')" class="seg-btn">週</button>
                     <button type="button" data-sview="month" onclick="setStartView('month')" class="seg-btn">月</button>
-                    <button type="button" data-sview="oshi" onclick="setStartView('oshi')" class="seg-btn">推し組だけ</button>
+                    <button type="button" data-sview="oshi" onclick="setStartView('oshi')" class="seg-btn">推し組</button>
                 </div>
                 <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">アプリを開いたときに最初に表示する画面です。「推し組だけ」は、★を付けたグループで絞り込んだリストを開きます。</p>
                 <p class="fld-label" style="margin:.9rem 0 .35rem">テーマカラー</p>
@@ -2265,7 +2267,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2315</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2323</div>
             </div>
         </div>
     </div>
@@ -13120,14 +13122,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             ${icon(notifyOn ? 'fa-solid fa-bell' : 'fa-solid fa-bell-slash', notifyOn ? '#ec4899' : '#cbd5e1')}
                             <span class="text-xs font-bold text-slate-700">新着ライブの通知：${notifyOn ? 'オン' : 'オフ'}</span>
                         </div>
-                        <div class="${rowCls}" style="cursor:default">
+                        <div class="${rowCls}" style="cursor:default;flex-wrap:wrap;row-gap:.5rem">
                             ${icon('fa-solid fa-star', (g.rank || 0) > 0 ? '#f59e0b' : '#cbd5e1')}
                             <span class="text-xs font-bold text-slate-700">推しランク</span>
                             <span class="seg-bar mini" style="margin:0 0 0 auto">
                                 ${[0, 1, 2, 3].map(r => `<button type="button" class="seg-btn ${(g.rank || 0) === r ? 'on' : ''}" onclick="event.stopPropagation(); setGroupRank(${idx}, ${r})">${r === 0 ? 'なし' : '★' + r}</button>`).join('')}
                             </span>
                         </div>
-                        <div class="${rowCls}" style="cursor:default">
+                        <div class="${rowCls}" style="cursor:default;flex-wrap:wrap;row-gap:.5rem">
                             ${icon('fa-solid fa-sliders', '#94a3b8')}
                             <span class="text-xs font-bold text-slate-700">通知の種類</span>
                             <span class="seg-bar mini" style="margin:0 0 0 auto">
