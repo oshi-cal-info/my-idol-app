@@ -2265,7 +2265,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2258</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2306</div>
             </div>
         </div>
     </div>
@@ -15332,6 +15332,121 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             `;
         }
 
+        // ==== 遠征モード・よく行くエリア（参戦履歴ベース。GPSは使わない） ====
+        // エリア中心座標：VENUE_AREAS のエリア名を VENUE_COORDS で引いて作る（引けないエリアは対象外）
+        let geoAreaCentersCache_ = null;
+        function geoAreaCenters_() {
+            if (geoAreaCentersCache_) return geoAreaCentersCache_;
+            const out = {};
+            VENUE_AREAS.forEach(pair => {
+                let c = venueCoords(pair[0]);
+                if (!c) {
+                    for (const part of pair[0].split('・')) { c = venueCoords(part); if (c) break; }
+                }
+                if (c) out[pair[0]] = c;
+            });
+            geoAreaCentersCache_ = out;
+            return out;
+        }
+        function geoNearestArea_(coords) {
+            if (!coords) return null;
+            const centers = geoAreaCenters_();
+            let best = null, bd = Infinity;
+            Object.keys(centers).forEach(name => {
+                const d = tripDistanceKm_(coords, centers[name]);
+                if (d < bd) { bd = d; best = name; }
+            });
+            return best ? { area: best, km: bd } : null;
+        }
+
+        // 参戦履歴（attendLogs × eventHistory）の会場エリア分布
+        function geoAttendedAreaCounts_() {
+            const counts = {};
+            try {
+                Object.keys(attendLogs || {}).forEach(id => {
+                    const he = eventHistory[id];
+                    if (!he) return;
+                    const area = venueAreaOf(effectiveLocation(he));
+                    if (area) counts[area] = (counts[area] || 0) + 1;
+                });
+            } catch (e) {}
+            return counts;
+        }
+        // よく行くエリア（多い順のエリア名リスト）
+        function geoFrequentAreas_() {
+            const counts = geoAttendedAreaCounts_();
+            return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+        }
+        // 本拠エリア：参戦履歴の最頻エリア。無ければ遠征プランの自宅最寄り設定から推定する
+        function geoHomeArea_() {
+            const freq = geoFrequentAreas_();
+            if (freq.length) return freq[0];
+            try {
+                const home = tripHome_();
+                if (home) {
+                    const n = geoNearestArea_(home);
+                    if (n && n.km <= 40) return n.area;
+                }
+            } catch (e) {}
+            return null;
+        }
+        // 遠征中かどうか：現在地を取得済みで、本拠エリアから直線30km以上離れ、別エリアにいる場合だけ
+        function geoExpedition_() {
+            if (!geoPos_) return null;
+            const homeArea = geoHomeArea_();
+            if (!homeArea) return null;
+            const cur = geoNearestArea_(geoPos_);
+            if (!cur || cur.area === homeArea) return null;
+            const centers = geoAreaCenters_();
+            if (!centers[homeArea]) return null;
+            if (tripDistanceKm_(geoPos_, centers[homeArea]) < TRIP_FAR_KM_) return null;
+            return { area: cur.area, homeArea };
+        }
+
+        function expeditionCardHtml_() {
+            let ex = null;
+            try { ex = geoExpedition_(); } catch (e) { return ''; }
+            if (!ex) return '';
+            const todayStr = dayjs().format('YYYY-MM-DD');
+            const untilStr = dayjs().add(14, 'day').format('YYYY-MM-DD');
+            const byLive = new Map();
+            events.forEach(e => {
+                if (!e.group || !e.date || e.date < todayStr || e.date > untilStr) return;
+                if (!matchesEventFilters(e)) return;
+                const area = venueAreaOf(effectiveLocation(e)) || venueAreaOf(e.title);
+                if (area !== ex.area) return;
+                const k = favGroupKey(e);
+                if (!byLive.has(k)) byLive.set(k, []);
+                byLive.get(k).push(e);
+            });
+            const lives = [...byLive.values()].sort((a, b) => byEventTime_(a[0], b[0])).slice(0, 3);
+            if (!lives.length) return '';
+            const rows = lives.map((list, i) => {
+                const rep = list[0];
+                const dateLabel = dayjs(rep.date).isValid() ? dayjs(rep.date).format('M月D日(dd)') : rep.date;
+                const km = geoListKm_(list);
+                return `
+                    <div onclick="jumpToEvent('${rep.id}')" class="cursor-pointer py-2.5 flex items-start gap-2.5" ${i ? 'style="border-top:1px solid rgba(196,181,253,.35);"' : ''}>
+                        <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-500 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-ticket text-[10px]"></i></span>
+                        <div class="min-w-0 pt-0.5">
+                            <p class="text-[10px] font-black text-purple-500">${dateLabel}${rep.time && rep.time !== '00:00' ? ' ' + escapeHtml(rep.time) : ''}${km !== null ? ' ・ ' + geoKmLabel_(km) : ''}</p>
+                            <p class="text-xs font-bold text-slate-700 leading-relaxed">${escapeHtml(displayTitleFor(list))}</p>
+                            <p class="text-[10px] text-slate-400 font-semibold">${escapeHtml(effectiveLocation(rep) || '')}</p>
+                        </div>
+                    </div>`;
+            }).join('');
+            return `
+                <div class="xl-span bg-white border-2 border-purple-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-suitcase badge-ic"></i></span>
+                        <p class="text-xs font-black text-slate-800">遠征モード</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold ml-8">いま${escapeHtml(ex.area)}エリアにいます（本拠は${escapeHtml(ex.homeArea)}エリア）。この土地のライブを前に出しています</p>
+                    ${rows}
+                </div>
+            `;
+        }
+
         // ==== パーソナル見どころ（あなた向け） ====
         // 推しランク・行く予定・参戦履歴から、端末内でルールベースに組み立てる個人版の見どころ。
         // 外部AI・外部送信は使わない（無料運用の範囲）。全員共通の見どころメモ（midokoro.json）とは別物。
@@ -21499,7 +21614,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <p class="text-xs text-slate-400 font-medium">${geoPos_ && geoMode_ === 'go' ? '今から行けるライブは見つかりませんでした' : (geoPos_ && geoMode_ === 'near' ? '今週末までのライブがありません' : '予定がありません')}</p>
                     </div>
                 ` : skeletonCardsHtml_(3);
-                container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + emptyBox;
+                container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([expeditionCardHtml_(), personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + emptyBox;
                 initSpecialSwipe_(container);
                 fixTodayBannerOffset();
                 hydrateWeather();
@@ -21511,7 +21626,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             listSegIdx = 0;
             const firstHtml = takeListSegments_(LIST_CHUNK_CARDS);
             const hasMore = listSegIdx < listSegments.length;
-            container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + firstHtml
+            container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([expeditionCardHtml_(), personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + firstHtml
                 + (hasMore ? '<div id="list-sentinel" class="py-5 text-center text-[11px] text-slate-300"><i class="fa-solid fa-ellipsis"></i></div>' : '');
             initSpecialSwipe_(container);
             if (hasMore) {
