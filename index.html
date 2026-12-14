@@ -2255,7 +2255,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2221</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2241</div>
             </div>
         </div>
     </div>
@@ -2729,6 +2729,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         </div>
         <button id="photo-viewer-prev" class="photoviewer-nav photoviewer-prev pv-hidden" onclick="stepPhotoViewer_(-1)" aria-label="前の写真"><i class="fa-solid fa-chevron-left"></i></button>
         <button id="photo-viewer-next" class="photoviewer-nav photoviewer-next pv-hidden" onclick="stepPhotoViewer_(1)" aria-label="次の写真"><i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+
+    <!-- 1日プラン（ハシゴ候補・行く予定・推しランクから端末内で組み立てる） -->
+    <div id="dayplan-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-[70] hidden flex items-center justify-center p-4" onclick="closeDayPlan_()">
+        <div class="dlg-card w-full max-w-sm p-6 space-y-4 max-h-[85vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-base text-slate-800 flex items-center"><i class="fa-solid fa-route text-purple-500 mr-2"></i><span id="dayplan-title">1日プラン</span></h3>
+                <button onclick="closeDayPlan_()" class="text-slate-400 hover:text-slate-600" aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="dayplan-body"></div>
+            <button onclick="copyDayPlan_()" class="w-full py-2.5 bg-purple-500 text-white font-bold rounded-2xl text-xs shadow-sm"><i class="fa-solid fa-share-nodes mr-1"></i>文章をシェア・コピー</button>
+            <p class="text-[10px] text-slate-400 leading-relaxed">開始時刻と会場エリアから、あなたの端末の中で組み立てた目安です。電車の時刻は含みません。</p>
+        </div>
     </div>
 
     <!-- 遠征プラン（端末内だけで作る計画シート。公開機能なし） -->
@@ -15166,7 +15179,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (lines.length < 3 && favorites.size > 0) {
                 try {
                     const pairs = hashigoCandidates().filter(pr => pr.a.date <= weekEndStr);
-                    if (pairs.length) lines.push({ icon: 'fa-solid fa-route', text: `${dayjs(pairs[0].a.date).format('M月D日(dd)')}はハシゴできそうな日です`, id: pairs[0].a.rep.id });
+                    if (pairs.length) lines.push({ icon: 'fa-solid fa-route', text: `${dayjs(pairs[0].a.date).format('M月D日(dd)')}はハシゴできそうな日です（タップで1日プラン）`, date: pairs[0].a.date });
                 } catch (e) { /* ハシゴ判定が失敗しても続行 */ }
             }
             return lines.slice(0, 3);
@@ -15176,7 +15189,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             try { lines = personalDigestLines_(); } catch (e) { return ''; }
             if (!lines.length) return '';
             const rows = lines.map((l, i) => `
-                <div ${l.id ? `onclick="jumpToEvent('${l.id}')"` : (l.group ? `onclick="openGroupLinksModal(decodeURIComponent('${encArg_(l.group)}'))"` : '')} class="${l.id || l.group ? 'cursor-pointer ' : ''}py-2.5 flex items-start gap-2.5" ${i ? 'style="border-top:1px solid rgba(196,181,253,.35);"' : ''}>
+                <div ${l.date ? `onclick="openDayPlan_('${l.date}')"` : (l.id ? `onclick="jumpToEvent('${l.id}')"` : (l.group ? `onclick="openGroupLinksModal(decodeURIComponent('${encArg_(l.group)}'))"` : ''))} class="${l.date || l.id || l.group ? 'cursor-pointer ' : ''}py-2.5 flex items-start gap-2.5" ${i ? 'style="border-top:1px solid rgba(196,181,253,.35);"' : ''}>
                     <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-500 flex items-center justify-center flex-shrink-0"><i class="fa-solid ${l.icon.replace('fa-solid ', '')} text-[10px]"></i></span>
                     <p class="text-xs font-bold text-slate-700 leading-relaxed pt-0.5">${escapeHtml(l.text)}</p>
                 </div>`).join('');
@@ -15456,6 +15469,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <span class="text-[9px] font-bold">ハシゴ</span>
                     </div>
                     ${liveLine(p.b)}
+                    <div class="mt-1 text-right"><button type="button" onclick="openDayPlan_('${p.a.date}')" class="text-[10px] font-bold text-purple-500 bg-purple-50 border border-purple-100 rounded-full px-3 py-1.5"><i class="fa-solid fa-list-check mr-1"></i>この日の流れを作る</button></div>
                 </div>
             `).join('');
             return `
@@ -15470,7 +15484,109 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             `;
         }
 
-        // ==== Expressive Weather 参考の追加要素（時間帯背景／天気演出／はじめてガイド／フィードバック） ====
+        // ==== 1日プラン（遠征プランの文章版） ====
+        // ハシゴ候補・行く予定・推しランクを土台に、その日の流れ（タイムライン＋文章）を
+        // 端末内のルールベースで組み立てる。外部AI・外部送信は使わない（無料運用の範囲）。
+        function dayPlanGapLabel_(min) {
+            const h = Math.floor(min / 60), m = min % 60;
+            return h + '時間' + (m ? m + '分' : '');
+        }
+        function dayPlanLives_(dateStr) {
+            const byLive = new Map();
+            events.forEach(e => {
+                if (e.date !== dateStr || !e.group) return;
+                if (isHiddenGroup_(e.group) || !isGroupVisible(e.group)) return;
+                const k = favGroupKey(e);
+                if (!byLive.has(k)) byLive.set(k, []);
+                byLive.get(k).push(e);
+            });
+            const lives = [];
+            byLive.forEach(list => {
+                const st = hashigoLiveStart_(list);
+                const va = hashigoLiveArea_(list);
+                lives.push({
+                    list, rep: list[0],
+                    start: st ? st.label : '', startMin: st ? st.min : null,
+                    venue: va.venue, area: va.area,
+                    groups: [...new Set(list.map(e => e.group))],
+                    isFav: list.some(e => favorites.has(e.id)),
+                    maxRank: Math.max(...list.map(e => groupRank_(e.group)))
+                });
+            });
+            const focus = lives.filter(l => l.isFav || l.maxRank > 0);
+            return (focus.length ? focus : lives)
+                .filter(l => l.startMin !== null)
+                .sort((a, b) => a.startMin - b.startMin);
+        }
+        function dayPlanBuild_(dateStr) {
+            const lives = dayPlanLives_(dateStr);
+            const dLabel = dayjs(dateStr).format('M月D日(dd)');
+            if (!lives.length) {
+                return { lives, text: dLabel + 'は、開始時刻の分かる「行く予定」や推し組のライブが見つかりませんでした。', rows: '' };
+            }
+            let rows = '';
+            let prev = null;
+            lives.forEach(l => {
+                if (prev) {
+                    const gap = l.startMin - prev.startMin;
+                    const moveMin = (!prev.area || !l.area) ? null
+                        : prev.area === l.area ? 15
+                        : (HASHIGO_NEIGHBORS[prev.area] || []).includes(l.area) ? 40 : 75;
+                    if (moveMin !== null) {
+                        const meal = gap >= moveMin + 60 && ((prev.startMin >= 10 * 60 && prev.startMin < 14 * 60) || l.startMin >= 17 * 60);
+                        const note = prev.area !== l.area
+                            ? prev.area + ' → ' + l.area + ' へ移動（目安' + moveMin + '分）・間隔 ' + dayPlanGapLabel_(gap)
+                            : '同じエリア内・間隔 ' + dayPlanGapLabel_(gap);
+                        rows += '<div class="flex items-start gap-2.5 py-1.5 ml-1"><span class="text-purple-300 text-[10px] pt-0.5"><i class="fa-solid fa-arrow-down"></i></span><p class="text-[11px] font-semibold text-slate-400 leading-relaxed">' + escapeHtml(note) + (meal ? ' 食事の時間が取れそうです。' : '') + '</p></div>';
+                    }
+                }
+                rows += '<div class="flex items-start gap-3 py-2">'
+                    + '<span class="text-sm font-black text-slate-800 w-11 flex-shrink-0">' + escapeHtml(l.start) + '</span>'
+                    + '<span class="min-w-0">'
+                    + '<span class="block text-xs font-bold text-slate-800 leading-snug">' + escapeHtml(displayTitleFor(l.list)) + (l.isFav ? ' <span class="text-pink-500 text-[10px]">行く予定</span>' : '') + '</span>'
+                    + '<span class="block text-[10px] text-slate-400 font-semibold mt-0.5">' + escapeHtml(l.groups.join(' / ')) + (l.venue ? ' ・ ' + escapeHtml(l.venue) : '') + '</span>'
+                    + '</span></div>';
+                prev = l;
+            });
+            const areas = [...new Set(lives.map(l => l.area).filter(Boolean))];
+            const groupNames = [...new Set(lives.flatMap(l => l.groups))];
+            let text = dLabel + 'は' + lives.length + '本のライブがある日です。';
+            text += lives[0].start + 'の「' + lives[0].rep.title + '」からスタート';
+            if (lives.length > 1) text += '、最後は' + lives[lives.length - 1].start + '開始の「' + lives[lives.length - 1].rep.title + '」まで';
+            text += '。';
+            if (areas.length === 1) text += '会場はすべて' + areas[0] + 'エリアなので、移動は少なめです。';
+            else if (areas.length > 1) text += 'エリアは' + areas.join('・') + 'にまたがります。移動時間には余裕を見てください。';
+            if (groupNames.length) text += '出演は' + groupNames.slice(0, 4).join('、') + (groupNames.length > 4 ? ' ほか' : '') + '。';
+            text += '開始時刻ベースの目安なので、特典会の時間は別に見積もってください。';
+            return { lives, text, rows };
+        }
+        let dayPlanCurrent_ = '';
+        function openDayPlan_(dateStr) {
+            dayPlanCurrent_ = dateStr;
+            const plan = dayPlanBuild_(dateStr);
+            const title = document.getElementById('dayplan-title');
+            if (title) title.textContent = dayjs(dateStr).format('M月D日(dd)') + ' の1日プラン';
+            const body = document.getElementById('dayplan-body');
+            if (body) {
+                body.innerHTML = (plan.rows ? '<div class="bg-purple-50/50 border border-purple-100 rounded-2xl px-3 py-2">' + plan.rows + '</div>' : '')
+                    + '<p class="text-xs font-semibold text-slate-600 leading-relaxed mt-3">' + escapeHtml(plan.text) + '</p>';
+            }
+            document.getElementById('dayplan-modal').classList.remove('hidden');
+        }
+        function closeDayPlan_() {
+            document.getElementById('dayplan-modal').classList.add('hidden');
+        }
+        function copyDayPlan_() {
+            const plan = dayPlanBuild_(dayPlanCurrent_);
+            const lines = plan.lives.map(l => l.start + ' ' + l.rep.title + '（' + l.groups.join(' / ') + (l.venue ? ' ・ ' + l.venue : '') + '）');
+            const text = '【' + dayjs(dayPlanCurrent_).format('M月D日(dd)') + 'の1日プラン】\n' + lines.join('\n') + '\n\n' + plan.text + '\n#OshiCal';
+            if (navigator.share) { navigator.share({ text }).catch(() => {}); }
+            else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => alert('プランの文章をコピーしました')).catch(() => {});
+            }
+        }
+
+        // ==== Expressive Weather 参考の追加要素（時間帯背景／天気演出／はじめてガイド／フィードバック） =====
         // 時間帯クラス（朝・昼・夕・夜）を <html> に付ける。ヘッダーの色味がほんのり変わる。
         function setTodClass_() {
             const h = new Date().getHours();
