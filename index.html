@@ -2265,7 +2265,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2306</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2314</div>
             </div>
         </div>
     </div>
@@ -15098,6 +15098,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 return perkCache[g];
             };
 
+            // よく行くエリア（参戦履歴のエリア分布の上位2つ）。そのエリアのライブは少し優遇する
+            const freqAreasReco = geoFrequentAreas_().slice(0, 2);
+
             const out = [];
             byLive.forEach((list, k) => {
                 if (favLiveKeys.has(k)) return;
@@ -15112,6 +15115,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (relHit.length) { score += 2; reasons.push({ w: 2, text: '推しと共演した' + relHit[0] + 'が出演' }); }
                 const perkHit = gs.find(g => hasPerk(g));
                 if (perkHit) { score += 1; reasons.push({ w: 1, text: perkHit + 'は新規特典あり' }); }
+                const repArea = venueAreaOf(effectiveLocation(list[0])) || venueAreaOf(list[0].title);
+                if (repArea && freqAreasReco.includes(repArea)) { score += 1; reasons.push({ w: 1, text: 'よく行く' + repArea + 'エリアのライブ' }); }
                 if (gs.length >= 5) score += 1;
                 let calNote = '';
                 const dc = dayClassByKey[k];
@@ -15507,6 +15512,23 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     if (pairs.length) lines.push({ icon: 'fa-solid fa-route', text: `${dayjs(pairs[0].a.date).format('M月D日(dd)')}はハシゴできそうな日です（タップで1日プラン）`, date: pairs[0].a.date });
                 } catch (e) { /* ハシゴ判定が失敗しても続行 */ }
             }
+            // 6) よく行くエリアの直近ライブ（参戦履歴のエリア分布から。GPSは使わない）
+            // 締切の行（先頭）の次に差し込み、最大3行の枠でも残りやすくする
+            try {
+                const freqAreas = geoFrequentAreas_();
+                if (freqAreas.length) {
+                    const topArea = freqAreas[0];
+                    const ev = events.filter(e => {
+                        if (!e.date || e.date < todayStr || e.date > weekEndStr) return false;
+                        if (e.group && !isGroupVisible(e.group)) return false;
+                        const a = venueAreaOf(effectiveLocation(e)) || venueAreaOf(e.title);
+                        return a === topArea;
+                    }).sort((a, b) => byEventTime_(a, b))[0];
+                    if (ev && !lines.some(l => l.id === ev.id)) {
+                        lines.splice(Math.min(1, lines.length), 0, { icon: 'fa-solid fa-location-dot', text: `よく行く${topArea}エリアでは、${dayjs(ev.date).format('M月D日(dd)')}に「${ev.title}」があります`, id: ev.id });
+                    }
+                }
+            } catch (e) { /* エリア学習が失敗しても他の行は出す */ }
             return lines.slice(0, 3);
         }
         function personalCardHtml() {
