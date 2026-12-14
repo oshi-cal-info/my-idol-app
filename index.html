@@ -2265,7 +2265,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2250</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261214-2258</div>
             </div>
         </div>
     </div>
@@ -21483,6 +21483,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 filtered = filtered.filter(e => e.date >= todayStr && e.date <= weekEndStr);
                 geoSegments = buildGeoNearSegments_(filtered);
             }
+            // 「今から行ける」：今日の予定のうち、所要時間の目安＋開演時刻で間に合うものだけ
+            if (geoPos_ && geoMode_ === 'go') {
+                filtered = filtered.filter(e => e.date === todayStr);
+                filtered = geoReachableEvents_(filtered);
+            }
 
             if (filtered.length === 0) {
                 teardownListObserver_();
@@ -21491,7 +21496,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const emptyBox = sheetDataReady ? `
                     <div class="xl-span text-center py-12 bg-white rounded-3xl border border-pink-100/60 p-8 shadow-sm">
                         <div class="morph-blob mx-auto mb-4"><i class="fa-regular fa-calendar-xmark"></i></div>
-                        <p class="text-xs text-slate-400 font-medium">予定がありません</p>
+                        <p class="text-xs text-slate-400 font-medium">${geoPos_ && geoMode_ === 'go' ? '今から行けるライブは見つかりませんでした' : (geoPos_ && geoMode_ === 'near' ? '今週末までのライブがありません' : '予定がありません')}</p>
                     </div>
                 ` : skeletonCardsHtml_(3);
                 container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + emptyBox;
