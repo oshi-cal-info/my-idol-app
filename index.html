@@ -2270,7 +2270,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261218-1747</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261218-1802</div>
             </div>
         </div>
     </div>
@@ -2423,7 +2423,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             </div>
             <div class="relative mb-3">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 text-xs"></i>
-                <input id="filter-search" type="text" placeholder="グループ名で検索" oninput="renderFilterGroupList()" class="fld" style="padding-left:2.3rem">
+                <input id="filter-search" type="text" placeholder="グループ名で検索" oninput="onFilterSearchInput_()" class="fld" style="padding-left:2.3rem">
             </div>
             <div id="filter-group-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
         </div>
@@ -2470,7 +2470,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <button onclick="closeModal('group-list-modal')" class="text-slate-400 hover:text-slate-600"><span class="fa-solid fa-xmark"></span></button>
             </div>
             <div class="relative mb-2">
-                <input id="group-list-search" type="text" placeholder="グループ名で検索" oninput="renderGroupList()" class="fld" style="padding-left:2.3rem;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a08b99' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 L21 21'/%3E%3C/svg%3E&quot;);background-repeat:no-repeat;background-position:.9rem center;background-size:13px 13px">
+                <input id="group-list-search" type="text" placeholder="グループ名で検索" oninput="onGroupListSearchInput_()" class="fld" style="padding-left:2.3rem;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a08b99' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 L21 21'/%3E%3C/svg%3E&quot;);background-repeat:no-repeat;background-position:.9rem center;background-size:13px 13px">
             </div>
             <p class="text-[10px] text-slate-400 px-1 mb-2">タップで表示オン/オフ・長押しで通知や色などの設定が開きます</p>
             <div class="flex items-center gap-1.5 mb-2">
@@ -10854,8 +10854,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 空白の違いをそろえ、同じライブを同じキーにする。
         // 先頭の＠は「@JAM」のようなイベント名の一部なので会場区切りとして扱わない。
         // DAY1/DAY2・1日目/2日目は別イベントとして区別するためキーに残す。
+        // 正規化結果のメモ（タイトル文字列は不変なので使い回せる。カード生成や
+        // グループ化キーの再構築で同じタイトルを何度も正規化していたのが重さの一因）
+        const normalizeTitleCache_ = new Map();
         function normalizeEventTitle(title) {
-            let t = String(title || '');
+            const cacheKey = String(title || '');
+            const cachedTitle = normalizeTitleCache_.get(cacheKey);
+            if (cachedTitle !== undefined) return cachedTitle;
+            let t = cacheKey;
             // ソース側でHTMLエスケープされたままの文字を戻す（&#x27; など）
             t = t.replace(/&#x27;|&#39;|&apos;/gi, "'").replace(/&quot;/gi, '"').replace(/&amp;/gi, '&');
             // 会場が前に来て題名が『』で後ろに付く形（「@ 会場 『タイトル』」「会場 / 会場 『タイトル』」）は題名部分を本体にする
@@ -10909,7 +10915,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (cityM && t.length - cityM[0].length >= 5) t = t.slice(0, t.length - cityM[0].length).trim();
             // 末尾の「発売日」「（仮）」「 仮」は落とす（発売日は媒体発売の目印、仮は仮タイトルの印）
             t = t.replace(/発売日?$/, '').replace(/[（(]仮[）)]$/, '').replace(/\s+仮$/, '').trim();
-            return t + daySuffix;
+            const normalizedResult = t + daySuffix;
+            if (normalizeTitleCache_.size > 20000) normalizeTitleCache_.clear();
+            normalizeTitleCache_.set(cacheKey, normalizedResult);
+            return normalizedResult;
         }
 
         // 「イベント予定」「ライブ予定」のような仮タイトルは、グループごとに別々の
@@ -11041,8 +11050,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             (s.match(/https?:\/\/[^\s<>"'）\)]+/g) || []).forEach(u => {
                 if (ticketHostOk_(u)) found.add(u);
             });
-            const alt = TICKET_DOMAINS.slice().sort((a, b) => b.length - a.length).map(d => d.replace(/\./g, '\\.')).join('|');
-            const re = new RegExp('(?:^|[^\\w.\\-/])((?:' + alt + ')/[\\w\\-~.?=&%#+/]*)', 'g');
+            const re = ticketDomainRe_();
             let m;
             while ((m = re.exec(s)) !== null) found.add('https://' + m[1]);
             return [...found]
@@ -11895,6 +11903,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
         }
 
+        // 検索入力のたびに数百行を作り直すと入力がもたつくので、少し待ってから描く
+        let filterSearchTimer_ = null;
+        function onFilterSearchInput_() {
+            if (filterSearchTimer_) clearTimeout(filterSearchTimer_);
+            filterSearchTimer_ = setTimeout(() => { filterSearchTimer_ = null; renderFilterGroupList(); }, 150);
+        }
         function renderFilterGroupList() {
             const container = document.getElementById('filter-group-list');
             if (!container) return;
@@ -12587,6 +12601,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function renderGroupManagementList() {
             const container = document.getElementById('group-management-list');
             if (!container) return;
+            // 中身は固定の購読ボタン1個だけなので、描かれていれば作り直さない
+            // （render のたびに innerHTML を書き直すと実機でレイアウト再計算が走る）
+            if (container.childElementCount > 0) return;
             container.innerHTML = `
                 <button onclick="subscribeGroupCalendar(-1)" class="w-full flex items-center justify-between p-2.5 bg-gradient-to-r from-pink-50 to-purple-50 border border-pink-100 rounded-2xl shadow-sm">
                     <span class="flex items-center space-x-3 min-w-0">
@@ -12651,6 +12668,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             }
             const szBtn = document.getElementById('gl-size-btn');
             if (szBtn) szBtn.textContent = '大きさ：' + (groupListSize === 'big' ? '大' : (groupListSize === 'small' ? '小' : '標準'));
+        }
+        // 検索入力のたびに全行を作り直すと入力がもたつくので、少し待ってから描く
+        let groupListSearchTimer_ = null;
+        function onGroupListSearchInput_() {
+            if (groupListSearchTimer_) clearTimeout(groupListSearchTimer_);
+            groupListSearchTimer_ = setTimeout(() => { groupListSearchTimer_ = null; renderGroupList(); }, 150);
         }
         function renderGroupList() {
             const container = document.getElementById('group-list-rows');
@@ -14085,6 +14108,17 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         const TICKET_DOMAINS = ['tiget.net', 'ticketdive.com', 't-dv.com', 'livepocket.jp', 'eplus.jp', 'ticket.pia.jp', 'w.pia.jp', 't.pia.jp', 'pia.jp', 'l-tike.com', 'passmarket', 'zaiko.io', 'peatix.com', 'confetti-web.com', 'ticket.rakuten.co.jp', 'livefans.jp', 'ticketvillage.jp', 'buzz-ticket.com', 'user.my-th.jp'];
+        // チケットドメイン照合用の正規表現は使い回す（呼び出しのたびに組み立てると
+        // グループ化キーの再構築などで件数ぶん積み上がる）。g フラグの lastIndex は返す前に戻す
+        let ticketDomainReCache_ = null;
+        function ticketDomainRe_() {
+            if (!ticketDomainReCache_) {
+                const alt = TICKET_DOMAINS.slice().sort((a, b) => b.length - a.length).map(d => d.replace(/\./g, '\\.')).join('|');
+                ticketDomainReCache_ = new RegExp('(?:^|[^\\w.\\-/])((?:' + alt + ')/[\\w\\-~.?=&%#+/]*)', 'g');
+            }
+            ticketDomainReCache_.lastIndex = 0;
+            return ticketDomainReCache_;
+        }
 
         // チケットURLのホスト判定（監査 M10）。文字列の部分一致だと
         // 「tiget.net.偽ドメイン」のような偽サイトを通してしまうため、
@@ -14109,8 +14143,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const hit = urls.find(u => !/…|\.\.\./.test(u) && ticketHostOk_(u));
             if (hit) return hit;
             // https:// 無しで書かれたチケットURL（例: t-dv.com/xxxx、ticketvillage.jp/events/xxxx）も拾う
-            const alt = TICKET_DOMAINS.slice().sort((a, b) => b.length - a.length).map(d => d.replace(/\./g, '\\.')).join('|');
-            const re = new RegExp('(?:^|[^\\w.\\-/])((?:' + alt + ')/[\\w\\-~.?=&%#+/]*)', 'g');
+            const re = ticketDomainRe_();
             let m;
             while ((m = re.exec(s)) !== null) {
                 const pos = m.index + m[0].length;
@@ -14124,8 +14157,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const s = String(memo || '');
             const urls = s.match(/https?:\/\/[^\s<>"'）\)]+/g) || [];
             if (urls.some(u => /…|\.\.\./.test(u) && ticketHostOk_(u))) return true;
-            const alt = TICKET_DOMAINS.slice().sort((a, b) => b.length - a.length).map(d => d.replace(/\./g, '\\.')).join('|');
-            const re = new RegExp('(?:^|[^\\w.\\-/])((?:' + alt + ')/[\\w\\-~.?=&%#+/]*)', 'g');
+            const re = ticketDomainRe_();
             let m;
             while ((m = re.exec(s)) !== null) {
                 const pos = m.index + m[0].length;
@@ -21982,11 +22014,23 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function segmentHtml_(seg) {
             if (seg.html != null) return seg.html;
             let segHtml = '';
+            // 日付の整形は同じ日付なら使い回す（1セグメント内は同じ日付の並びが多い）
+            let lastFmtDate_ = null, lastDateFormatted_ = '', lastIsToday_ = false;
             seg.lives.forEach(list => {
                 const rep = list[0];
                 const isMulti = list.length > 1;
-                const dateFormatted = dayjs(rep.date).isValid() ? dayjs(rep.date).format('M月D日(dd)') : rep.date;
-                const isToday = dayjs(rep.date).isToday();
+                let dateFormatted, isToday;
+                if (rep.date === lastFmtDate_) {
+                    dateFormatted = lastDateFormatted_;
+                    isToday = lastIsToday_;
+                } else {
+                    const dj = dayjs(rep.date);
+                    dateFormatted = dj.isValid() ? dj.format('M月D日(dd)') : rep.date;
+                    isToday = dj.isToday();
+                    lastFmtDate_ = rep.date;
+                    lastDateFormatted_ = dateFormatted;
+                    lastIsToday_ = isToday;
+                }
 
                 if (list === seg.lives[0]) {
                     if (seg.bandLabel) {
