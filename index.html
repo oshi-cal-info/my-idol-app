@@ -2202,6 +2202,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             <button id="cal-link-btn" onclick="toggleCalLink()" class="mt-2 w-full py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">
                 <i class="fa-solid fa-calendar-days mr-1.5"></i> <span id="cal-link-label">Googleカレンダー連携：オフ（おすすめ用）</span>
             </button>
+            <button id="cal-refresh-btn-settings" onclick="refreshCalBusyManual()" class="mt-2 w-full py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100 hidden">
+                <i class="fa-solid fa-rotate mr-1.5"></i> カレンダー更新
+            </button>
             <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">連携すると、Googleカレンダーに予定が入っている日のライブが「おすすめライブ」に出なくなります。読み取るのは予定が入っている時間帯だけで、予定の中身（タイトルなど）は取得しません。</p>
             </div>
 
@@ -2267,7 +2270,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261215-1040</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261218-1747</div>
             </div>
         </div>
     </div>
@@ -14895,6 +14898,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
 
         function updateCalLinkUI() {
+            // 設定側の更新ボタンは、連携オンでデータが古い／未取得のときだけ出す（手動取得の入口）
+            const sbtn = document.getElementById('cal-refresh-btn-settings');
+            if (sbtn) sbtn.classList.toggle('hidden', !calBusyStale_());
             const label = document.getElementById('cal-link-label');
             if (!label) return;
             if (!calLinkEnabled()) {
@@ -14905,18 +14911,15 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             label.textContent = 'Googleカレンダー連携：オン' + (c && c.fetchedAt ? '（' + dayjs(c.fetchedAt).format('M/D') + '更新）' : '');
         }
 
-        // 自動更新は起動時の読み込み（スプラッシュ表示中）に含めて静かに試みる。
-        // 当初は起動直後を避けて最初の操作のタイミングにずらしたが（2026-11-27）、
-        // 操作の途中で認可処理が出るのが気になるという岩崎の報告（2026-11-28）を受けて
-        // 方式を変更した。認可は prompt:'' のサイレント取得のみで、失敗したらその回は
-        // 諦める（画面は出さない）。データが古い間はおすすめカードに手動の更新ボタンを出す。
-        // 連携済みでキャッシュが6時間以上古ければ更新を始め、true を返す
-        function maybeRefreshCalBusy_() {
+        // 起動時の自動取得はしない（2026-12-18 岩崎の指示で変更）。
+        // 以前は起動時の読み込み中にサイレント取得を試みていたが、Google のログインが
+        // 唐突に出るため廃止した。取得は利用者がボタンを押したときだけ：
+        // おすすめカードの「カレンダー更新」ボタンと、設定（ドロワー）の更新ボタン。
+        // データが古い／未取得の間は、その両方にボタンが見える状態を保つ。
+        function calBusyStale_() {
             if (!calLinkEnabled()) return false;
             const c = calBusyCache_();
-            if (c && c.fetchedAt && Date.now() - c.fetchedAt < 6 * 60 * 60 * 1000) return false;
-            refreshCalBusy_(false);
-            return true;
+            return !c || !c.fetchedAt || Date.now() - c.fetchedAt >= 6 * 60 * 60 * 1000;
         }
 
         // おすすめカードの更新ボタン用: 明示操作なので対話つきで更新する（Googleの画面が出てよい）
@@ -15820,8 +15823,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     </div>
                 `;
             }).join('');
-            const calCache_ = calBusyCache_();
-            const calStale = calLinkEnabled() && (!calCache_ || !calCache_.fetchedAt || Date.now() - calCache_.fetchedAt >= 6 * 60 * 60 * 1000);
+            const calStale = calBusyStale_();
             const calBtn = calStale ? `<button type="button" class="cal-refresh-btn" onclick="refreshCalBusyManual()"><span class="fa-solid fa-rotate"></span>カレンダー更新</button>` : '';
             return `
                 <div class="xl-span xl-reco bg-white border-2 border-pink-200 rounded-3xl px-4 py-3.5 shadow-sm">
@@ -23201,6 +23203,27 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             box.innerHTML = html;
         }
 
+        // 起動時の画面を、最初の描画の前に currentView へ先行適用する（2026-12-18）。
+        // 以前は起動が常にリスト描画から始まり、最後に switchView で目的の画面を
+        // もう一度描き直していたため、リスト以外では特集カード群（おすすめ・ハシゴ等の
+        // 全件走査）を含むリスト描画が丸ごと無駄になり、起動直後に一瞬固まって見えた。
+        // ここで画面だけ先に切り替えておけば、起動中の全描画が目的の画面に向かう。
+        function primeStartView_() {
+            const v = getStartView_();
+            if (v === 'list' || v === 'oshi') return;
+            currentView = v;
+            const divs = { list: 'view-list', going: 'view-going', month: 'view-month', week: 'view-week' };
+            Object.keys(divs).forEach(k => {
+                const el = document.getElementById(divs[k]);
+                if (el) el.classList.toggle('hidden', k !== v);
+            });
+            const btns = { list: 'tab-list', going: 'tab-going', month: 'tab-month', week: 'tab-week' };
+            Object.keys(btns).forEach(k => {
+                const b = document.getElementById(btns[k]);
+                if (b) b.className = (k === v ? 'seg-btn on' : 'seg-btn');
+            });
+        }
+
         function applyStartView_() {
             syncStartViewSeg_();
             const v = getStartView_();
@@ -23216,6 +23239,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 switchView('list');
                 return;
             }
+            if (currentView === v) return; // primeStartView_ で適用済みなら描き直さない
             switchView(v);
         }
         function cycleThemeMode() {
@@ -23244,6 +23268,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         window.onload = async () => {
             initBeerTheme();
             loadUserData();
+            // 起動時の画面（ディープリンク等の指定が無いときだけ）を最初の描画より前に適用する
+            const bootParams_ = new URLSearchParams(window.location.search);
+            if (!bootParams_.get('view') && !bootParams_.get('group') && !bootParams_.get('open') && !bootParams_.get('event') && !bootParams_.get('report') && !bootParams_.get('notify')) primeStartView_();
             await loadCachedSheetData(); // キャッシュがあれば先に表示する（parseCSV内でrenderまで行われる）
             render();
             updateNotifyToggleUI();
@@ -23257,7 +23284,6 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             loadHighlightData(); // 週間ハイライトも並行して読み始める
             loadPublicTimeline_(); // みんなのレポート新着（表側タイムライン）も並行して読み始める
             updateCalLinkUI();
-            if (maybeRefreshCalBusy_()) { const cap = document.querySelector('#boot-splash .bs-cap'); if (cap) cap.textContent = 'データ確認中…'; } // カレンダー連携の自動更新は起動時の読み込み中に含める（2026-11-28 岩崎の案）
             updateTiltUI();
             updateWxFxUI();
             updateGeoToggleUI_();
