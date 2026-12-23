@@ -2286,7 +2286,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-0035</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-0058</div>
             </div>
         </div>
     </div>
@@ -14583,6 +14583,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function liveDetailHtml(list) {
             const rep = list[0];
             const isMulti = list.length > 1;
+            // グループ絞り込み中（プリセット適用含む）は、絞り込み対象外のグループの
+            // チップとカードを出さない（2026-12-24 岩崎の依頼）。見出しの時刻・「N組出演」・
+            // 予習曲など公演全体の情報は list のまま。対象が1つも残らない場合は全表示に戻す。
+            const detailFilterOn_ = filtersExplicit && activeFilters.size > 0 && !!rep.group;
+            const detailShown_ = detailFilterOn_ ? list.filter(e => activeFilters.has(e.group)) : list;
+            const shown = detailShown_.length ? detailShown_ : list;
             const dateFormatted = dayjs(rep.date).isValid() ? dayjs(rep.date).format('M月D日(dd)') : rep.date;
             const isToday = dayjs(rep.date).isToday();
             const anyFav = list.some(e => favorites.has(e.id));
@@ -14599,14 +14605,17 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             // 出演組が多いイベント（SPARK等）ではチップが画面を埋めてしまうため、
             // 13組以上は先頭12組だけ出し、残りはトグルで展開する（2026-12-05 岩崎の依頼）
             const chipsHtml = rep.group
-                ? (list.length > DETAIL_CHIPS_LIMIT_
-                    ? list.slice(0, DETAIL_CHIPS_LIMIT_).map(chipOf_).join('')
-                        + `<span id="detail-chips-more" style="display:none">${list.slice(DETAIL_CHIPS_LIMIT_).map(chipOf_).join('')}</span>`
-                        + `<button type="button" class="detail-chips-toggle text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer bg-slate-100 text-slate-500" onclick="event.stopPropagation(); toggleDetailChips_(this)"><span class="dc-label" data-more="ほか${list.length - DETAIL_CHIPS_LIMIT_}組を表示">ほか${list.length - DETAIL_CHIPS_LIMIT_}組を表示</span> <i class="fa-solid fa-chevron-down text-[8px]" style="transition:transform .2s"></i></button>`
-                    : list.map(chipOf_).join(''))
+                ? (shown.length > DETAIL_CHIPS_LIMIT_
+                    ? shown.slice(0, DETAIL_CHIPS_LIMIT_).map(chipOf_).join('')
+                        + `<span id="detail-chips-more" style="display:none">${shown.slice(DETAIL_CHIPS_LIMIT_).map(chipOf_).join('')}</span>`
+                        + `<button type="button" class="detail-chips-toggle text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer bg-slate-100 text-slate-500" onclick="event.stopPropagation(); toggleDetailChips_(this)"><span class="dc-label" data-more="ほか${shown.length - DETAIL_CHIPS_LIMIT_}組を表示">ほか${shown.length - DETAIL_CHIPS_LIMIT_}組を表示</span> <i class="fa-solid fa-chevron-down text-[8px]" style="transition:transform .2s"></i></button>`
+                    : shown.map(chipOf_).join(''))
                 : `<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500"><i class="fa-solid fa-user text-[9px] mr-1"></i>個人の予定</span>`;
             // メモの出演者リストから検出したグループ（表示のみの紐付け。主行の組は除く）
-            const detectedGroups = rep.group ? detectListedGroups_(list) : [];
+            // 絞り込み中は対象外の検出組も出さない（カードを隠した組がここに残らないように）
+            const detectedGroups = rep.group
+                ? detectListedGroups_(list).filter(name => !detailFilterOn_ || activeFilters.has(name))
+                : [];
             const detChipOf_ = name => {
                 const go = groups.find(g => g.name === name);
                 const c = go ? go.color : '#ec4899';
@@ -14624,7 +14633,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         </div>
                     </div>` : '';
             const memoSeen_ = new Set();
-            const detailsHtml = list.map(e => {
+            const detailsHtml = shown.map(e => {
                 const go = groups.find(g => g.name === e.group);
                 const c = go ? go.color : (e.group ? '#ec4899' : '#94a3b8');
                 const isFav = favorites.has(e.id);
