@@ -1752,9 +1752,13 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
   background: var(--surface-container); color: var(--primary); font-size: .78rem;
 }
 .fab-stack.open .fab-item { opacity: 1; transform: none; pointer-events: auto; }
-.fab-stack.open .fab-item:nth-child(3) { transition-delay: .02s; }
-.fab-stack.open .fab-item:nth-child(2) { transition-delay: .07s; }
-.fab-stack.open .fab-item:nth-child(1) { transition-delay: .12s; }
+/* 項目は6個（2026-12-24 機能集約）。親指に近い下の項目から順に出る */
+.fab-stack.open .fab-item:nth-child(6) { transition-delay: .02s; }
+.fab-stack.open .fab-item:nth-child(5) { transition-delay: .05s; }
+.fab-stack.open .fab-item:nth-child(4) { transition-delay: .08s; }
+.fab-stack.open .fab-item:nth-child(3) { transition-delay: .11s; }
+.fab-stack.open .fab-item:nth-child(2) { transition-delay: .14s; }
+.fab-stack.open .fab-item:nth-child(1) { transition-delay: .17s; }
 #fab-main-btn i { transition: transform .32s cubic-bezier(.32,1.16,.3,1); }
 .fab-stack.open #fab-main-btn i { transform: rotate(45deg); }
 .preset-chip {
@@ -2014,9 +2018,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             <h1 class="logo-title">Oshi-Cal</h1>
         </div>
         <div class="flex items-center space-x-1.5">
-            <button onclick="openSearchModal()" title="予定を検索" class="icon-btn" style="color:var(--tertiary)">
-                <i class="fa-solid fa-magnifying-glass"></i>
-            </button>
+            <!-- 検索は2026-12-24に下部＋メニューへ移した（岩崎依頼）。締切は上のまま -->
             <button onclick="toggleDeadlineMenu()" title="チケット締切" class="icon-btn" style="color:#d97706">
                 <i class="fa-solid fa-clock"></i>
                 <span id="deadline-count-badge" class="bdg hidden"></span>
@@ -2068,22 +2070,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         <!-- リストビュー -->
         <div id="view-list" class="space-y-3"></div>
 
-        <!-- 行く予定ビュー -->
+        <!-- 行く予定ビュー（ボタン群4個は2026-12-24に撤去し＋メニューへ集約。岩崎依頼） -->
         <div id="view-going" class="hidden space-y-3">
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="openGoingMonth()" class="btn-tonal">
-                    <i class="fa-solid fa-calendar-days"></i><span>月表示で見る</span>
-                </button>
-                <button onclick="shareImageOfFavorites()" class="btn-tonal" style="color:var(--primary)">
-                    <i class="fa-solid fa-image"></i><span>画像でシェア</span>
-                </button>
-                <button onclick="exportFavoritesToIcs()" class="btn-tonal" style="color:var(--tertiary)">
-                    <i class="fa-solid fa-calendar-plus"></i><span>一括カレンダー登録</span>
-                </button>
-                <button onclick="shareFavoritesToSns()" class="btn-tonal">
-                    <i class="fa-solid fa-share-nodes"></i><span>テキストでシェア</span>
-                </button>
-            </div>
             <div id="going-list" class="space-y-3"></div>
         </div>
 
@@ -2151,11 +2139,18 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             <button id="tab-month" onclick="switchView('month')" class="seg-btn" aria-label="月表示"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></button>
         </div>
 
-        <!-- 追加ボタン（旧FAB。メニューは上に開く） -->
+        <!-- ＋ボタン（旧FAB。メニューは上に開く。2026-12-24 岩崎依頼で機能集約:
+             親指に近い下から 検索／会場マップ／参戦レポート／画像でシェア／
+             テキストでシェア／一括カレンダー登録 の順。DOMは上から逆順に並べる。
+             「予定を追加」は項目から外した） -->
         <div class="fab-stack flex flex-col items-end" id="fab-stack">
             <div class="fab-menu">
+                <button class="fab-item" onclick="fabGo('ics')"><span>一括カレンダー登録</span><i class="fa-solid fa-calendar-plus"></i></button>
+                <button class="fab-item" onclick="fabGo('share-text')"><span>テキストでシェア</span><i class="fa-solid fa-share-nodes"></i></button>
+                <button class="fab-item" onclick="fabGo('share-image')"><span>画像でシェア</span><i class="fa-solid fa-image"></i></button>
+                <button class="fab-item" onclick="fabGo('report')"><span>参戦レポート</span><i class="fa-solid fa-file-lines"></i></button>
                 <button class="fab-item" onclick="fabGo('map')"><span>会場マップ</span><i class="fa-solid fa-map-location-dot"></i></button>
-                <button class="fab-item" onclick="fabGo('add')"><span>予定を追加</span><i class="fa-solid fa-plus"></i></button>
+                <button class="fab-item" onclick="fabGo('search')"><span>検索</span><i class="fa-solid fa-magnifying-glass"></i></button>
             </div>
             <button id="fab-main-btn" onclick="toggleFabMenu()" title="メニュー" aria-label="メニュー" class="fab-main">
                 <i class="fa-solid fa-plus"></i>
@@ -2291,7 +2286,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-0012</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-0035</div>
             </div>
         </div>
     </div>
@@ -14342,8 +14337,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         }
         function fabGo(kind) {
             closeFabMenu();
-            if (kind === 'map') openVenueMap();
-            else if (kind === 'add') openAddModal();
+            // 2026-12-24 機能集約（岩崎依頼）: 検索・参戦レポート・シェア系・一括登録を＋へ。
+            // シェア系と一括登録はお気に入りデータを直接使うので、どの画面からでも同じに動く。
+            if (kind === 'search') openSearchModal();
+            else if (kind === 'map') openVenueMap();
+            else if (kind === 'report') openReportModal();
+            else if (kind === 'share-image') shareImageOfFavorites();
+            else if (kind === 'share-text') shareFavoritesToSns();
+            else if (kind === 'ics') exportFavoritesToIcs();
         }
 
         function openVenueMap() {
