@@ -1031,8 +1031,8 @@ img { max-width: 100%; }
 }
 .fab-sub:active { transform: scale(.93); }
 .fab-main {
-  width: 3.6rem; height: 3.6rem; border: none; cursor: pointer;
-  border-radius: 1.4rem;
+  width: 3.7rem; height: 3.7rem; border: none; cursor: pointer;
+  border-radius: 9999px;
   background: linear-gradient(135deg, var(--primary), var(--tertiary));
   color: #fff; font-size: 1.25rem;
   display: flex; align-items: center; justify-content: center;
@@ -1433,10 +1433,18 @@ button {
 }
 
 /* --- bottom floating view nav (Expressive toolbar) --- */
-.view-nav {
+/* 下部ドック（2026-12-24 岩崎依頼）: アイコン化でバーが間延びしたため、バーを
+   アイコン4個分の幅に縮め、空いた右側に＋ボタンを丸ボタンとして並べる
+   （Liquid Glass 風）。ドック全体を中央に置き、バーと＋の間は .6rem 空ける。
+   バー高さ（3.7rem）と下端位置（.85rem）は従来どおりなので、コンテンツ側の
+   下余白や取得中ピルの位置は変えなくてよい。 */
+.bottom-dock {
   position: fixed; left: 50%; transform: translateX(-50%);
   bottom: calc(.85rem + env(safe-area-inset-bottom)); z-index: 45;
-  width: min(27rem, calc(100vw - 1.5rem));
+  display: flex; align-items: flex-end; gap: .6rem;
+}
+.view-nav {
+  position: relative;
   display: flex; gap: .25rem;
   padding: .35rem; border-radius: 9999px;
   background: color-mix(in srgb, var(--surface-container-high) 88%, transparent);
@@ -1445,9 +1453,9 @@ button {
   box-shadow: 0 14px 34px rgb(0 0 0/.28);
 }
 /* アイコン表示（2026-12-23 岩崎依頼）: Beer の i 箱 1.5rem + 上下 padding .75rem でボタン高さ 3rem（48px）。
-   ボタンは等分（flex: 1 1 0）のままなので中身で幅は変わらず、ピル（.vnav-ind）の
-   offsetLeft/offsetWidth 追随はズレない。 */
-.view-nav .seg-btn { flex: 1 1 0; padding: .75rem .1rem; font-size: .72rem; border-radius: 9999px; position: relative; z-index: 1; background: transparent; box-shadow: none; transition: color .35s ease, transform .25s cubic-bezier(.32,1.16,.3,1); }
+   ボタン幅は固定 3.25rem（52px、タップ対象48px以上）で中身・バッジ桁数では変わらず、
+   ピル（.vnav-ind）の offsetLeft/offsetWidth 追随はズレない。 */
+.view-nav .seg-btn { flex: 0 0 3.25rem; padding: .75rem .1rem; font-size: .72rem; border-radius: 9999px; position: relative; z-index: 1; background: transparent; box-shadow: none; transition: color .35s ease, transform .25s cubic-bezier(.32,1.16,.3,1); }
 .vnav-ico { position: relative; display: inline-flex; }
 .view-nav .seg-btn.on { background: transparent; box-shadow: none; }
 /* sliding pill indicator (Google Photos style): buttons stay put, only the pill moves */
@@ -1460,7 +1468,9 @@ button {
 }
 .vnav-ind.no-anim { transition: none; }
 @media (prefers-reduced-motion: reduce) { .vnav-ind { transition: none; } }
-.fab-stack { bottom: calc(5.7rem + env(safe-area-inset-bottom)); right: 1rem; }
+/* ＋ボタンは下部ドック内の丸ボタン（2026-12-24）。メニューは絶対配置で上に開くので、
+   開いてもドックの幅は変わらずバーが横にズレない。 */
+.fab-stack { position: relative; }
 
 /* flex column scroll areas must be allowed to shrink */
 #group-management-list, #filter-group-list { min-height: 0; }
@@ -1700,7 +1710,6 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
 @media (min-width: 920px) {
   main.max-w-md, footer.max-w-md { max-width: 64rem; }
   .app-header { max-width: 64rem; margin-inline: auto; }
-  .fab-stack { right: max(1rem, calc(50% - 31rem)); }
   #view-list:not(.hidden), #going-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-items: stretch; }
   #view-list > .swipe-wrap, #going-list > .swipe-wrap { display: flex; flex-direction: column; }
   #view-list > .swipe-wrap > .event-card, #going-list > .swipe-wrap > .event-card { flex: 1 1 auto; }
@@ -1725,7 +1734,7 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
 }
 
 /* --- FAB menu / presets / group list / loading indicator (2026-11-23) --- */
-.fab-menu { display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; margin-bottom: .65rem; }
+.fab-menu { position: absolute; bottom: calc(100% + .65rem); right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; }
 .fab-item {
   display: flex; align-items: center; gap: .55rem; cursor: pointer;
   border: 1px solid var(--outline-variant); background: var(--surface-container-high); color: var(--on-surface);
@@ -2129,24 +2138,26 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         </p>
     </footer>
 
-    <!-- 下部フローティングナビ（表示切替） -->
-    <div class="view-nav" role="navigation" aria-label="表示切替">
-        <span class="vnav-ind" aria-hidden="true"></span>
-        <button id="tab-list" onclick="switchView('list')" class="seg-btn on" aria-label="リスト"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
-        <button id="tab-going" onclick="switchView('going')" class="seg-btn" aria-label="行く予定"><span class="vnav-ico"><i class="fa-solid fa-heart" aria-hidden="true"></i><span id="going-count-badge" class="hidden" aria-hidden="true"></span></span></button>
-        <button id="tab-week" onclick="switchView('week')" class="seg-btn" aria-label="週表示"><i class="fa-solid fa-calendar-week" aria-hidden="true"></i></button>
-        <button id="tab-month" onclick="switchView('month')" class="seg-btn" aria-label="月表示"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></button>
-    </div>
-
-    <!-- フローティング追加ボタン -->
-    <div class="fab-stack fixed bottom-6 right-6 z-20 flex flex-col items-end" id="fab-stack">
-        <div class="fab-menu">
-            <button class="fab-item" onclick="fabGo('map')"><span>会場マップ</span><i class="fa-solid fa-map-location-dot"></i></button>
-            <button class="fab-item" onclick="fabGo('add')"><span>予定を追加</span><i class="fa-solid fa-plus"></i></button>
+    <!-- 下部ドック: 表示切替ピルバー＋追加ボタン（2026-12-24 バーを縮めて＋を並べた） -->
+    <div class="bottom-dock">
+        <div class="view-nav" role="navigation" aria-label="表示切替">
+            <span class="vnav-ind" aria-hidden="true"></span>
+            <button id="tab-list" onclick="switchView('list')" class="seg-btn on" aria-label="リスト"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
+            <button id="tab-going" onclick="switchView('going')" class="seg-btn" aria-label="行く予定"><span class="vnav-ico"><i class="fa-solid fa-heart" aria-hidden="true"></i><span id="going-count-badge" class="hidden" aria-hidden="true"></span></span></button>
+            <button id="tab-week" onclick="switchView('week')" class="seg-btn" aria-label="週表示"><i class="fa-solid fa-calendar-week" aria-hidden="true"></i></button>
+            <button id="tab-month" onclick="switchView('month')" class="seg-btn" aria-label="月表示"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></button>
         </div>
-        <button id="fab-main-btn" onclick="toggleFabMenu()" title="メニュー" class="fab-main">
-            <i class="fa-solid fa-plus"></i>
-        </button>
+
+        <!-- 追加ボタン（旧FAB。メニューは上に開く） -->
+        <div class="fab-stack flex flex-col items-end" id="fab-stack">
+            <div class="fab-menu">
+                <button class="fab-item" onclick="fabGo('map')"><span>会場マップ</span><i class="fa-solid fa-map-location-dot"></i></button>
+                <button class="fab-item" onclick="fabGo('add')"><span>予定を追加</span><i class="fa-solid fa-plus"></i></button>
+            </div>
+            <button id="fab-main-btn" onclick="toggleFabMenu()" title="メニュー" aria-label="メニュー" class="fab-main">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+        </div>
     </div>
 
     <!-- サイドメニュー（グループ管理） -->
@@ -2277,7 +2288,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261223-2315</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-0004</div>
             </div>
         </div>
     </div>
