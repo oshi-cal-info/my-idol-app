@@ -1453,9 +1453,9 @@ button {
   box-shadow: 0 14px 34px rgb(0 0 0/.28);
 }
 /* アイコン表示（2026-12-23 岩崎依頼）: Beer の i 箱 1.5rem + 上下 padding .75rem でボタン高さ 3rem（48px）。
-   ボタン幅は固定 3.25rem（52px、タップ対象48px以上）で中身・バッジ桁数では変わらず、
-   ピル（.vnav-ind）の offsetLeft/offsetWidth 追随はズレない。 */
-.view-nav .seg-btn { flex: 0 0 3.25rem; padding: .75rem .1rem; font-size: .72rem; border-radius: 9999px; position: relative; z-index: 1; background: transparent; box-shadow: none; transition: color .35s ease, transform .25s cubic-bezier(.32,1.16,.3,1); }
+   ボタン幅は固定 3.875rem（62px。2026-12-24 岩崎FBで 52px から少し広げた。バー全体は約273px）で
+   中身・バッジ桁数では変わらず、ピル（.vnav-ind）の offsetLeft/offsetWidth 追随はズレない。 */
+.view-nav .seg-btn { flex: 0 0 3.875rem; padding: .75rem .1rem; font-size: .72rem; border-radius: 9999px; position: relative; z-index: 1; background: transparent; box-shadow: none; transition: color .35s ease, transform .25s cubic-bezier(.32,1.16,.3,1); }
 .vnav-ico { position: relative; display: inline-flex; }
 .view-nav .seg-btn.on { background: transparent; box-shadow: none; }
 /* sliding pill indicator (Google Photos style): buttons stay put, only the pill moves */
@@ -1734,9 +1734,12 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
 }
 
 /* --- FAB menu / presets / group list / loading indicator (2026-11-23) --- */
-.fab-menu { position: absolute; bottom: calc(100% + .65rem); right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; }
+/* width: max-content が必須（2026-12-24 修正）: 絶対配置のメニューは親（＋ボタンの箱・幅約59px）の
+   中に収まる幅へ縮められ、日本語ラベルが1文字ずつ縦に改行されてしまう。幅を中身なりに固定し、
+   項目側も nowrap で横書きを保証する。 */
+.fab-menu { position: absolute; bottom: calc(100% + .65rem); right: 0; width: max-content; display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; }
 .fab-item {
-  display: flex; align-items: center; gap: .55rem; cursor: pointer;
+  display: flex; align-items: center; gap: .55rem; cursor: pointer; white-space: nowrap;
   border: 1px solid var(--outline-variant); background: var(--surface-container-high); color: var(--on-surface);
   font-size: .72rem; font-weight: 700; padding: .42rem .5rem .42rem .9rem; border-radius: 9999px;
   box-shadow: 0 6px 18px rgb(0 0 0/.16);
@@ -2288,7 +2291,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-0004</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-0012</div>
             </div>
         </div>
     </div>
