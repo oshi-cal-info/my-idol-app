@@ -1444,7 +1444,11 @@ button {
   border: 1px solid var(--outline-variant);
   box-shadow: 0 14px 34px rgb(0 0 0/.28);
 }
-.view-nav .seg-btn { flex: 1 1 0; padding: .68rem .1rem; font-size: .72rem; border-radius: 9999px; position: relative; z-index: 1; background: transparent; box-shadow: none; transition: color .35s ease, transform .25s cubic-bezier(.32,1.16,.3,1); }
+/* アイコン表示（2026-12-23 岩崎依頼）: Beer の i 箱 1.5rem + 上下 padding .75rem でボタン高さ 3rem（48px）。
+   ボタンは等分（flex: 1 1 0）のままなので中身で幅は変わらず、ピル（.vnav-ind）の
+   offsetLeft/offsetWidth 追随はズレない。 */
+.view-nav .seg-btn { flex: 1 1 0; padding: .75rem .1rem; font-size: .72rem; border-radius: 9999px; position: relative; z-index: 1; background: transparent; box-shadow: none; transition: color .35s ease, transform .25s cubic-bezier(.32,1.16,.3,1); }
+.vnav-ico { position: relative; display: inline-flex; }
 .view-nav .seg-btn.on { background: transparent; box-shadow: none; }
 /* sliding pill indicator (Google Photos style): buttons stay put, only the pill moves */
 .vnav-ind {
@@ -1461,11 +1465,14 @@ button {
 /* flex column scroll areas must be allowed to shrink */
 #group-management-list, #filter-group-list { min-height: 0; }
 
-/* going-count badge: compact pill glued to its label */
+/* going-count badge: アイコン右上の小さいバッジ。絶対配置なので件数の桁が
+   変わってもボタン幅・ピル位置に影響しない（2026-12-23 アイコン化） */
 #going-count-badge {
+  position: absolute; top: -.4rem; right: -.75rem;
   background: var(--primary); color: var(--on-primary);
-  border-radius: 9999px; padding: .1rem .38rem; line-height: 1.25;
-  font-size: 9px; font-weight: 800;
+  border: 1.5px solid var(--surface-container-high);
+  border-radius: 9999px; padding: .05rem .32rem; line-height: 1.25;
+  font-size: 9px; font-weight: 800; min-width: 1rem; text-align: center;
 }
 .seg-btn.on #going-count-badge { background: var(--on-primary); color: var(--primary); }
 /* Expressive spring on the bottom nav */
@@ -2125,10 +2132,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
     <!-- 下部フローティングナビ（表示切替） -->
     <div class="view-nav" role="navigation" aria-label="表示切替">
         <span class="vnav-ind" aria-hidden="true"></span>
-        <button id="tab-list" onclick="switchView('list')" class="seg-btn on">リスト</button>
-        <button id="tab-going" onclick="switchView('going')" class="seg-btn">行く予定<span id="going-count-badge" class="hidden"></span></button>
-        <button id="tab-week" onclick="switchView('week')" class="seg-btn">週表示</button>
-        <button id="tab-month" onclick="switchView('month')" class="seg-btn">月表示</button>
+        <button id="tab-list" onclick="switchView('list')" class="seg-btn on" aria-label="リスト"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
+        <button id="tab-going" onclick="switchView('going')" class="seg-btn" aria-label="行く予定"><span class="vnav-ico"><i class="fa-solid fa-heart" aria-hidden="true"></i><span id="going-count-badge" class="hidden" aria-hidden="true"></span></span></button>
+        <button id="tab-week" onclick="switchView('week')" class="seg-btn" aria-label="週表示"><i class="fa-solid fa-calendar-week" aria-hidden="true"></i></button>
+        <button id="tab-month" onclick="switchView('month')" class="seg-btn" aria-label="月表示"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></button>
     </div>
 
     <!-- フローティング追加ボタン -->
@@ -2270,7 +2277,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261223-1805</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261223-2315</div>
             </div>
         </div>
     </div>
@@ -10824,7 +10831,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!badge) return;
             const count = events.filter(e => favorites.has(e.id)).length;
             if (count > 0) {
-                badge.textContent = `(${count})`;
+                badge.textContent = String(count);
                 badge.classList.remove('hidden');
             } else {
                 badge.classList.add('hidden');
