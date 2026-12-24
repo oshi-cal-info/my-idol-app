@@ -1742,7 +1742,11 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
 /* width: max-content が必須（2026-12-24 修正）: 絶対配置のメニューは親（＋ボタンの箱・幅約59px）の
    中に収まる幅へ縮められ、日本語ラベルが1文字ずつ縦に改行されてしまう。幅を中身なりに固定し、
    項目側も nowrap で横書きを保証する。 */
-.fab-menu { position: absolute; bottom: calc(100% + .65rem); right: 0; width: max-content; display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; }
+/* pointer-events: none が必須（2026-12-24 BUG #111）: 閉じている間もメニューの箱
+   （幅約164px・高さ約300px）が下部ドックの上に透明のまま残り、その範囲の
+   カード右側へのタップを吸ってイベント詳細が開かなかった。項目側は開いた時だけ
+   pointer-events: auto に戻る（.fab-stack.open .fab-item）ので操作は変わらない。 */
+.fab-menu { position: absolute; bottom: calc(100% + .65rem); right: 0; width: max-content; display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; pointer-events: none; }
 .fab-item {
   display: flex; align-items: center; gap: .55rem; cursor: pointer; white-space: nowrap;
   border: 1px solid var(--outline-variant); background: var(--surface-container-high); color: var(--on-surface);
@@ -2291,7 +2295,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-1600</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-1608</div>
             </div>
         </div>
     </div>
@@ -9635,7 +9639,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         (function initSwipe_() {
             let st = null;
             let suppressClickUntil = 0;
+            let rescueTimer = 0;
             document.addEventListener('click', e => {
+                // タップ救済（下記）の予約中に本物の click が来たら、二重に開かないよう取り消す
+                if (rescueTimer) { clearTimeout(rescueTimer); rescueTimer = 0; }
                 if (Date.now() < suppressClickUntil) {
                     e.stopPropagation();
                     e.preventDefault();
@@ -9643,10 +9650,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 }
             }, true);
             document.addEventListener('touchstart', e => {
+                // 新しいタップが始まったら、前のスワイプの click 抑制は解除する
+                // （抑制はスワイプ自身の click だけを止めるためのもの。400ms 以内の
+                // 次の意図的なタップまで食うと「押しても開かない」になる。BUG #111）
+                suppressClickUntil = 0;
                 const card = e.target.closest('.event-card');
                 if (!card) { st = null; return; }
                 const t = e.touches[0];
-                st = { card, x: t.clientX, y: t.clientY, dx: 0, lock: 0 };
+                st = { card, target: e.target, x: t.clientX, y: t.clientY, dx: 0, lock: 0, t0: Date.now() };
             }, { passive: true });
             document.addEventListener('touchmove', e => {
                 if (!st || st.lock === -1) return;
@@ -9675,7 +9686,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     if (del) del.style.opacity = v < 0 ? String(p) : '0';
                 }
             }, { passive: false });
-            const end = () => {
+            const end = (cancelled) => {
                 if (!st) return;
                 const s = st; st = null;
                 if (s.lock !== 1) return;
@@ -9689,9 +9700,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (Math.abs(s.dx) > 12) suppressClickUntil = Date.now() + 400;
                 if (s.dx >= 72) swipeGestureFav_(card, true);
                 else if (s.dx <= -72) swipeGestureFav_(card, false);
+                else if (!cancelled && Math.abs(s.dx) <= 20 && Date.now() - s.t0 <= 400) {
+                    // タップ救済（BUG #111）: 横ずれ12px超でスワイプ判定に入ると
+                    // touchmove の preventDefault で click 自体が発生せず、少し指が
+                    // ずれただけのタップが無反応になる。ずれが小さいまま短時間で
+                    // 離した場合はタップとみなしてカードの click を代わりに起こす。
+                    // 触った先がハート・チップ等の内側要素なら、そちらの click を起こす。
+                    const inner = s.target && s.target.closest ? s.target.closest('button, a, [onclick]') : null;
+                    const rescueTarget = inner || card;
+                    suppressClickUntil = 0;
+                    rescueTimer = setTimeout(() => { rescueTimer = 0; rescueTarget.click(); }, 70);
+                }
             };
-            document.addEventListener('touchend', end);
-            document.addEventListener('touchcancel', end);
+            document.addEventListener('touchend', () => end(false));
+            document.addEventListener('touchcancel', () => end(true));
         })();
 
         // 下部ナビ：インジケーターの初期配置とリサイズ・フォント読込への追随（アニメーションなしで合わせる）
@@ -23185,7 +23207,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20261224-1600';
+        const APP_BUILD_ = '20261224-1608';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
