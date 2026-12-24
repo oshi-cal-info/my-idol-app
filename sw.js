@@ -32,8 +32,9 @@ messaging.onBackgroundMessage((payload) => {
     });
 });
 
-const CACHE_NAME = 'oshi-cal-v5'; // v5: 通信失敗時に控えが無く ERR_FAILED になる経路を塞ぐ（BUG #111）
-const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'oshi-cal-v6'; // v6: 転送後の応答が控えに入った分を一掃（BUG #111 続）
+// './index.html' はサーバが '/' へ転送するため控えに入れない（転送後の応答は遷移に使えない）
+const CORE_ASSETS = ['./', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
@@ -72,13 +73,17 @@ self.addEventListener('fetch', (event) => {
     // 画面遷移（index 本体）は HTTP キャッシュを必ず再検証する（BUG #110:
     // 端末側の古い控えがそのまま返ると昔のビルドに見えるため）
     const isNav = event.request.mode === 'navigate';
+    // 遷移リクエストは元のリクエストのまま取り直す（BUG #111 続）。
+    // URL文字列で fetch すると転送（/index.html → /）を辿った応答が返り、
+    // Chrome は転送後の応答を画面遷移に使えず ERR_FAILED になる。
+    // 元のリクエストは転送をブラウザ側で処理する設定なので、そのまま返す。
     const netFetch = isNav
-        ? fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+        ? fetch(event.request, { cache: 'no-cache' })
         : fetch(event.request);
     event.respondWith(
         netFetch
             .then((res) => {
-                if (res && res.ok) {
+                if (res && res.ok && !res.redirected) {
                     const resClone = res.clone();
                     caches.open(CACHE_NAME).then((cache) => cache.put(event.request, resClone)).catch(() => {});
                 }
@@ -88,8 +93,13 @@ self.addEventListener('fetch', (event) => {
                 // 控えが無いまま undefined を返すと Chrome が ERR_FAILED を出す（BUG #111）。
                 // 画面遷移は控え→再試行案内ページの順で必ず何か返す。
                 const hit = await caches.match(event.request)
-                    || (isNav ? await caches.match('./index.html') || await caches.match('./') : null);
-                if (hit) return hit;
+                    || (isNav ? await caches.match('./') : null);
+                if (hit) {
+                    // 転送後の応答が控えに残っていたら、転送の印を外して返す
+                    return hit.redirected
+                        ? new Response(hit.body, { status: hit.status, headers: hit.headers })
+                        : hit;
+                }
                 if (isNav) {
                     return new Response(
                         '<!doctype html><html lang="ja"><meta charset="utf-8">' +
