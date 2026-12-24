@@ -32,13 +32,16 @@ messaging.onBackgroundMessage((payload) => {
     });
 });
 
-const CACHE_NAME = 'oshi-cal-v4'; // v4: 古い index の控えを一掃（BUG #110）。旧キャッシュは activate で消える
+const CACHE_NAME = 'oshi-cal-v5'; // v5: 通信失敗時に控えが無く ERR_FAILED になる経路を塞ぐ（BUG #111）
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
+    // addAll は1件でも失敗すると全部入らないため、個別に控える（BUG #111）
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
+        caches.open(CACHE_NAME)
+            .then((cache) => Promise.allSettled(CORE_ASSETS.map((u) => cache.add(u))))
+            .catch(() => {})
     );
 });
 
@@ -81,7 +84,25 @@ self.addEventListener('fetch', (event) => {
                 }
                 return res;
             })
-            .catch(() => caches.match(event.request).then((hit) => hit || (isNav ? caches.match('./index.html') : undefined)))
+            .catch(async () => {
+                // 控えが無いまま undefined を返すと Chrome が ERR_FAILED を出す（BUG #111）。
+                // 画面遷移は控え→再試行案内ページの順で必ず何か返す。
+                const hit = await caches.match(event.request)
+                    || (isNav ? await caches.match('./index.html') || await caches.match('./') : null);
+                if (hit) return hit;
+                if (isNav) {
+                    return new Response(
+                        '<!doctype html><html lang="ja"><meta charset="utf-8">' +
+                        '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+                        '<title>Oshi-Cal</title>' +
+                        '<body style="font-family:sans-serif;text-align:center;padding:3rem 1rem">' +
+                        '<p>通信が不安定で開けませんでした。</p>' +
+                        '<p><button onclick="location.reload()" style="font-size:1rem;padding:.6rem 1.4rem">再読み込み</button></p>',
+                        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+                    );
+                }
+                return new Response('', { status: 504 });
+            })
     );
 });
 
