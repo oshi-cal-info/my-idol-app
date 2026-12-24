@@ -2291,7 +2291,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-0130</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-1200</div>
             </div>
         </div>
     </div>
@@ -13550,7 +13550,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function computeEffectiveLocation(e) {
             if (!e) return '';
             const ownLoc = String(e.location || '').trim();
-            if (ownLoc && ownLoc !== '詳細受付準備中') return e.location;
+            if (ownLoc && ownLoc !== '詳細受付準備中' && /[A-Za-z0-9ぁ-ヶ一-龯]/.test(ownLoc)) return e.location;
             // 配信・オンライン・告知/PR系の行はメモから会場を拾わない（告知文中の
             // 別公演の会場で、実在の会場イベントに見える誤認の防止。2026-12-07）
             if (/毎日配信|個人配信|限定配信|配信スケジュール|配信ライブ|配信イベント|【配信】|生配信(?!あり)|オンライン|お知らせ|告知|応援コース|応援プロジェクト|日別PR|締切/.test(String(e.title || ''))) return '';
@@ -13575,6 +13575,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             };
             const lineOtherDate = (line) => !!evMD && datesInLine(line).some(pr => pr[0] !== evMD[0] || pr[1] !== evMD[1]);
             const cleanV = (v) => { let s = String(v || '').replace('🏟', '').trim(); if (s.charCodeAt(0) === 0xFE0F) s = s.slice(1).trim(); return s; };
+            // 装飾記号だけの文字列（*.+ﾟ・絵文字のみ等）は会場名ではない
+            const hasVenueChars_ = (v) => /[A-Za-z0-9ぁ-ヶ一-龯]/.test(String(v || ''));
             if (!text) return '';
             const trimVenueTail = (v) => {
                 let s = String(v || '');
@@ -13590,7 +13592,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const m = line.match(/[@＠]\s*(.+)$/);
                 if (m && !/[@＠]/.test(m[1])) {
                     const v = trimVenueTail(m[1]);
-                    if (v && v.length <= 40 && !/出演|頂きます|させて/.test(v) && !stages.includes(v)) stages.push(v);
+                    if (v && v.length <= 40 && hasVenueChars_(v) && !/出演|頂きます|させて/.test(v) && !stages.includes(v)) stages.push(v);
                 }
             });
             if (stages.length) return stages.join(' / ');
@@ -13603,7 +13605,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             let m2;
             while ((m2 = m2re.exec(text)) !== null) {
                 if (lineOtherDate(lineOfMatch(m2.index))) continue; // 別日程の「会場：」は採らない
-                return cleanV(m2[1]);
+                const v2 = cleanV(m2[1]);
+                if (hasVenueChars_(v2)) return v2;
             }
             // 「場所：」表記（TimeTree等のメモで多い）も会場として拾う。ただし
             // ・値が食い違う「場所：」が複数あるメモ（複数ステージの合同告知）は
@@ -13623,7 +13626,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const posInLine = m2b.index - (text.lastIndexOf('\n', m2b.index) + 1);
                 if (lineB.slice(0, posInLine).includes('特典会')) continue;
                 const vb = cleanV(m2b[1]);
-                if (!vb || vb.length < 2 || vb.length > 60) continue;
+                if (!vb || vb.length < 2 || vb.length > 60 || !hasVenueChars_(vb)) continue;
                 if (vb.includes('円') || vb.includes('http') || vb.includes('。')) continue;
                 if (/未定|調整中|後日|変更/.test(vb) || /予定$/.test(vb)) continue;
                 if (!bashoVals.includes(vb)) bashoVals.push(vb);
@@ -13643,7 +13646,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 const am = t.match(/^[@＠]\s*(.+)$/);
                 if (am) {
                     const v = trimVenueTail(cleanV(am[1]));
-                    if (v && v.length <= 40 && !v.includes('円') && !v.includes('http') && !/出演|頂きます|させて/.test(v)) return v;
+                    if (v && v.length <= 40 && hasVenueChars_(v) && !v.includes('円') && !v.includes('http') && !/出演|頂きます|させて/.test(v)) return v;
                 }
             }
             const VENUE_MARKERS = ['📍', '🎪', '🏟', '🏢', '🏫'];
@@ -13653,7 +13656,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     const idx = line.indexOf(mk);
                     if (idx < 0) continue;
                     let v = cleanV(line.slice(idx + mk.length));
-                    if (v && v.length >= 2 && v.length <= 60 && !v.includes('円') && !v.includes('http') && !/チケット|開場|開演|出演|物販|特典|発売/.test(v)) return v;
+                    if (v && v.length >= 2 && v.length <= 60 && hasVenueChars_(v) && !v.includes('円') && !v.includes('http') && !/チケット|開場|開演|出演|物販|特典|発売/.test(v)) return v;
                 }
             }
             for (const line of text.split('\n')) {
@@ -13666,7 +13669,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 let end = raw.length;
                 for (const st of ['🗓', '⏰', '🌅', '🎫', '【', '※', 'http']) { const ix = raw.indexOf(st); if (ix >= 0 && ix < end) end = ix; }
                 const v = cleanV(raw.slice(0, end));
-                if (v && v.length >= 3 && v.length <= 60 && !v.includes('円') && !v.includes('チケット') && !/出演|物販|特典/.test(v)) return v;
+                if (v && v.length >= 3 && v.length <= 60 && hasVenueChars_(v) && !v.includes('円') && !v.includes('チケット') && !/出演|物販|特典/.test(v)) return v;
             }
             const PREFECTURES = ['北海道', '青森', '岩手', '宮城', '秋田', '山形', '福島', '茨城', '栃木', '群馬', '埼玉', '千葉', '東京', '神奈川', '新潟', '富山', '石川', '福井', '山梨', '長野', '岐阜', '静岡', '愛知', '三重', '滋賀', '京都', '大阪', '兵庫', '奈良', '和歌山', '鳥取', '島根', '岡山', '広島', '山口', '徳島', '香川', '愛媛', '高知', '福岡', '佐賀', '長崎', '熊本', '大分', '宮崎', '鹿児島', '沖縄', '某所'];
             const afterBracket = (s) => {
@@ -13675,6 +13678,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 let v = s.slice(ix + 1).trim().split('※')[0].split('(')[0].split('（')[0].trim().replace(/にて(開催)?$/, '').trim();
                 if (v.includes('@') || v.includes('＠')) v = v.split(/[@＠]/).pop().trim();
                 if (!v || v.length < 2 || v.length > 40) return '';
+                if (!hasVenueChars_(v)) return ''; // 『…』*.+ﾟ の装飾記号は会場ではない
                 if (/^(supported|http)/i.test(v)) return '';
                 if (/開催|決定|発表|延期|中止|チケット|特典|発売|円|。|START|OPEN|開場|開演|出演|放送/.test(v)) return '';
                 if (/^[はがをにへのと]/.test(v) || /\d+年\d+月/.test(v)) return '';
