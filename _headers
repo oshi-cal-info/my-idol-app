@@ -29,3 +29,8 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+# アプリ本体の版ファイル（BUG #110: 起動時に版を比べて古ければ更新案内を出す）
+/app-build.json
+  Cache-Control: no-cache

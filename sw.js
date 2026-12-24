@@ -32,7 +32,7 @@ messaging.onBackgroundMessage((payload) => {
     });
 });
 
-const CACHE_NAME = 'oshi-cal-v3'; // v3: 保存対象を静的ファイルに限定（監査 M5）。旧キャッシュは activate で消える
+const CACHE_NAME = 'oshi-cal-v4'; // v4: 古い index の控えを一掃（BUG #110）。旧キャッシュは activate で消える
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -66,8 +66,14 @@ function swCacheable_(request) {
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
     if (!swCacheable_(event.request)) return; // 保存対象外は通常の通信として流す
+    // 画面遷移（index 本体）は HTTP キャッシュを必ず再検証する（BUG #110:
+    // 端末側の古い控えがそのまま返ると昔のビルドに見えるため）
+    const isNav = event.request.mode === 'navigate';
+    const netFetch = isNav
+        ? fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+        : fetch(event.request);
     event.respondWith(
-        fetch(event.request)
+        netFetch
             .then((res) => {
                 if (res && res.ok) {
                     const resClone = res.clone();
@@ -75,7 +81,7 @@ self.addEventListener('fetch', (event) => {
                 }
                 return res;
             })
-            .catch(() => caches.match(event.request))
+            .catch(() => caches.match(event.request).then((hit) => hit || (isNav ? caches.match('./index.html') : undefined)))
     );
 });
 

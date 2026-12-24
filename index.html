@@ -2291,7 +2291,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-1358</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-1600</div>
             </div>
         </div>
     </div>
@@ -23181,6 +23181,43 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
 
+        // ==== アプリ本体の版確認（BUG #110: 時々昔のビルドに戻る対策） ====
+        // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
+        // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
+        // build番号を上げるたびに app-build.json も同じ値にすること。
+        const APP_BUILD_ = '20261224-1600';
+        let appUpdateLastCheck_ = 0;
+        let appUpdatePromptedFor_ = '';
+        async function checkAppUpdate_(force) {
+            const now = Date.now();
+            if (!force && now - appUpdateLastCheck_ < 30 * 60 * 1000) return;
+            appUpdateLastCheck_ = now;
+            try {
+                if ('serviceWorker' in navigator) {
+                    const reg = await navigator.serviceWorker.getRegistration();
+                    if (reg) reg.update().catch(() => {});
+                }
+                const res = await fetch('./app-build.json', { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                const latest = data && data.build;
+                if (latest && latest !== APP_BUILD_ && appUpdatePromptedFor_ !== latest) {
+                    appUpdatePromptedFor_ = latest;
+                    showSnackbar_('新しい版があります', '更新', () => location.reload());
+                }
+            } catch (e) { /* オフライン等では何もしない */ }
+        }
+        function initAppUpdateCheck_() {
+            // 起動直後は他の案内と重ならないよう少し遅らせて確認
+            setTimeout(() => checkAppUpdate_(true), 6000);
+            // bfcache（戻る/進むの控え）から復帰したときは即確認
+            window.addEventListener('pageshow', (e) => { if (e.persisted) checkAppUpdate_(true); });
+            // 長く開いたままのタブが画面に戻ったとき（30分に1回まで）
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) checkAppUpdate_(false);
+            });
+        }
+
         // ==== 他アプリ（TimeTreeなど）からの共有を受け取る ====
         function handleIncomingShare() {
             const params = new URLSearchParams(window.location.search);
@@ -23357,6 +23394,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             render();
             updateNotifyToggleUI();
             registerServiceWorker();
+            initAppUpdateCheck_();
             initFirebase();
             handleXAuthReturn_(); // X ログイン（Worker 経由）の戻りがあればここで受ける
             loadTokutenData(); // 特典データは軽いので本体データと並行して先に読み始める
