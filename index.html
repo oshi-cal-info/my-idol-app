@@ -2291,7 +2291,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-1200</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-1204</div>
             </div>
         </div>
     </div>
@@ -14553,7 +14553,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         function openEventDetail(eventId) {
             const e0 = events.find(e => e.id === eventId);
-            if (!e0) return;
+            if (!e0) { showSnackbar_('この予定は見つかりませんでした（データ更新で変わったかもしれません）'); return; }
             const ev = window.event;
             const srcRect = (ev && ev.type === 'click' && ev.currentTarget && ev.currentTarget.getBoundingClientRect)
                 ? ev.currentTarget.getBoundingClientRect() : null;
@@ -14564,12 +14564,18 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const list = sortByStageStart_((e0.group ? events.filter(e => favGroupKey(e) === favGroupKey(e0)) : [e0])
                 .filter(e => !isHiddenGroup_(e.group))
                 .sort((a, b) => byEventTime_(a, b)));
-            if (!list.length) return; // 絶対に表示しないグループだけの詳細は開かない
-            document.getElementById('event-detail-body').innerHTML = liveDetailHtml(list);
-            hydrateSpotifyTracks_();
-            hydrateVenueMemo_();
-            hydrateMidokoro_();
+            if (!list.length) { showSnackbar_('この予定は表示対象外のグループのため開けません'); return; } // 絶対に表示しないグループだけの詳細は開かない
+            try {
+                document.getElementById('event-detail-body').innerHTML = liveDetailHtml(list);
+            } catch (err) {
+                // 生成で落ちても無反応にせず、開いた上で知らせる
+                document.getElementById('event-detail-body').innerHTML = '<p class="text-sm text-slate-500 text-center py-10 px-6">詳細を表示できませんでした。もう一度開いてみてください</p>';
+            }
             modal.classList.remove('hidden');
+            // 後付けの読み込み（予習曲・会場メモ・見どころ）が落ちても詳細自体は開いたままにする
+            try { hydrateSpotifyTracks_(); } catch (e) {}
+            try { hydrateVenueMemo_(); } catch (e) {}
+            try { hydrateMidokoro_(); } catch (e) {}
             const panel = modal.querySelector(':scope > div');
             document.getElementById('event-detail-body').scrollTop = keepScroll;
             if (srcRect && !keepScroll && srcRect.width > 40 && srcRect.height > 20) flipPanel_(panel, srcRect);
@@ -22129,9 +22135,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <div class="swipe-wrap">
                         <div class="swipe-bg swipe-bg-add"><i class="fa-solid fa-heart"></i><span>行く</span></div>
                         <div class="swipe-bg swipe-bg-del"><span>外す</span><i class="fa-solid fa-heart-crack"></i></div>
-                    <div data-livekey="${cardKey}" class="event-card bg-white rounded-3xl shadow-sm overflow-hidden flex items-stretch ${specialFrameCls}">
+                    <div data-livekey="${cardKey}" class="event-card bg-white rounded-3xl shadow-sm overflow-hidden flex items-stretch cursor-pointer ${specialFrameCls}" onclick="openEventDetail('${rep.id}')">
                         ${barHtml}
-                        <div class="flex-1 p-4 cursor-pointer" onclick="openEventDetail('${rep.id}')">
+                        <div class="flex-1 p-4">
                             <div class="flex items-center justify-between mb-2">
                                 ${timeHtml}
                                 <div class="flex items-center space-x-2">
