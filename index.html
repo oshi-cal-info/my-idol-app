@@ -1088,6 +1088,28 @@ textarea.fld { resize: none; }
 input[type="color"].fld { padding: .3rem; height: 2.75rem; cursor: pointer; }
 .fld-label { display: block; font-size: .68rem; font-weight: 700; color: var(--on-surface-variant); margin-bottom: .3rem; }
 
+/* --- 参戦レポート編集の3点（2026-12-26 岩崎FB、build 20261226-2348） ---
+   (1) 表示トグルの列: gap-x-4 / gap-y-1.5 は compat 層に無く無音で効かず、
+       ラベル同士が密着していた。間隔はこの専用クラスで持つ。
+       3個目は幅の都合で2行目に折り返すのが正（ラベルの途中では折らない）。
+   (2) 「行ったライブ」候補リスト先頭の角欠け: Beer の * { border-radius: inherit }
+       で dlg-card の 1.75rem がリスト容器まで伝わり、overflow-y-auto の
+       クリップが先頭行の上2角を削っていた。あわせて max-h-44 も compat に無く
+       高さ制限は元から効いていない（2026-12-07 導入時から）ため、効いていない
+       クラスと overflow を外して現行の高さのまま角欠けだけを消す。
+       高さ制限を入れるかどうかは見た目が変わるので別判断。
+   (3) ボタン列: flex-1 同士の等分では「本文を作り直す」（7文字）が収まらず
+       2行になっていた。シェア／X のアイコン箱（Beer の素の i = 24px）を
+       文字サイズに合わせ、本文側の配分を保存側より広くして1行に収める。 */
+.report-toggle-row { display: flex; flex-wrap: wrap; column-gap: 1.1rem; row-gap: .35rem; padding: 0 .25rem; }
+.report-toggle-row label { display: flex; align-items: center; gap: .45rem; min-height: 2rem; white-space: nowrap; }
+.report-actions { display: flex; gap: .35rem; }
+.report-actions button { white-space: nowrap; min-height: 2.75rem; gap: 0; }
+.report-actions .ra-regen { flex: 1.75 1 0; min-width: 0; }
+.report-actions .ra-save { flex: 1 1 0; min-width: 0; }
+.report-actions .ra-sub { flex: 0 0 auto; padding-left: .45rem; padding-right: .45rem; }
+.report-actions i[class*=fa-] { font-size: 12px; line-height: 1; inline-size: auto; min-inline-size: 0; block-size: auto; min-block-size: 0; margin-right: .25rem; }
+
 /* --- buttons --- */
 .btn-primary {
   width: 100%; padding: .9rem; border: none; cursor: pointer;
@@ -2305,7 +2327,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261226-2053</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261226-2348</div>
             </div>
         </div>
     </div>
@@ -20934,14 +20956,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             <p class="fld-label">表示名（公開時に出る名前）</p>
                             <input id="report-author-name" type="text" class="fld" value="${escapeHtml(d.authorName || '')}" placeholder="名前" oninput="scheduleReportDraftSave_()">
                         </div>
-                        <div class="flex flex-wrap gap-x-4 gap-y-1.5 px-1">
-                            <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-cheki" type="checkbox" ${d.showCheki ? 'checked' : ''} class="accent-pink-500" onchange="scheduleReportDraftSave_()"><span>チェキ枚数を出す</span></label>
-                            <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-spend" type="checkbox" ${d.showSpend ? 'checked' : ''} class="accent-pink-500" onchange="scheduleReportDraftSave_()"><span>金額を出す</span></label>
-                            <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-cheki-members" type="checkbox" ${d.showChekiMembers ? 'checked' : ''} class="accent-pink-500" onchange="scheduleReportDraftSave_()"><span>メンバー別チェキを出す</span></label>
+                        <div class="report-toggle-row">
+                            <label class="text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-cheki" type="checkbox" ${d.showCheki ? 'checked' : ''} class="accent-pink-500" onchange="scheduleReportDraftSave_()"><span>チェキ枚数を出す</span></label>
+                            <label class="text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-spend" type="checkbox" ${d.showSpend ? 'checked' : ''} class="accent-pink-500" onchange="scheduleReportDraftSave_()"><span>金額を出す</span></label>
+                            <label class="text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-cheki-members" type="checkbox" ${d.showChekiMembers ? 'checked' : ''} class="accent-pink-500" onchange="scheduleReportDraftSave_()"><span>メンバー別チェキを出す</span></label>
                         </div>
                         <div>
                             <p class="fld-label">行ったライブ（載せない公演はチェックを外す）</p>
-                            <div class="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">${hlRows}</div>
+                            <div class="space-y-1.5">${hlRows}</div>
                         </div>
                         <div>
                             <p class="fld-label">本文</p>
@@ -20956,11 +20978,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             <p id="report-draft-note" class="text-[10px] text-slate-400">${reportDraftRestoredAt_ ? '前回の下書きを復元しました（' + reportDraftSavedAtLabel_(reportDraftRestoredAt_) + '）' : '入力内容はこの端末に自動保存されます'}</p>
                             <button onclick="discardReportLocalDraft_()" class="text-[10px] font-bold text-slate-400 underline flex-shrink-0 ml-2">下書きを破棄</button>
                         </div>
-                        <div class="flex space-x-2">
-                            <button onclick="regenerateReportBody_()" class="flex-1 py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl text-[11px] border border-slate-100">本文を作り直す</button>
-                            <button onclick="shareReportDraft_()" class="py-2.5 px-3 bg-sky-600 text-white font-bold rounded-2xl text-[11px]"><i class="fa-solid fa-share-nodes mr-1"></i>シェア</button>
-                            <button onclick="shareReportDraftToX_()" class="py-2.5 px-3 bg-slate-800 text-white font-bold rounded-2xl text-[11px]"><i class="fa-brands fa-x-twitter mr-1"></i>Xで投稿</button>
-                            <button onclick="saveReportDraft_()" class="flex-1 py-2.5 bg-pink-500 text-white font-bold rounded-2xl text-[11px]">保存する</button>
+                        <div class="report-actions">
+                            <button onclick="regenerateReportBody_()" class="ra-regen py-2.5 bg-slate-50 text-slate-500 font-bold rounded-2xl text-[11px] border border-slate-100">本文を作り直す</button>
+                            <button onclick="shareReportDraft_()" class="ra-sub py-2.5 bg-sky-600 text-white font-bold rounded-2xl text-[11px]"><i class="fa-solid fa-share-nodes"></i>シェア</button>
+                            <button onclick="shareReportDraftToX_()" class="ra-sub py-2.5 bg-slate-800 text-white font-bold rounded-2xl text-[11px]"><i class="fa-brands fa-x-twitter"></i>Xで投稿</button>
+                            <button onclick="saveReportDraft_()" class="ra-save py-2.5 bg-pink-500 text-white font-bold rounded-2xl text-[11px]">保存する</button>
                         </div>
                         <div class="bg-slate-50 rounded-2xl px-3 py-2.5">
                             ${d.visibility === 'public' ? `
@@ -23477,7 +23499,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20261226-2053';
+        const APP_BUILD_ = '20261226-2348';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
