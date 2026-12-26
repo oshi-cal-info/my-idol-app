@@ -1,0 +1,1097 @@
+{
+ "version": "2026-12-26",
+ "groups": {
+  "AKANECLUB": {
+   "members": [
+    {
+     "name": "美好ゆうき",
+     "colorName": "赤色",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/yuuki_akaneC"
+    },
+    {
+     "name": "弥山りょう",
+     "colorName": "青色",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/ryo_akaneC"
+    },
+    {
+     "name": "月森ここ",
+     "colorName": "白色",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/coco_akaneC"
+    },
+    {
+     "name": "館原るい",
+     "colorName": "黄色",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/rui_akaneC"
+    },
+    {
+     "name": "朝比奈しずく",
+     "colorName": "桃色",
+     "colorHex": "#f9a8d4",
+     "sns": "https://x.com/shizuku_akaneC"
+    },
+    {
+     "name": "花宮なぎさ",
+     "colorName": "紫色",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/nagisa_akaneC"
+    },
+    {
+     "name": "絢崎みおり",
+     "colorName": "水色",
+     "colorHex": "#38bdf8",
+     "sns": "https://x.com/miori_akaneC"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/AKANECLUB. https://www.youtube.com/watch?v=lPn9iXma0SE",
+   "note": "Wikipediaで名前・担当カラー、公式YouTube概要欄でXを確認。HEX未確認。"
+  },
+  "Axelight": {
+   "members": [
+    {
+     "name": "堂福みこと",
+     "colorName": "青色",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/mkt_axlt"
+    },
+    {
+     "name": "ひなの",
+     "colorName": "桃色",
+     "colorHex": "#f9a8d4",
+     "sns": "https://x.com/hnn_axlt"
+    },
+    {
+     "name": "久遠じゅりあ",
+     "colorName": "緑色",
+     "colorHex": "#22c55e",
+     "sns": "https://x.com/jla_axlt"
+    },
+    {
+     "name": "蓮音りん",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/rin_axlt"
+    },
+    {
+     "name": "望月るな",
+     "colorName": "白",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/runa_axlt"
+    }
+   ],
+   "source": "https://www.tunecore.co.jp/artists/Axelight https://www.youtube.com/watch?v=p8rAwE6cwJQ https://www.instagram.com/reel/DegsZm6Bxtr/",
+   "note": "Wikipedia/Weblioは館原るい入りの旧4人体制で古い。TuneCoreと公式YouTube概要欄の現5人（2025-10加入の蓮音りん・望月るな含む、館原るいは除外）を採用。既存3人のカラーはWikipedia、新2人のカラーはメンバー紹介投稿（赤・白）で確認。HEX未確認。"
+  },
+  "FULIT BOX": {
+   "members": [
+    {
+     "name": "立花ことり",
+     "colorName": "赤色",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/kotori_fulitbox"
+    },
+    {
+     "name": "苑田桃",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/momo_fulitbox"
+    },
+    {
+     "name": "神木彩花",
+     "colorName": "紫",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/ayaka_fulitbox"
+    },
+    {
+     "name": "坂井鈴奈",
+     "colorName": "オレンジ",
+     "colorHex": "#f97316",
+     "sns": "https://x.com/rena_fulitbox"
+    },
+    {
+     "name": "琴川あみ",
+     "colorName": "黄色",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/ami_fulitbox"
+    },
+    {
+     "name": "志田実生",
+     "colorName": "青色",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/Mio_FULITBOX"
+    },
+    {
+     "name": "花野井ひな",
+     "colorName": "メロングリーン",
+     "colorHex": "#86efac",
+     "sns": "https://x.com/hina_fulitbox"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/FULIT_BOX https://www.youtube.com/watch?v=wSiHmxjIEh0",
+   "note": "Wikipediaで現7人とイメージカラー、公式YouTube概要欄でXを確認。花野井ひなは緑／グリーン表記もあり。HEX未確認。"
+  },
+  "HzMe": {
+   "members": [
+    {
+     "name": "早川渚紗",
+     "colorName": null,
+     "colorHex": null,
+     "sns": "https://x.com/nagisa_hzme"
+    },
+    {
+     "name": "橋本美桜",
+     "colorName": null,
+     "colorHex": null,
+     "sns": "https://x.com/mio_hzme"
+    },
+    {
+     "name": "藤井優衣",
+     "colorName": null,
+     "colorHex": null,
+     "sns": "https://x.com/yui_hzme"
+    },
+    {
+     "name": "伊波凛",
+     "colorName": null,
+     "colorHex": null,
+     "sns": "https://x.com/rin_hzme"
+    },
+    {
+     "name": "小熊来実",
+     "colorName": null,
+     "colorHex": null,
+     "sns": "https://x.com/kurumi_hzme"
+    },
+    {
+     "name": "三浦翠",
+     "colorName": null,
+     "colorHex": null,
+     "sns": "https://x.com/sui_hzme"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/HzMe https://www.youtube.com/watch?v=v8hKx1zexqo",
+   "note": "永江梨乃は2026-10-01卒業のため除外し現6人。Wikipediaに個人カラー欄はなく、グループカラーはベビーブルー（水色）とあるのみのため個人カラーはnull。公式YouTube概要欄でXを確認。"
+  },
+  "LilyS/ash": {
+   "members": [
+    {
+     "name": "青葉ゆき奈",
+     "colorName": "シフォンパープル",
+     "colorHex": "#c4b5fd",
+     "sns": "https://x.com/lilsla_yukina"
+    },
+    {
+     "name": "大越せら",
+     "colorName": "パールサファイア",
+     "colorHex": "#2563eb",
+     "sns": "https://x.com/lilsla_sera"
+    },
+    {
+     "name": "小野結衣",
+     "colorName": "ハニーイエロー",
+     "colorHex": "#f59e0b",
+     "sns": "https://x.com/lilsla_yui"
+    },
+    {
+     "name": "川澄ななえ",
+     "colorName": "ミントグリーン",
+     "colorHex": "#6ee7b7",
+     "sns": "https://x.com/lilsla_nanae"
+    },
+    {
+     "name": "西野亜梨沙",
+     "colorName": "ローズレッド",
+     "colorHex": "#e11d48",
+     "sns": "https://x.com/lilsla_arisa"
+    },
+    {
+     "name": "早見まりな",
+     "colorName": "スカイブルー",
+     "colorHex": "#38bdf8",
+     "sns": "https://x.com/lilsla_marina"
+    },
+    {
+     "name": "劉千裕",
+     "colorName": "ブロッサムピンク",
+     "colorHex": "#f9a8d4",
+     "sns": "https://x.com/lilsla_chihiro"
+    }
+   ],
+   "source": "https://www.youtube.com/watch?v=GkOGfjDOYtM https://prtimes.jp/main/html/rd/p/000000001.000169020.html",
+   "note": "2026-10-05公式YouTube概要欄の現7人を採用（百瀬希紅など旧体制のメンバーは含めない）。カラーとXは同概要欄で確認。HEX未確認。"
+  },
+  "Onephony": {
+   "members": [
+    {
+     "name": "夢乃澪",
+     "colorName": "桃色",
+     "colorHex": "#f9a8d4",
+     "sns": "https://x.com/one___mio"
+    },
+    {
+     "name": "久保田さやか",
+     "colorName": "水色",
+     "colorHex": "#38bdf8",
+     "sns": "https://x.com/one_sayaka"
+    },
+    {
+     "name": "橘彩音",
+     "colorName": "青",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/one__ayane"
+    },
+    {
+     "name": "田島櫻子",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/one_sakurako"
+    },
+    {
+     "name": "浅桜みらい",
+     "colorName": "紫",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/one__mirai"
+    },
+    {
+     "name": "今田優衣",
+     "colorName": "ミントグリーン",
+     "colorHex": "#6ee7b7",
+     "sns": "https://x.com/one___yui"
+    },
+    {
+     "name": "乃咲みり",
+     "colorName": "黄色",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/one__miri"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/Onephony https://www.youtube.com/watch?v=a8lu-nqL4z4 https://oshikatsu.co.jp/onephony/color/",
+   "note": "Wikipediaで現7人、公式YouTube概要欄でX、カラーはWikipedia記載分とカラー一覧記事で照合。HEX未確認。"
+  },
+  "ParaLulu": {
+   "members": [
+    {
+     "name": "蒼羽そあ",
+     "colorName": "青",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/ParaLulu_soa"
+    },
+    {
+     "name": "猫音ゆの",
+     "colorName": "赤色",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/ParaLulu_yuno"
+    },
+    {
+     "name": "水城さあら",
+     "colorName": "水色",
+     "colorHex": "#38bdf8",
+     "sns": "https://x.com/ParaLulu_saara"
+    },
+    {
+     "name": "椎名みあ",
+     "colorName": "紫",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/ParaLulu_mia"
+    },
+    {
+     "name": "本田かえで",
+     "colorName": "黄色",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/ParaLulu_kaede"
+    },
+    {
+     "name": "星乃ななせ",
+     "colorName": "白",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/ParaLulu_nanase"
+    },
+    {
+     "name": "桃瀬りゆ",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/ParaLulu_riyu"
+    }
+   ],
+   "source": "https://liveidol.blog/group-profile/paralulu_/ https://www.youtube.com/watch?v=5_iOUkFgO78 https://www.instagram.com/p/DUe1cQXgkH6/",
+   "note": "Wikipedia記事なし。2026-12-03公式YouTubeの7人と、公式Instagramメンバー紹介・メンバー一覧でカラーとXを照合。星乃ななせの白は公式紹介の白衣装・🤍表記からの確認で色名の明文は未確認。HEX未確認。"
+  },
+  "UtaGe!": {
+   "members": [
+    {
+     "name": "羽賀うるな",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/utage_uruna"
+    },
+    {
+     "name": "茜音ぱぴこ",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/utage_papico"
+    },
+    {
+     "name": "咲乃ゆい",
+     "colorName": "白",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/utage_yui"
+    },
+    {
+     "name": "伊吹うに",
+     "colorName": "紫",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/utage_uni"
+    },
+    {
+     "name": "みゆう",
+     "colorName": "水色",
+     "colorHex": "#38bdf8",
+     "sns": "https://x.com/UtaGe_miyuu"
+    },
+    {
+     "name": "紬希わかな",
+     "colorName": "ミントグリーン",
+     "colorHex": "#6ee7b7",
+     "sns": "https://x.com/UtaGe_wakana"
+    },
+    {
+     "name": "宇佐美ことは",
+     "colorName": "黄色",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/UtaGe_kotoha"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/UtaGe! https://www.youtube.com/watch?v=myfkzvfveTs",
+   "note": "Wikipediaで名前・担当カラー、2026-12現在と明記された公式YouTube概要欄でXを確認。HEX未確認。"
+  },
+  "myojou": {
+   "members": [
+    {
+     "name": "真希しの",
+     "colorName": "白",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/myojou_shino"
+    },
+    {
+     "name": "栗原ここね",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/myojou_cocone"
+    },
+    {
+     "name": "姫乃るか",
+     "colorName": "青",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/myojou_ruka"
+    },
+    {
+     "name": "日陽みう",
+     "colorName": "黄",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/myojou_miu"
+    },
+    {
+     "name": "澪奈ゆん",
+     "colorName": "薄紫",
+     "colorHex": "#c4b5fd",
+     "sns": "https://x.com/myojou_yun"
+    },
+    {
+     "name": "桜羽ねね",
+     "colorName": "緑",
+     "colorHex": "#22c55e",
+     "sns": "https://x.com/myojou_nene"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/Myojou https://www.eventernote.com/events/497312",
+   "note": "Wikipediaでは薄倉りなは2026-09-12卒業・旧メンバーで桜羽ねねを含む6人。古い紹介記事には薄倉りな入りの旧体制が残るため注意。2026-12-05公演出演者にも桜羽ねねあり。HEX未確認。"
+  },
+  "わーすた": {
+   "members": [
+    {
+     "name": "廣川奈々聖",
+     "colorName": "パステルグリーン",
+     "colorHex": "#86efac",
+     "sns": "https://x.com/tws_nanase"
+    },
+    {
+     "name": "松田美里",
+     "colorName": "パステルパープル",
+     "colorHex": "#d8b4fe",
+     "sns": "https://x.com/tws_miri"
+    },
+    {
+     "name": "小玉梨々華",
+     "colorName": "パステルブルー",
+     "colorHex": "#93c5fd",
+     "sns": "https://x.com/tws_ririka"
+    },
+    {
+     "name": "三品瑠香",
+     "colorName": "パステルピンク",
+     "colorHex": "#fbcfe8",
+     "sns": "https://x.com/tws_ruka"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/%E3%82%8F%E3%83%BC%E3%81%99%E3%81%9F https://www.youtube.com/watch?v=Yy-2Abi09No https://dic.pixiv.net/a/%E3%82%8F%E3%83%BC%E3%81%99%E3%81%9F",
+   "note": "現4人（2027-02-14ラストライブで解散予定）。カラーは公式YouTube概要欄とピクシブ百科事典で一致、Xは公式YouTube概要欄。HEX未確認。"
+  },
+  "フューチャーサイダー": {
+   "members": [
+    {
+     "name": "彩菜まり",
+     "colorName": "緑",
+     "colorHex": "#22c55e",
+     "sns": "https://x.com/mari_chaider"
+    },
+    {
+     "name": "瀬乃みく",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/miku_chaider"
+    },
+    {
+     "name": "櫻衣まい",
+     "colorName": "紫",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/mai_chaider"
+    },
+    {
+     "name": "瑞野ひより",
+     "colorName": "黄",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/hiyori_chaider"
+    },
+    {
+     "name": "二葉まゆ",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/mayu_chaider"
+    },
+    {
+     "name": "結南ゆな",
+     "colorName": "白",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/yuna_chaider"
+    },
+    {
+     "name": "日向こな",
+     "colorName": "青",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/kona_chaider"
+    }
+   ],
+   "source": "https://futurecider.com/ https://www.youtube.com/watch?v=79WvLeI3fuc https://kuroshiroshinsi.com/futurecider-guide/",
+   "note": "Wikipediaのインフォボックスは水瀬そら入りの旧体制で古いため、公式サイトMEMBER掲載とされる現7人（2026-05加入の日向こな含む、水瀬そら除外）を採用。Xは公式YouTube概要欄、カラーは公式プロフィール準拠の紹介記事で照合。HEX未確認。"
+  },
+  "マリークラウン": {
+   "members": [
+    {
+     "name": "白雪華凪",
+     "colorName": "パールホワイト",
+     "colorHex": "#f8fafc",
+     "sns": "https://x.com/MRCR_hana"
+    },
+    {
+     "name": "矢野くるみ",
+     "colorName": "スパークルレッド",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/MRCR_kurumi"
+    },
+    {
+     "name": "星宮ひかる",
+     "colorName": "シルキーピンク",
+     "colorHex": "#fda4af",
+     "sns": "https://x.com/MRCR_hikaru"
+    },
+    {
+     "name": "鈴木穂希",
+     "colorName": "ミストブルー",
+     "colorHex": "#93c5fd",
+     "sns": "https://x.com/MRCR_homare"
+    },
+    {
+     "name": "吉田芽梨奈",
+     "colorName": "ラベンダーパープル",
+     "colorHex": "#a78bfa",
+     "sns": "https://x.com/MRCR_merina"
+    },
+    {
+     "name": "花咲ひみ",
+     "colorName": "ペールグリーン",
+     "colorHex": "#bbf7d0",
+     "sns": "https://x.com/MRCR_himi"
+    },
+    {
+     "name": "森口葵",
+     "colorName": "ミモザイエロー",
+     "colorHex": "#facc15",
+     "sns": "https://x.com/MRCR_aoi"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/%E3%83%9E%E3%83%AA%E3%83%BC%E3%82%AF%E3%83%A9%E3%82%A6%E3%83%B3 https://www.youtube.com/watch?v=cHaDPqP0qY8",
+   "note": "Wikipediaで名前・担当カラー、公式YouTube概要欄でXを確認。HEXは公式確認できずnull。"
+  },
+  "君とのシナリオ": {
+   "members": [
+    {
+     "name": "花咲りん",
+     "colorName": "黄色",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/rin__hanasaki"
+    },
+    {
+     "name": "森乃ゆき",
+     "colorName": "緑",
+     "colorHex": "#22c55e",
+     "sns": "https://x.com/yuki__morino"
+    },
+    {
+     "name": "楠木ゆずは",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/yuzuha_kusunoki"
+    },
+    {
+     "name": "高梨なち",
+     "colorName": "オレンジ",
+     "colorHex": "#f97316",
+     "sns": "https://x.com/nachi_takanashi"
+    },
+    {
+     "name": "成宮みう",
+     "colorName": "ブルー",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/miu_narimiya"
+    }
+   ],
+   "source": "https://genba-ikitai.com/groups/%E5%90%9B%E3%81%A8%E3%81%AE%E3%82%B7%E3%83%8A%E3%83%AA%E3%82%AA/ https://www.showroom-live.com/room/search?genre_id=0&keyword=君と https://www.youtube.com/watch?v=msx3GclPF7k",
+   "note": "2025年11月29日新体制デビューの5人。公式サイトのメンバー一覧は確認できず、SHOWROOM本人プロフィールと公式YouTube概要欄等で照合。HEX未確認。"
+  },
+  "ファーストプレイリスト": {
+   "members": [
+    {
+     "name": "蒼井咲来",
+     "colorName": "白",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/FP_sakura_"
+    },
+    {
+     "name": "七瀬ことの",
+     "colorName": "青",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/FP_kotono_"
+    },
+    {
+     "name": "宮脇はる",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/FP_haru_"
+    },
+    {
+     "name": "綾瀬朱里",
+     "colorName": "オレンジ",
+     "colorHex": "#f97316",
+     "sns": "https://x.com/FP_akari_"
+    },
+    {
+     "name": "羽月あい",
+     "colorName": "紫",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/FP_ai_"
+    },
+    {
+     "name": "神咲ゆみな",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/FP_yumina_"
+    }
+   ],
+   "source": "https://firstplaylist.jp/ https://news.jorudan.co.jp/docs/news/detail.cgi?newsid=PT000016A000136748 https://prtimes.jp/main/html/rd/p/000000019.000136748.html",
+   "note": "公式サイトと公式プレスリリース（PR TIMES転載）で6人確認。HEX未確認。"
+  },
+  "ワガママなラストノート": {
+   "members": [
+    {
+     "name": "黒田かれん",
+     "colorName": "白",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/karen_wgln"
+    },
+    {
+     "name": "浅尾桃香",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/momoka_wgln"
+    },
+    {
+     "name": "藤宮もな",
+     "colorName": "青",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/mona_wgln"
+    },
+    {
+     "name": "小日向わかな",
+     "colorName": "ミントグリーン",
+     "colorHex": "#6ee7b7",
+     "sns": "https://x.com/wakana_wgln"
+    },
+    {
+     "name": "悠希こころ",
+     "colorName": "黄色",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/cocolo_wgln"
+    },
+    {
+     "name": "月乃美海",
+     "colorName": "紫",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/miu_wgln"
+    },
+    {
+     "name": "大沢莉愛",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/ria_wgln"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/%E3%83%AF%E3%82%AC%E3%83%9E%E3%83%9E%E3%81%AA%E3%83%A9%E3%82%B9%E3%83%88%E3%83%8E%E3%83%BC%E3%83%88 https://www.youtube.com/watch?v=yg_5gz6HwFM",
+   "note": "2026年12月1日お披露目の新メンバー月乃美海・大沢莉愛を含む7人。森くるみ・白瀬乃愛・汐田愛梨は旧メンバーとして除外。小日向わかなは緑色表記もある。HEX未確認。"
+  },
+  "こみっきゅおん！": {
+   "members": [
+    {
+     "name": "花咲みゆ",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/comiqon_miyu"
+    },
+    {
+     "name": "四宮るな",
+     "colorName": "黄色",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/comiqon_runa"
+    },
+    {
+     "name": "松永すみな",
+     "colorName": "緑",
+     "colorHex": "#22c55e",
+     "sns": "https://x.com/comiqon_sumina"
+    },
+    {
+     "name": "塩崎なづな",
+     "colorName": "青",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/comiqon_nazuna"
+    },
+    {
+     "name": "石浜もも",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/comiqon_momo"
+    },
+    {
+     "name": "月城はるの",
+     "colorName": "紫",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/comiqon_haruno"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/COMIQ_ON! https://www.youtube.com/watch?v=KDIrdLwJMvc",
+   "note": "Wikipediaと公式YouTube概要欄で6人確認。HEX未確認。"
+  },
+  "Merry BAD TUNE.": {
+   "members": [
+    {
+     "name": "久留あずさ",
+     "colorName": "ミントグリーン",
+     "colorHex": "#6ee7b7",
+     "sns": "https://x.com/azusa_mbt"
+    },
+    {
+     "name": "柊木あいな",
+     "colorName": "水色",
+     "colorHex": "#38bdf8",
+     "sns": "https://x.com/aina_mbt"
+    },
+    {
+     "name": "星島ゆい",
+     "colorName": "白色",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/yui_mbt"
+    },
+    {
+     "name": "三倉みく",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/miku_mbt"
+    },
+    {
+     "name": "森乃ゆめは",
+     "colorName": "黄色",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/yumeha_mbt"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/Merry_BAD_TUNE.",
+   "note": "Wikipediaで現メンバー5人確認。日南りとは旧メンバーとして除外。HEX未確認。"
+  },
+  "なみだ色の消しごむ": {
+   "members": [
+    {
+     "name": "滝口愛奈",
+     "colorName": "水色",
+     "colorHex": "#38bdf8",
+     "sns": "https://x.com/nmks_aina"
+    },
+    {
+     "name": "堀川すず",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/suzu_nmks"
+    },
+    {
+     "name": "廣川かのん",
+     "colorName": "紫",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/kanon_nmks"
+    },
+    {
+     "name": "白浜つゆは",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/tsuyuha_nmks"
+    },
+    {
+     "name": "菜森未咲",
+     "colorName": "黄色",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/misaki_nmks"
+    },
+    {
+     "name": "望月唯織",
+     "colorName": "白",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/iori_nmks"
+    },
+    {
+     "name": "日浦菜緒",
+     "colorName": "ミントグリーン",
+     "colorHex": "#6ee7b7",
+     "sns": "https://x.com/nao_nmks"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/%E3%81%AA%E3%81%BF%E3%81%A0%E8%89%B2%E3%81%AE%E6%B6%88%E3%81%97%E3%81%94%E3%82%80 https://www.namikeshi.com/pages/7392819/gallery https://www.youtube.com/watch?v=TRlrRjCHji4",
+   "note": "公式PROFILEとWikipedia、直近の公式MV概要欄で7人確認。咲良早桜は2026年10月に活動終了のため除外（公式PROFILEに残存表記あり）。HEX未確認。"
+  },
+  "君に、胸キュン。": {
+   "members": [
+    {
+     "name": "兎月もも",
+     "colorName": "白",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/kimikyun_momo"
+    },
+    {
+     "name": "南ことの",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/kimikyun_kotono"
+    },
+    {
+     "name": "七瀬優歌",
+     "colorName": "青",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/kimikyun_yuka"
+    },
+    {
+     "name": "夢心かりん",
+     "colorName": "オレンジ",
+     "colorHex": "#f97316",
+     "sns": "https://x.com/kimikyun_karin"
+    },
+    {
+     "name": "恋麦める",
+     "colorName": "ライトグリーン",
+     "colorHex": "#86efac",
+     "sns": "https://x.com/kimikyun_meru"
+    },
+    {
+     "name": "綾乃みこ",
+     "colorName": "ラベンダー",
+     "colorHex": "#c4b5fd",
+     "sns": "https://x.com/kimikyun_miko"
+    },
+    {
+     "name": "美景ひより",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/Kimikyun_hiyo"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/%E5%90%9B%E3%81%AB%E3%80%81%E8%83%B8%E3%82%AD%E3%83%A5%E3%83%B3%E3%80%82_(%E3%82%A2%E3%82%A4%E3%83%89%E3%83%AB%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97) https://ticketdive.com/event/kimikyun1026",
+   "note": "楠木こはなは2026年10月26日卒業公演を以て卒業のため除外し7人。Wikipediaのメンバー表は卒業前時点の8人のまま。美景ひよりは一部で美影表記。HEX未確認。"
+  },
+  "CURE'T": {
+   "members": [
+    {
+     "name": "甘依めい",
+     "colorName": "ベイビーブルー",
+     "colorHex": "#93c5fd",
+     "sns": "https://x.com/ame_CURET"
+    },
+    {
+     "name": "彩星まつり",
+     "colorName": "オレンジ",
+     "colorHex": "#f97316",
+     "sns": "https://x.com/matsuri_CURET"
+    },
+    {
+     "name": "城田あいり",
+     "colorName": "白",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/airi_CURET"
+    },
+    {
+     "name": "湊ゆあ",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/yua_CURET"
+    },
+    {
+     "name": "桃奈かのん",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/kanon_CURET"
+    },
+    {
+     "name": "四葉すみれ",
+     "colorName": "ミントグリーン",
+     "colorHex": "#6ee7b7",
+     "sns": "https://x.com/sumire_CURET"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/CURE%27T https://www.youtube.com/watch?v=K5yZ4nvWBdk",
+   "note": "Wikipediaと公式YouTube概要欄で6人確認。HEX未確認。"
+  },
+  "Appare!": {
+   "members": [
+    {
+     "name": "朝比奈れい",
+     "colorName": "赤",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/appare_rei"
+    },
+    {
+     "name": "永堀ゆめ",
+     "colorName": "ミントグリーン",
+     "colorHex": "#6ee7b7",
+     "sns": "https://x.com/appare_yume"
+    },
+    {
+     "name": "藤宮めい",
+     "colorName": "白",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/appare_may"
+    },
+    {
+     "name": "七瀬れあ",
+     "colorName": "黄",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/appare_rea"
+    },
+    {
+     "name": "藍井すず",
+     "colorName": "青",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/appare_suzz"
+    },
+    {
+     "name": "橋本あみ",
+     "colorName": "桃色",
+     "colorHex": "#f9a8d4",
+     "sns": "https://x.com/appare_ami"
+    },
+    {
+     "name": "北野あむ",
+     "colorName": "紫",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/appare_amu"
+    },
+    {
+     "name": "森川なつ",
+     "colorName": "オレンジ",
+     "colorHex": "#f97316",
+     "sns": "https://x.com/appare_natsu"
+    },
+    {
+     "name": "坂本りさ",
+     "colorName": "水色",
+     "colorHex": "#38bdf8",
+     "sns": "https://x.com/appare_ri"
+    }
+   ],
+   "source": "https://appare-official.jp/profiles https://www.jvcmusic.co.jp/-/Profile/A029114.html https://www.youtube.com/watch?v=ix669O7jD-U",
+   "note": "公式サイトPROFILEとビクター公式プロフィールで9人確認。HEX未確認。"
+  },
+  "MEGAFON": {
+   "members": [
+    {
+     "name": "小晴のか",
+     "colorName": "いたずらオレンジ",
+     "colorHex": "#fb923c",
+     "sns": "https://x.com/megafon_noka"
+    },
+    {
+     "name": "星野あみ",
+     "colorName": "ぱわふるレッド",
+     "colorHex": "#dc2626",
+     "sns": "https://x.com/megafon_ami"
+    },
+    {
+     "name": "明音いろは",
+     "colorName": "べいびーブルー",
+     "colorHex": "#93c5fd",
+     "sns": "https://x.com/megafon_iroha"
+    },
+    {
+     "name": "羽雲ろこ",
+     "colorName": "なきむしスカイブルー",
+     "colorHex": "#7dd3fc",
+     "sns": "https://x.com/megafon_roko"
+    },
+    {
+     "name": "日陽きい",
+     "colorName": "はらぺこイエロー",
+     "colorHex": "#facc15",
+     "sns": "https://x.com/megafon_kii"
+    },
+    {
+     "name": "宮代ゆき",
+     "colorName": "おもいやりホワイト",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/megafon_yuki"
+    },
+    {
+     "name": "広瀬こより",
+     "colorName": "あまえんぼうグリーン",
+     "colorHex": "#4ade80",
+     "sns": "https://x.com/MEGAFON_koyori"
+    },
+    {
+     "name": "伊咲りさ",
+     "colorName": "きらめきパープル",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/MEGAFON_risa"
+    },
+    {
+     "name": "桜桃すう",
+     "colorName": "あいされピンク",
+     "colorHex": "#f472b6",
+     "sns": "https://x.com/MEGAFON__suu"
+    }
+   ],
+   "source": "https://www.youtube.com/watch?v=fU5PF8FOfXE https://nuxyanblog.com/megafon/",
+   "note": "2026年12月22日お披露目の新メンバー3人を含む9人体制。琴音ふりるはサポートメンバーのため除外。公式Wikipedia単独記事は無く、公式YouTube概要欄と新メンバー発表の二次情報で照合。HEX未確認。"
+  },
+  "ハルニシオン": {
+   "members": [
+    {
+     "name": "馬場彩華",
+     "colorName": "イエロー",
+     "colorHex": "#eab308",
+     "sns": "https://x.com/syk_HNS"
+    },
+    {
+     "name": "芹沢心色",
+     "colorName": "赤色",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/cocoro_HNS"
+    },
+    {
+     "name": "来海とい",
+     "colorName": "グリーン",
+     "colorHex": "#22c55e",
+     "sns": "https://x.com/toi_HNS"
+    },
+    {
+     "name": "長浜瑠花",
+     "colorName": "むらさき",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/ruka_HNS"
+    },
+    {
+     "name": "村瀬ゆうな",
+     "colorName": "ピンク",
+     "colorHex": "#ec4899",
+     "sns": "https://x.com/yuuna_HNS"
+    },
+    {
+     "name": "福間彩音",
+     "colorName": "水色",
+     "colorHex": "#38bdf8",
+     "sns": "https://x.com/ayane_HNS"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/%E3%83%8F%E3%83%AB%E3%83%8B%E3%82%B7%E3%82%AA%E3%83%B3 https://www.youtube.com/watch?v=F7Ork0WU32Q",
+   "note": "Wikipediaと公式YouTube概要欄で6人確認。HEX未確認。"
+  },
+  "ZUTTOMOTTO【ずっともっと】": {
+   "members": [
+    {
+     "name": "四宮える",
+     "colorName": "赤色",
+     "colorHex": "#ef4444",
+     "sns": "https://x.com/elu_zuttomo"
+    },
+    {
+     "name": "真空せいら",
+     "colorName": "紫色",
+     "colorHex": "#a855f7",
+     "sns": "https://x.com/seira_zuttomo"
+    },
+    {
+     "name": "椎名すず",
+     "colorName": "白色",
+     "colorHex": "#ffffff",
+     "sns": "https://x.com/suzu_zuttomo"
+    },
+    {
+     "name": "青羽わか",
+     "colorName": "青色",
+     "colorHex": "#3b82f6",
+     "sns": "https://x.com/waka_zuttomo"
+    },
+    {
+     "name": "小紅ゆず",
+     "colorName": "緑色",
+     "colorHex": "#22c55e",
+     "sns": "https://x.com/yuzu_zuttomo"
+    },
+    {
+     "name": "式守くるみ",
+     "colorName": "ベビーピンク",
+     "colorHex": "#fbcfe8",
+     "sns": "https://x.com/kurumi_zuttomo"
+    },
+    {
+     "name": "神谷ひなの",
+     "colorName": "水色",
+     "colorHex": "#38bdf8",
+     "sns": "https://x.com/hinano_zuttomo"
+    },
+    {
+     "name": "愛夏ひなた",
+     "colorName": "オレンジ色",
+     "colorHex": "#f97316",
+     "sns": "https://x.com/hinata_zuttomo"
+    }
+   ],
+   "source": "https://ja.wikipedia.org/wiki/ZUTTOMOTTO https://www.youtube.com/watch?v=bv5LSFag4P8",
+   "note": "Wikipediaで現メンバー8人確認。美雲みつきは2026年11月脱退のため除外。HEX未確認。"
+  }
+ }
+}

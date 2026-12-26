@@ -1857,6 +1857,16 @@ body.dark .buppan-frame { background: linear-gradient(var(--frame-bg), var(--fra
   .load-ind, .fab-item, #fab-main-btn i { animation: none !important; transition: none !important; }
 }
 
+/* --- メンバー名簿・チェキメンバー内訳（2026-12-26） --- */
+.member-dot { width:.65rem; height:.65rem; border-radius:9999px; display:inline-block; flex-shrink:0; border:1px solid rgba(0,0,0,.12); }
+.cheki-member-row { display:flex; gap:.4rem; align-items:center; }
+.cheki-member-row .cm-name { flex:1; min-width:0; }
+.cheki-member-row .cm-count { width:3.2rem; text-align:center; flex-shrink:0; }
+.cm-step-btn { width:2.5rem; height:2.5rem; border-radius:9999px; flex-shrink:0; font-weight:900; color:#db2777; background:#fdf2f8; border:1px solid #fbcfe8; }
+.cm-remove-btn { width:2.25rem; height:2.5rem; border-radius:9999px; flex-shrink:0; color:#94a3b8; background:#f8fafc; border:1px solid #e2e8f0; }
+.member-chip { display:inline-flex; align-items:center; gap:.35rem; padding:.35rem .6rem; border-radius:9999px; background:#fff; border:1px solid #fbcfe8; font-size:11px; font-weight:700; color:#334155; }
+a.member-chip { text-decoration:none; }
+
 /* --- group list panel sizing (compat.cssに無い任意値クラスを使わないための専用定義) --- */
 .group-list-panel { height: 92vh; height: 92svh; width: calc(100% - 20px); margin: 0 auto; padding-top: 0; }
 .group-list-panel > .sheet-handle { margin-bottom: 1.8rem; }
@@ -2295,7 +2305,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261224-1634</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261226-2053</div>
             </div>
         </div>
     </div>
@@ -2635,7 +2645,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
     <!-- 自分用メモモーダル -->
     <div id="memo-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-[80] hidden flex items-center justify-center p-4">
-        <div class="dlg-card w-full max-w-sm p-6 space-y-4">
+        <div class="dlg-card w-full max-w-sm p-6 space-y-4" style="max-height:90svh;overflow-y:auto">
             <div class="flex justify-between items-center">
                 <h3 class="font-bold text-base text-slate-800 flex items-center"><i class="fa-solid fa-note-sticky text-amber-500 mr-2"></i>自分用メモ</h3>
                 <button onclick="closeModal('memo-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
@@ -2652,6 +2662,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         <span class="text-[10px] font-bold text-slate-400">使った金額（円）</span>
                         <input id="memo-spend" type="number" inputmode="numeric" min="0" step="1" placeholder="0" class="fld" style="margin-top:.25rem">
                     </label>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold text-slate-400">メンバー別チェキ（任意）</span>
+                    <div id="memo-members" class="space-y-2" style="margin-top:.35rem"></div>
+                    <datalist id="memo-member-names"></datalist>
+                    <button type="button" onclick="addMemoMemberRow_()" class="w-full py-2.5 mt-2 text-[11px] font-bold text-pink-500 border border-dashed border-pink-200 rounded-2xl hover:bg-pink-50 transition">＋ メンバーを追加</button>
+                    <p id="memo-members-note" class="text-[10px] text-slate-300 font-semibold mt-1.5">内訳を入れると、チェキ枚数は合計が自動で入るよ</p>
                 </div>
                 <p class="text-[10px] text-slate-300 font-semibold">チェキと金額は参戦記録としてサマリーに集計されるよ</p>
                 <div class="flex space-x-2">
@@ -9095,7 +9112,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // activeFilters / filtersExplicit / filterMatchMode の「いまの選択状態」は saveFilterSelection_() で
         // 専用キーに保存し、起動時に loadUserData() から復元する（2026-12-09 修正：以前はセッション内のみで開き直すと消えていた）
         let personalMemos = {}; // { eventId: memoText } 自分だけのメモ（ローカル保存）
-        let attendLogs = {}; // { eventId: { cheki: 枚数, spend: 円 } } 参戦記録（チェキ枚数・使った金額）
+        let attendLogs = {}; // { eventId: { cheki, spend, members:[{name,count,group,color}] } } 参戦記録（チェキ枚数・金額・メンバー内訳）
         let eventHistory = {}; // { eventId: event } 一度取得した予定を残しておく履歴（ソースから消えても保持）
         let eventOverrides = {}; // { eventId: { title, date, time, location, regulation } } 自分だけの修正（この端末のみ・クラウド同期しない）
         let showPastEvents = false; // 過去の予定を表示するかどうか（デフォルトは非表示）
@@ -10720,10 +10737,200 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? String(c) : '#ec4899';
         }
 
+
+        // ==== メンバー名簿: 静的JSON（members.json）の遅延読み込み（2026-12-26）====
+        // 段階導入。名簿のある組だけリンクモーダルに「メンバー」カードを出し、
+        // チェキ入力の候補にも使う。無い組では何も出ない。
+        const MEMBERS_URL = 'members.json';
+        let membersData_ = null;
+        let membersPromise_ = null;
+        function loadMembers_() {
+            if (membersData_) return Promise.resolve(membersData_);
+            if (!membersPromise_) {
+                membersPromise_ = fetch(MEMBERS_URL, { cache: 'no-cache' })
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(j => {
+                        if (j && j.groups) { membersData_ = j; return j; }
+                        membersPromise_ = null;
+                        return null;
+                    })
+                    .catch(() => { membersPromise_ = null; return null; });
+            }
+            return membersPromise_;
+        }
+        function rosterForGroup_(groupName) {
+            const en = membersData_ && membersData_.groups ? membersData_.groups[groupName] : null;
+            return (en && Array.isArray(en.members)) ? en.members : [];
+        }
+        function memberColorHex_(m) {
+            const hex = m && (m.colorHex || m.color);
+            return /^#[0-9a-fA-F]{6}$/.test(String(hex || '')) ? String(hex) : '';
+        }
+        // 参戦記録のメンバー内訳を安全な形に整える（保存済みデータ・同期データ用）
+        function normalizeChekiMembers_(arr, fallbackGroup) {
+            if (!Array.isArray(arr)) return [];
+            const out = [];
+            const seen = {};
+            arr.forEach(m => {
+                if (!m) return;
+                const name = String(m.name || '').trim().slice(0, 40);
+                const count = Math.max(0, Math.min(999, parseInt(m.count, 10) || 0));
+                if (!name || !count) return;
+                const group = String(m.group || fallbackGroup || '').trim().slice(0, 60);
+                const key = group + '\n' + name;
+                if (seen[key]) { seen[key].count += count; return; }
+                const en = { name, count, group };
+                const hex = memberColorHex_(m);
+                if (hex) en.color = hex;
+                seen[key] = en;
+                out.push(en);
+            });
+            return out;
+        }
+        // その組の自分のチェキ記録（全期間）。名簿カードと集計の材料
+        function chekiMembersForGroup_(groupName) {
+            const map = {};
+            let total = 0;
+            Object.keys(attendLogs || {}).forEach(id => {
+                const log = attendLogs[id];
+                if (!log) return;
+                const ev = events.find(x => x.id === id) || eventHistory[id];
+                const members = normalizeChekiMembers_(log.members, ev ? ev.group : '');
+                let matched = false;
+                members.forEach(m => {
+                    if (m.group !== groupName) return;
+                    matched = true;
+                    if (!map[m.name]) map[m.name] = { name: m.name, group: groupName, count: 0, color: m.color || '' };
+                    map[m.name].count += m.count;
+                    if (!map[m.name].color && m.color) map[m.name].color = m.color;
+                });
+                if (matched) total += members.filter(m => m.group === groupName).reduce((a, m) => a + m.count, 0);
+                else if (ev && ev.group === groupName && !members.length) total += Number(log.cheki) || 0;
+            });
+            return { total, members: Object.values(map).sort((a, b) => b.count - a.count) };
+        }
+        function membersSlotHtml_(groupName) {
+            return `<div class="members-slot" data-gname="${escapeHtml(groupName)}"></div>`;
+        }
+        function hydrateMembers_() {
+            const slot = document.querySelector('#group-links-list .members-slot:not([data-done])');
+            if (!slot) return;
+            slot.dataset.done = '1';
+            const name = slot.dataset.gname || '';
+            if (!name) return;
+            loadMembers_().then(j => {
+                if (!j || !slot.isConnected) return;
+                const roster = rosterForGroup_(name);
+                const mine = chekiMembersForGroup_(name);
+                if (!roster.length && !mine.total) return; // 名簿も記録も無い組では出さない
+                const chips = roster.map(m => {
+                    const hex = memberColorHex_(m);
+                    const dot = `<span class="member-dot" style="background-color:${hex || '#e2e8f0'}"></span>`;
+                    const label = `${dot}<span>${escapeHtml(m.name)}</span>${m.colorName ? `<span class="text-slate-400" style="font-size:10px">${escapeHtml(m.colorName)}</span>` : ''}`;
+                    const sns = (typeof m.sns === 'string' && /^https:\/\//.test(m.sns)) ? m.sns : '';
+                    return sns
+                        ? `<a class="member-chip" href="${escapeHtml(sns)}" target="_blank" rel="noopener noreferrer">${label}</a>`
+                        : `<span class="member-chip">${label}</span>`;
+                }).join('');
+                const mineHtml = mine.total ? `<p class="text-[11px] font-bold text-sky-600 mt-2"><i class="fa-solid fa-camera mr-1"></i>このグループのチェキ ${mine.total}枚${mine.members.length ? '（' + mine.members.map(m => `${escapeHtml(m.name)} ${m.count}枚`).join('・') + '）' : ''}</p>` : '';
+                slot.innerHTML = `<div class="rounded-2xl border border-pink-100/80 bg-pink-50/40 p-3.5 mb-2">
+                    <p class="text-[11px] font-black text-slate-600 mb-2"><i class="fa-solid fa-users mr-1.5 text-pink-400"></i>メンバー${roster.length ? `（${roster.length}人）` : ''}</p>
+                    ${chips ? `<div class="flex flex-wrap gap-1.5">${chips}</div>` : ''}
+                    ${mineHtml}
+                </div>`;
+            });
+        }
+
+        // ==== チェキのメンバー内訳入力（メモモーダル、2026-12-26）====
+        let memoMemberGroup_ = '';
+        function memoMemberCandidates_() {
+            const names = [];
+            const push = n => { if (n && !names.includes(n)) names.push(n); };
+            rosterForGroup_(memoMemberGroup_).forEach(m => push(m.name));
+            // 過去に入れた名前（同じ組を先に）も候補にする
+            const pastSame = [], pastOther = [];
+            Object.values(attendLogs || {}).forEach(log => {
+                normalizeChekiMembers_(log && log.members, '').forEach(m => {
+                    if (m.group === memoMemberGroup_) pastSame.push(m.name); else pastOther.push(m.name);
+                });
+            });
+            pastSame.forEach(push);
+            pastOther.forEach(push);
+            return names;
+        }
+        function refreshMemoMemberNames_() {
+            const dl = document.getElementById('memo-member-names');
+            if (dl) dl.innerHTML = memoMemberCandidates_().map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+        }
+        function memoMemberRowHtml_(m) {
+            const name = m ? m.name : '';
+            const count = m ? m.count : 1;
+            return `<div class="cheki-member-row">
+                <input type="text" class="fld cm-name" list="memo-member-names" placeholder="メンバー名" value="${escapeHtml(name)}" oninput="syncMemoChekiFromMembers_()">
+                <button type="button" class="cm-step-btn" aria-label="枚数を減らす" onclick="stepMemoMember_(this,-1)">−</button>
+                <input type="number" class="fld cm-count" inputmode="numeric" min="0" step="1" value="${count}" aria-label="枚数" oninput="syncMemoChekiFromMembers_()">
+                <button type="button" class="cm-step-btn" aria-label="枚数を増やす" onclick="stepMemoMember_(this,1)">＋</button>
+                <button type="button" class="cm-remove-btn" aria-label="この行を消す" onclick="removeMemoMember_(this)"><i class="fa-solid fa-xmark"></i></button>
+            </div>`;
+        }
+        function renderMemoMembers_(members) {
+            const wrap = document.getElementById('memo-members');
+            if (!wrap) return;
+            wrap.innerHTML = (members || []).map(memoMemberRowHtml_).join('');
+            refreshMemoMemberNames_();
+            syncMemoChekiFromMembers_(true);
+        }
+        function addMemoMemberRow_() {
+            const wrap = document.getElementById('memo-members');
+            if (!wrap) return;
+            wrap.insertAdjacentHTML('beforeend', memoMemberRowHtml_(null));
+            const rows = wrap.querySelectorAll('.cm-name');
+            if (rows.length) rows[rows.length - 1].focus();
+            syncMemoChekiFromMembers_();
+        }
+        function stepMemoMember_(btn, delta) {
+            const row = btn.closest('.cheki-member-row');
+            const input = row ? row.querySelector('.cm-count') : null;
+            if (!input) return;
+            input.value = Math.max(0, (parseInt(input.value, 10) || 0) + delta);
+            syncMemoChekiFromMembers_();
+        }
+        function removeMemoMember_(btn) {
+            const row = btn.closest('.cheki-member-row');
+            if (row) row.remove();
+            syncMemoChekiFromMembers_();
+        }
+        function collectMemoMembers_() {
+            const wrap = document.getElementById('memo-members');
+            if (!wrap) return [];
+            const roster = rosterForGroup_(memoMemberGroup_);
+            const raw = [...wrap.querySelectorAll('.cheki-member-row')].map(row => {
+                const name = (row.querySelector('.cm-name') || {}).value || '';
+                const count = (row.querySelector('.cm-count') || {}).value || 0;
+                const hit = roster.find(m => m.name === String(name).trim());
+                return { name, count, group: memoMemberGroup_, color: hit ? memberColorHex_(hit) : '' };
+            });
+            return normalizeChekiMembers_(raw, memoMemberGroup_);
+        }
+        function syncMemoChekiFromMembers_(keepTotal) {
+            const members = collectMemoMembers_();
+            const sum = members.reduce((a, m) => a + m.count, 0);
+            const chekiInput = document.getElementById('memo-cheki');
+            const note = document.getElementById('memo-members-note');
+            if (sum > 0 && chekiInput && !keepTotal) chekiInput.value = sum;
+            if (note) note.textContent = sum > 0
+                ? `内訳の合計 ${sum}枚がチェキ枚数に入るよ`
+                : '内訳を入れると、チェキ枚数は合計が自動で入るよ';
+        }
+
         function attendLogText(log) {
             if (!log) return '';
             const parts = [];
-            if (log.cheki) parts.push(`チェキ ${log.cheki}枚`);
+            if (log.cheki) {
+                const members = normalizeChekiMembers_(log.members, '');
+                const detail = members.length ? `（${members.map(m => `${escapeHtml(m.name)} ${m.count}枚`).join('・')}）` : '';
+                parts.push(`チェキ ${log.cheki}枚${detail}`);
+            }
             if (log.spend) parts.push(`¥${Number(log.spend).toLocaleString()}`);
             return parts.join(' ・ ');
         }
@@ -10755,6 +10962,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const log = attendLogs[id];
             document.getElementById('memo-cheki').value = log && log.cheki ? log.cheki : '';
             document.getElementById('memo-spend').value = log && log.spend ? log.spend : '';
+            const ev = events.find(x => x.id === id) || eventHistory[id];
+            memoMemberGroup_ = (ev && ev.group) || '';
+            renderMemoMembers_(normalizeChekiMembers_(log && log.members, memoMemberGroup_));
+            // 名簿が後から届いたら候補だけ更新する（入力中の行は触らない）
+            loadMembers_().then(() => refreshMemoMemberNames_());
             document.getElementById('memo-modal').classList.remove('hidden');
         }
 
@@ -10768,10 +10980,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 delete personalMemos[id];
             }
             savePersonalMemos();
-            const cheki = Math.max(0, parseInt(document.getElementById('memo-cheki').value, 10) || 0);
+            const members = collectMemoMembers_();
+            const memberSum = members.reduce((a, m) => a + m.count, 0);
+            // 内訳があるときは合計が正。無いときは今までどおり枚数欄の値
+            const cheki = memberSum > 0 ? memberSum
+                : Math.max(0, parseInt(document.getElementById('memo-cheki').value, 10) || 0);
             const spend = Math.max(0, parseInt(document.getElementById('memo-spend').value, 10) || 0);
-            if (cheki > 0 || spend > 0) {
-                attendLogs[id] = { cheki, spend };
+            if (cheki > 0 || spend > 0 || members.length) {
+                attendLogs[id] = members.length ? { cheki, spend, members } : { cheki, spend };
             } else {
                 delete attendLogs[id];
             }
@@ -13367,10 +13583,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const tokutenHtml = tokutenCardHtml(groupName) || tokutenFlagHtml(groupName);
             const buppanHtml = buppanCardHtml(groupName);
             const actionsHtml = linksModalActionsHtml_(groupName);
-            container.innerHTML = groupIntroSlotHtml_(groupName) + agencyHtml + tokutenHtml + buppanHtml + (rows.length > 0
+            container.innerHTML = groupIntroSlotHtml_(groupName) + membersSlotHtml_(groupName) + agencyHtml + tokutenHtml + buppanHtml + (rows.length > 0
                 ? rows.join('')
                 : ((agencyHtml || tokutenHtml || buppanHtml) ? '' : `<p class="text-xs text-slate-400 text-center py-6">公式リンクはまだ登録されていません</p>`)) + actionsHtml;
             hydrateGroupIntro_();
+            hydrateMembers_();
 
             container.scrollTop = 0;
             document.getElementById('group-links-modal').classList.remove('hidden');
@@ -16751,15 +16968,32 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (vLoc) venueCount[vLoc] = (venueCount[vLoc] || 0) + 1;
             });
 
-            // 参戦記録（チェキ枚数・使った金額）の合計
+            // 参戦記録（チェキ枚数・使った金額）の合計。
+            // 集計対象は「行く予定に入れた公演」だけでなく、チェキ記録がある公演すべて
+            // （2026-12-26。記録したのに合計に出ない公演をなくす）。
+            // 期間内の記録は、読み込み済みの予定＋予定履歴から拾う。
             let totalCheki = 0, totalSpend = 0;
-            targets.forEach(e => {
+            const chekiMemberMap = {};
+            const chekiSeenIds = new Set();
+            const chekiPool = (sourceEvents || events).concat(Object.values(eventHistory || {}));
+            chekiPool.forEach(e => {
+                if (!e || !e.id || chekiSeenIds.has(e.id)) return;
                 const log = attendLogs[e.id];
-                if (log) {
-                    totalCheki += Number(log.cheki) || 0;
-                    totalSpend += Number(log.spend) || 0;
-                }
+                if (!log) return;
+                const d = dayjs(e.date);
+                if (!d.isValid() || d.isBefore(start) || d.isAfter(end)) return;
+                chekiSeenIds.add(e.id);
+                totalCheki += Number(log.cheki) || 0;
+                totalSpend += Number(log.spend) || 0;
+                normalizeChekiMembers_(log.members, e.group || '').forEach(m => {
+                    const key = m.group + '\n' + m.name;
+                    if (!chekiMemberMap[key]) chekiMemberMap[key] = { name: m.name, group: m.group, count: 0, color: m.color || '' };
+                    chekiMemberMap[key].count += m.count;
+                    if (!chekiMemberMap[key].color && m.color) chekiMemberMap[key].color = m.color;
+                });
             });
+            const topChekiMembers = Object.values(chekiMemberMap)
+                .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ja')).slice(0, 5);
 
             const rank = obj => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
@@ -16864,6 +17098,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 groupCount: Object.keys(groupCount).length,
                 totalCheki,
                 totalSpend,
+                topChekiMembers,
                 topGroups: rank(groupCount),
                 topVenues: rank(venueCount),
                 busiestMonth,
@@ -16971,7 +17206,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const monthCls = !isYear ? 'bg-white text-pink-600 shadow-sm' : 'text-white/70';
             const yearCls = isYear ? 'bg-white text-pink-600 shadow-sm' : 'text-white/70';
 
-            if (s.liveCount === 0) {
+            if (s.liveCount === 0 && !(s.totalCheki > 0)) {
                 container.innerHTML = `
                     <div class="flex bg-white/20 p-1 rounded-full text-[11px] font-bold w-fit mx-auto mb-4">
                         <button onclick="setSummaryPeriod('month')" class="px-4 py-1.5 rounded-full transition ${monthCls}">今月</button>
@@ -17062,6 +17297,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </div>
                 ` : ''}
 
+                ${(s.topChekiMembers && s.topChekiMembers.length) ? `
+                <p class="text-[11px] font-black text-white mb-2 px-1">チェキ メンバー別TOP5</p>
+                <div class="space-y-1.5 mb-4">${s.topChekiMembers.map((m, i) => `
+                    <div class="flex items-center justify-between bg-white/90 rounded-2xl px-3 py-2.5">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style="background-color:${m.color || '#ec4899'}">${i + 1}</span>
+                            <span class="member-dot" style="background-color:${m.color || '#e2e8f0'}"></span>
+                            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(m.name)}${m.group ? `<span class="text-slate-400" style="font-size:10px"> ${escapeHtml(m.group)}</span>` : ''}</span>
+                        </div>
+                        <span class="text-xs font-black text-slate-400 flex-shrink-0">${m.count}枚</span>
+                    </div>`).join('')}
+                </div>
+                ` : ''}
+
                 ${s.busiestMonth ? `
                     <div class="bg-white/90 rounded-2xl p-3.5 mb-4">
                         <p class="text-[10px] font-bold text-slate-400 mb-0.5">一番通った月</p>
@@ -17069,11 +17318,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     </div>
                 ` : ''}
 
+                ${s.liveCount > 0 ? `
                 <p class="text-[11px] font-black text-white mb-2 px-1">よく観たグループ</p>
                 <div class="space-y-1.5 mb-4">${groupCards}</div>
 
                 <p class="text-[11px] font-black text-white mb-2 px-1">よく行った会場</p>
-                <div class="space-y-1.5">${venueCards}</div>
+                <div class="space-y-1.5">${venueCards}</div>` : ''}
             `;
             if (storyOpen_) buildStoryCards_(true);
         }
@@ -19097,6 +19347,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (s.topGroups && s.topGroups.length && s.topGroups[0][1] >= 2) intro += `で、一番多かったのは${s.topGroups[0][0]}の${s.topGroups[0][1]}本`;
             intro += '。';
             if (draft.showCheki && s.totalCheki > 0) intro += `チェキは合計${s.totalCheki}枚。`;
+            if (draft.showCheki && draft.showChekiMembers && s.topChekiMembers && s.topChekiMembers.length) {
+                intro += `メンバー別は${s.topChekiMembers.map(m => `${m.name}${m.count}枚`).join('、')}。`;
+            }
             if (draft.showSpend && s.totalSpend > 0) intro += `使った金額は合計${Number(s.totalSpend).toLocaleString()}円。`;
             lines.push(intro);
             if (inc.length) {
@@ -19144,6 +19397,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 authorName: reportAuthorName_ || (currentUser ? (currentUser.displayName || '') : ''),
                 showSpend: false,
                 showCheki: true,
+                showChekiMembers: false,
                 stats: s,
                 highlights: buildReportHighlights_(reportYm_),
                 bodyText: '',
@@ -19170,11 +19424,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 authorName: item.authorName || reportAuthorName_ || '',
                 showSpend: !!item.showSpend,
                 showCheki: item.showCheki !== false,
+                showChekiMembers: !!item.showChekiMembers,
                 stats: {
                     liveCount: (item.stats && item.stats.liveCount) || 0,
                     groupCount: (item.stats && item.stats.groupCount) || 0,
                     totalCheki: (item.stats && item.stats.totalCheki) || 0,
                     totalSpend: (item.stats && item.stats.spend) || 0,
+                    topChekiMembers: ((item.stats && item.stats.topChekiMembers) || []).map(m => ({ name: m.name, group: m.group || '', count: m.count || 0, color: m.color || '' })),
                     topGroups: ((item.stats && item.stats.topGroups) || []).map(g => [g.name, g.count]),
                     topVenues: ((item.stats && item.stats.topVenues) || []).map(v => [v.name, v.count])
                 },
@@ -19204,11 +19460,13 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const a = document.getElementById('report-author-name');
             const sp = document.getElementById('report-show-spend');
             const ch = document.getElementById('report-show-cheki');
+            const chm = document.getElementById('report-show-cheki-members');
             if (t) reportDraft_.title = t.value;
             if (b) reportDraft_.bodyText = b.value;
             if (a) reportDraft_.authorName = a.value.trim();
             if (sp) reportDraft_.showSpend = sp.checked;
             if (ch) reportDraft_.showCheki = ch.checked;
+            if (chm) reportDraft_.showChekiMembers = chm.checked;
         }
 
         function regenerateReportBody_() {
@@ -19275,6 +19533,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 authorName: d.authorName || '',
                 showSpend: !!d.showSpend,
                 showCheki: !!d.showCheki,
+                showChekiMembers: !!d.showChekiMembers,
                 bodyText: d.bodyText || '',
                 bodyEdited: !!d.bodyEdited,
                 visibility: d.visibility === 'public' ? 'public' : 'private',
@@ -19321,6 +19580,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (typeof s.authorName === 'string') d.authorName = s.authorName;
             d.showSpend = !!s.showSpend;
             d.showCheki = s.showCheki !== false;
+            d.showChekiMembers = !!s.showChekiMembers;
             if (typeof s.bodyText === 'string') d.bodyText = s.bodyText;
             d.bodyEdited = true;
             if (s.visibility) d.visibility = s.visibility === 'public' ? 'public' : 'private';
@@ -19342,6 +19602,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 authorName: s.authorName || '',
                 showSpend: !!s.showSpend,
                 showCheki: s.showCheki !== false,
+                showChekiMembers: !!s.showChekiMembers,
                 stats: s.stats || { liveCount: 0, groupCount: 0, totalCheki: 0, totalSpend: 0, topGroups: [], topVenues: [] },
                 highlights: Array.isArray(s.highlights) ? s.highlights : [],
                 bodyText: s.bodyText || '',
@@ -19405,6 +19666,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     liveCount: s.liveCount,
                     groupCount: s.groupCount,
                     totalCheki: s.totalCheki,
+                    topChekiMembers: (d.showCheki && d.showChekiMembers)
+                        ? (s.topChekiMembers || []).map(m => ({ name: m.name, group: m.group || '', count: m.count, color: m.color || '' }))
+                        : [],
                     spend: d.showSpend ? (s.totalSpend || 0) : null,
                     topGroups: (s.topGroups || []).map(([name, count]) => ({ name, count })),
                     topVenues: (s.topVenues || []).map(([name, count]) => ({ name, count }))
@@ -19417,6 +19681,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 visibility: d.visibility === 'public' ? 'public' : 'private',
                 showSpend: !!d.showSpend,
                 showCheki: !!d.showCheki,
+                showChekiMembers: !!(d.showCheki && d.showChekiMembers),
                 updatedAt: reportTs_()
             };
             // 同じ月の保存済みがあれば、それを更新する（重複を作らない）
@@ -20411,6 +20676,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const nums = [`参戦${st.liveCount || 0}本`, `${st.groupCount || 0}組`];
             if (item.showCheki !== false && st.totalCheki > 0) nums.push(`チェキ${st.totalCheki}枚`);
             if (st.spend !== null && st.spend !== undefined) nums.push(`金額 ${Number(st.spend).toLocaleString()}円`);
+            const memberRows = (item.showCheki !== false && item.showChekiMembers && Array.isArray(st.topChekiMembers) && st.topChekiMembers.length)
+                ? st.topChekiMembers.map((m, i) => `<div class="flex items-center justify-between bg-sky-50 rounded-xl px-2.5 py-2"><span class="flex items-center space-x-2 min-w-0"><span class="member-dot" style="background-color:${/^#[0-9a-fA-F]{6}$/.test(String(m.color || '')) ? m.color : '#e2e8f0'}"></span><span class="text-[11px] font-bold text-slate-700 truncate">${i + 1}. ${escapeHtml(m.name || '')}${m.group ? `<span class="text-slate-400"> ${escapeHtml(m.group)}</span>` : ''}</span></span><span class="text-[11px] font-black text-sky-600 flex-shrink-0">${Number(m.count) || 0}枚</span></div>`).join('')
+                : '';
             const hlRows = (item.highlights || []).map(h => {
                 const dt = dayjs(h.date);
                 return `<div class="bg-slate-50 rounded-xl px-2.5 py-2"><span class="text-[11px] leading-snug text-slate-600"><span class="font-bold text-slate-700">${dt.isValid() ? dt.format('D') + '日（' + REPORT_WD_[dt.day()] + '）' : ''}</span> ${escapeHtml(h.title || '')}${h.venue ? `<span class="text-slate-400"> @ ${escapeHtml(h.venue)}</span>` : ''}${item.showCheki !== false && h.cheki ? `<span class="text-sky-500 font-bold"> チェキ${h.cheki}枚</span>` : ''}</span></div>`;
@@ -20427,6 +20695,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <p class="text-[11px] font-bold text-slate-500 mt-2">${nums.join(' ・ ')}</p>
                 <div class="text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap bg-white border border-slate-100 rounded-2xl px-3 py-2.5 mt-2">${escapeHtml(item.bodyText || '')}</div>
                 ${reportTagsOf_(item).length ? `<div class="flex flex-wrap gap-1.5 mt-2">${reportTagsOf_(item).map(t => `<button onclick="openReportTag_(decodeURIComponent('${encArg_(t)}'))" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-600 text-[10px] font-bold">#${escapeHtml(t)}</button>`).join('')}</div>` : ''}
+                ${memberRows ? `<p class="fld-label mt-3">チェキ メンバー別</p><div class="space-y-1.5">${memberRows}</div>` : ''}
                 ${hlRows ? `<p class="fld-label mt-3">行ったライブ</p><div class="space-y-1.5">${hlRows}</div>` : ''}
                 ${(item.photos && item.photos.length) ? `<div id="public-report-photos"><p class="text-[10px] text-slate-300 mt-2">写真を読み込み中…</p></div>` : ''}
                 <div class="mt-3">
@@ -20665,9 +20934,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                             <p class="fld-label">表示名（公開時に出る名前）</p>
                             <input id="report-author-name" type="text" class="fld" value="${escapeHtml(d.authorName || '')}" placeholder="名前" oninput="scheduleReportDraftSave_()">
                         </div>
-                        <div class="flex space-x-4 px-1">
+                        <div class="flex flex-wrap gap-x-4 gap-y-1.5 px-1">
                             <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-cheki" type="checkbox" ${d.showCheki ? 'checked' : ''} class="accent-pink-500" onchange="scheduleReportDraftSave_()"><span>チェキ枚数を出す</span></label>
                             <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-spend" type="checkbox" ${d.showSpend ? 'checked' : ''} class="accent-pink-500" onchange="scheduleReportDraftSave_()"><span>金額を出す</span></label>
+                            <label class="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 cursor-pointer"><input id="report-show-cheki-members" type="checkbox" ${d.showChekiMembers ? 'checked' : ''} class="accent-pink-500" onchange="scheduleReportDraftSave_()"><span>メンバー別チェキを出す</span></label>
                         </div>
                         <div>
                             <p class="fld-label">行ったライブ（載せない公演はチェックを外す）</p>
@@ -23207,7 +23477,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20261224-1634';
+        const APP_BUILD_ = '20261226-2053';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
