@@ -1589,6 +1589,30 @@ body.dark .today-live-banner .text-white\/70 { color: #fff; }
 #today-chip.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #today-chip.lift { bottom: calc(8.3rem + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { #today-chip { transition: none; } }
+/* ガラスの守り（2026-12-27 研究メモ30件目 候補2）: backdrop-filter が効かない環境と
+   「透明度を下げる」設定では、浮くガラス面（ドックのピルバー・＋ボタン・今日へ戻るチップ）の
+   面を濃くして読みやすさを保つ。通常環境の見た目は変えない。暗幕（.backdrop-blur-sm）は
+   文字が乗らず、ぼかしが無くても暗転は残るため対象外。 */
+@supports not (backdrop-filter: blur(1px)) {
+  .view-nav { background: color-mix(in srgb, var(--surface-container-high) 92%, transparent); }
+  .fab-main { background: linear-gradient(135deg,
+    color-mix(in srgb, var(--primary) 92%, transparent),
+    color-mix(in srgb, var(--tertiary) 92%, transparent)); }
+  body.dark .fab-main { background: linear-gradient(135deg,
+    color-mix(in srgb, color-mix(in srgb, var(--primary) 80%, var(--surface-container-high)) 92%, transparent),
+    color-mix(in srgb, color-mix(in srgb, var(--tertiary) 80%, var(--surface-container-high)) 92%, transparent)); }
+  #today-chip { background: var(--surface-container-high); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .view-nav { background: color-mix(in srgb, var(--surface-container-high) 92%, transparent); }
+  .fab-main { background: linear-gradient(135deg,
+    color-mix(in srgb, var(--primary) 92%, transparent),
+    color-mix(in srgb, var(--tertiary) 92%, transparent)); }
+  body.dark .fab-main { background: linear-gradient(135deg,
+    color-mix(in srgb, color-mix(in srgb, var(--primary) 80%, var(--surface-container-high)) 92%, transparent),
+    color-mix(in srgb, color-mix(in srgb, var(--tertiary) 80%, var(--surface-container-high)) 92%, transparent)); }
+  #today-chip { background: var(--surface-container-high); }
+}
 /* カード見出しの丸バッジ内アイコン専用クラス（おすすめ／ハシゴ／ルーレット／注目ライブ／今日の現場）。
    Beer 5.0.3 の i[class*=fa-]（font-size = 1.5rem×0.85 ≒ 20px）が compat の text-[10px] より詳細度で勝ち、
    24px の丸の中で字形が張り付いて見える（2026-12-04 岩崎FB）。また素の i ルールで inline-size が 1.5rem に
@@ -2339,7 +2363,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261227-2104</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261227-2147</div>
             </div>
         </div>
     </div>
@@ -23540,7 +23564,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20261227-2104';
+        const APP_BUILD_ = '20261227-2147';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
