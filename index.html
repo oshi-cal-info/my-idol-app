@@ -1039,7 +1039,7 @@ img { max-width: 100%; }
   -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
   color: #fff; font-size: 1.25rem;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--primary) 42%, transparent);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--primary) 42%, transparent), inset 0 1px 0 rgb(255 255 255/.45);
   transition: transform .3s cubic-bezier(.32,1.16,.3,1), border-radius .3s;
 }
 .fab-main:active { transform: scale(.94); border-radius: 9999px; }
@@ -1475,7 +1475,8 @@ button {
   background: color-mix(in srgb, var(--surface-container-high) 75%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
   border: 1px solid var(--outline-variant);
-  box-shadow: 0 14px 34px rgb(0 0 0/.28);
+  /* 縁の光（2026-12-27 岩崎判定C）: 上縁の inset highlight でガラスの厚みを出す */
+  box-shadow: 0 14px 34px rgb(0 0 0/.28), inset 0 1px 0 rgb(255 255 255/.55), inset 0 -1px 0 rgb(255 255 255/.18);
 }
 /* アイコン表示（2026-12-23 岩崎依頼）: Beer の i 箱 1.5rem + 上下 padding .75rem でボタン高さ 3rem（48px）。
    ボタン幅は固定 3.875rem（62px。2026-12-24 岩崎FBで 52px から少し広げた。バー全体は約273px）で
@@ -1548,7 +1549,10 @@ body.dark .fab-main {
   background: linear-gradient(135deg,
     color-mix(in srgb, color-mix(in srgb, var(--primary) 80%, var(--surface-container-high)) 75%, transparent),
     color-mix(in srgb, color-mix(in srgb, var(--tertiary) 80%, var(--surface-container-high)) 75%, transparent));
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 18%, transparent);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 18%, transparent), inset 0 1px 0 rgb(255 255 255/.30);
+}
+body.dark .view-nav {
+  box-shadow: 0 14px 34px rgb(0 0 0/.28), inset 0 1px 0 rgb(255 255 255/.28), inset 0 -1px 0 rgb(255 255 255/.10);
 }
 body.dark .btn-primary {
   background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 85%, var(--surface-container-high)), color-mix(in srgb, var(--tertiary) 85%, var(--surface-container-high)));
@@ -1579,7 +1583,7 @@ body.dark .today-live-banner .text-white\/70 { color: #fff; }
 #full-load-wave { position: absolute; left: 1rem; right: 1rem; bottom: 3px; margin: 0; pointer-events: none; }
 /* 取得中メッセージは画面下部に出す。下部ピル型バー（.view-nav: 下端 .85rem＋高さ約3.7rem）と
    被らないよう、バーの上端より上に少し間を空けて固定する */
-#full-load-pill { position: fixed; left: 50%; bottom: calc(5.2rem + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 120; background: var(--surface-container-high); color: var(--on-surface); font-size: 12px; font-weight: 700; letter-spacing: .02em; padding: .6rem 1rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(60, 20, 45, .28); white-space: nowrap; pointer-events: none; }
+#full-load-pill { position: fixed; left: 50%; bottom: calc(5.2rem + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 120; background: color-mix(in srgb, var(--surface-container-high) 85%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); color: var(--on-surface); font-size: 12px; font-weight: 700; letter-spacing: .02em; padding: .6rem 1rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(60, 20, 45, .28); white-space: nowrap; pointer-events: none; }
 /* 段階2 (2026-12-04): データ取得中ピルにも形が変わるローディング (.load-ind) を小さく添える（引っ張って更新と形を揃える） */
 #full-load-pill:not(.hidden) { display: flex; align-items: center; gap: .55rem; }
 #full-load-pill .load-ind { width: 20px; height: 20px; margin: 0; flex: none; }
@@ -1706,12 +1710,12 @@ body.dark .skel-blk { background: linear-gradient(100deg, rgba(255,255,255,.06) 
 .sheet-handle { height: 22px; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; cursor: grab; touch-action: none; flex: none; position: sticky; top: 0; z-index: 20; }
 .sheet-handle::after { content: ""; width: 46px; height: 5.5px; border-radius: 999px; background: #9c8694; }
 /* バーの色はテーマ変数を使わず固定色（ライト/ダーク両背景で視認できる中間色） */
-#ptr-ind { position: fixed; top: 0; left: 50%; transform: translate(-50%, -70px); z-index: 130; width: 44px; height: 44px; border-radius: 999px; background: #fff; box-shadow: 0 6px 20px rgba(190, 90, 145, .3); display: flex; align-items: center; justify-content: center; pointer-events: none; transition: transform .38s cubic-bezier(.3, 1.15, .4, 1), opacity .3s ease; }
+#ptr-ind { position: fixed; top: 0; left: 50%; transform: translate(-50%, -70px); z-index: 130; width: 44px; height: 44px; border-radius: 999px; background: color-mix(in srgb, #ffffff 82%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); box-shadow: 0 6px 20px rgba(190, 90, 145, .3); display: flex; align-items: center; justify-content: center; pointer-events: none; transition: transform .38s cubic-bezier(.3, 1.15, .4, 1), opacity .3s ease; }
 #ptr-ind.drag { transition: none; }
 #ptr-ind.done { transform: translate(-50%, -78px) scale(.5); opacity: 0; }
-body.dark #ptr-ind { background: #33222e; }
+body.dark #ptr-ind { background: color-mix(in srgb, #33222e 82%, transparent); }
 #ptr-ind .load-ind { transform: scale(.62); }
-#snackbar { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 140; background: #372430; color: #fdf3f8; font-size: 12px; font-weight: 600; padding: 11px 8px 11px 16px; border-radius: 999px; display: flex; align-items: center; gap: 6px; box-shadow: 0 10px 28px rgba(40, 10, 30, .35); opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .3s cubic-bezier(.32,1.16,.3,1); max-width: calc(100vw - 32px); }
+#snackbar { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 140; background: color-mix(in srgb, #372430 88%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); color: #fdf3f8; font-size: 12px; font-weight: 600; padding: 11px 8px 11px 16px; border-radius: 999px; display: flex; align-items: center; gap: 6px; box-shadow: 0 10px 28px rgba(40, 10, 30, .35); opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .3s cubic-bezier(.32,1.16,.3,1); max-width: calc(100vw - 32px); }
 #snackbar.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #snackbar button { color: #f9a8d4; font-weight: 800; font-size: 12px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
 #snackbar button:active { background: rgba(249, 168, 212, .18); }
@@ -1807,7 +1811,7 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
 .fab-menu { position: absolute; bottom: calc(100% + .65rem); right: 0; width: max-content; display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; pointer-events: none; }
 .fab-item {
   display: flex; align-items: center; gap: .55rem; cursor: pointer; white-space: nowrap;
-  border: 1px solid var(--outline-variant); background: var(--surface-container-high); color: var(--on-surface);
+  border: 1px solid var(--outline-variant); background: color-mix(in srgb, var(--surface-container-high) 82%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); color: var(--on-surface);
   font-size: .72rem; font-weight: 700; padding: .42rem .5rem .42rem .9rem; border-radius: 9999px;
   box-shadow: 0 6px 18px rgb(0 0 0/.16);
   opacity: 0; transform: translateY(10px) scale(.85); pointer-events: none;
@@ -1828,6 +1832,22 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
 .fab-stack.open .fab-item:nth-child(1) { transition-delay: .17s; }
 #fab-main-btn i { transition: transform .32s cubic-bezier(.32,1.16,.3,1); }
 .fab-stack.open #fab-main-btn i { transform: rotate(45deg); }
+/* ガラスの守り・追加分（2026-12-27 岩崎判定C）: 小さい浮く要素のガラス統一に合わせ、
+   backdrop-filter 非対応・透明度低減設定では面を94%〜不透明へ戻す。
+   基本ルール（#ptr-ind / #snackbar / .fab-item）より後ろに置く必要があるためここに置く。
+   ドック等の分は候補2のブロック（#today-chip の直後）にある */
+@supports not (backdrop-filter: blur(1px)) {
+  .fab-item, #full-load-pill { background: color-mix(in srgb, var(--surface-container-high) 94%, transparent); }
+  #snackbar { background: #372430; }
+  #ptr-ind { background: #fff; }
+  body.dark #ptr-ind { background: #33222e; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .fab-item, #full-load-pill { background: color-mix(in srgb, var(--surface-container-high) 94%, transparent); }
+  #snackbar { background: #372430; }
+  #ptr-ind { background: #fff; }
+  body.dark #ptr-ind { background: #33222e; }
+}
 .preset-chip {
   margin: 0;
   border: 1px solid var(--outline-variant); background: var(--surface-container);
@@ -2363,7 +2383,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261227-2147</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261227-2155</div>
             </div>
         </div>
     </div>
@@ -23564,7 +23584,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20261227-2147';
+        const APP_BUILD_ = '20261227-2155';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
