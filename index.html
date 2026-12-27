@@ -1483,13 +1483,18 @@ button {
 .view-nav .seg-btn { flex: 0 0 3.875rem; padding: .75rem .1rem; font-size: .72rem; border-radius: 9999px; position: relative; z-index: 1; background: transparent; box-shadow: none; transition: color .35s ease, transform .25s cubic-bezier(.32,1.16,.3,1); }
 .vnav-ico { position: relative; display: inline-flex; }
 .view-nav .seg-btn.on { background: transparent; box-shadow: none; }
-/* sliding pill indicator (Google Photos style): buttons stay put, only the pill moves */
+/* sliding pill indicator (Google Photos style): buttons stay put, only the pill moves。
+   伸び（scale）を移動（translateX）と分けるため、背景・影は内側の .vnav-ind-fill が持つ
+   （2026-12-27 岩崎判定D。外側の位置・幅・遷移は従来どおりで、着地位置は変わらない） */
 .vnav-ind {
   position: absolute; top: .35rem; bottom: .35rem; left: 0; width: 0; z-index: 0;
-  border-radius: 9999px; background: var(--primary);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 38%, transparent);
   transform: translateX(0);
   transition: transform .55s cubic-bezier(.32,1.16,.3,1), width .55s cubic-bezier(.32,1.16,.3,1);
+}
+.vnav-ind-fill {
+  position: absolute; inset: 0;
+  border-radius: 9999px; background: var(--primary);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 38%, transparent);
 }
 .vnav-ind.no-anim { transition: none; }
 @media (prefers-reduced-motion: reduce) { .vnav-ind { transition: none; } }
@@ -1510,8 +1515,15 @@ button {
   font-size: 9px; font-weight: 800; min-width: 1rem; text-align: center;
 }
 .seg-btn.on #going-count-badge { background: var(--on-primary); color: var(--primary); }
-/* Expressive spring on the bottom nav */
-.view-nav .seg-btn:active { transform: scale(.97); }
+/* 下部ナビの押下フィードバック（2026-12-27 岩崎判定D）: ボタン全体は縮めず、
+   アイコンだけ約0.92に縮む。ドック以外のボタンの押下挙動は従来どおり */
+.view-nav .seg-btn i { transition: transform .18s cubic-bezier(.32,1.16,.3,1); }
+.view-nav .seg-btn:active { transform: none; }
+.view-nav .seg-btn:active i { transform: scale(.92); }
+@media (prefers-reduced-motion: reduce) {
+  .view-nav .seg-btn i { transition: none; }
+  .view-nav .seg-btn:active i { transform: none; }
+}
 .seg-btn.on { animation: nav-pop .45s cubic-bezier(.32,1.16,.3,1); }
 /* 下部ナビでは幅アニメーションとポップを重ねるとカクつくので、ポップは止める */
 .view-nav .seg-btn.on { animation: none; }
@@ -2173,7 +2185,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
     <!-- 下部ドック: 表示切替ピルバー＋追加ボタン（2026-12-24 バーを縮めて＋を並べた） -->
     <div class="bottom-dock">
         <div class="view-nav" role="navigation" aria-label="表示切替">
-            <span class="vnav-ind" aria-hidden="true"></span>
+            <span class="vnav-ind" aria-hidden="true"><span class="vnav-ind-fill"></span></span>
             <button id="tab-list" onclick="switchView('list')" class="seg-btn on" aria-label="リスト"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
             <button id="tab-going" onclick="switchView('going')" class="seg-btn" aria-label="行く予定"><span class="vnav-ico"><i class="fa-solid fa-heart" aria-hidden="true"></i><span id="going-count-badge" class="hidden" aria-hidden="true"></span></span></button>
             <button id="tab-week" onclick="switchView('week')" class="seg-btn" aria-label="週表示"><i class="fa-solid fa-calendar-week" aria-hidden="true"></i></button>
@@ -2327,7 +2339,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261226-2348</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261227-2104</div>
             </div>
         </div>
     </div>
@@ -22768,6 +22780,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         function switchView(view) {
             closeFabMenu();
+            const prevView = currentView;
             currentView = view;
             const listBtn = document.getElementById('tab-list');
             const goingBtn = document.getElementById('tab-going');
@@ -22801,6 +22814,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 monthBtn.className = view === 'month' ? activeCls : inactiveCls;
                 weekBtn.className = view === 'week' ? activeCls : inactiveCls;
                 moveVnavInd_(true);
+                // 選択ピルの伸び（2026-12-27 岩崎判定D）: 移動方向へ控えめに伸びて着地で戻る
+                const vnavOrder = ['list', 'going', 'week', 'month'];
+                stretchVnavInd_(Math.sign(vnavOrder.indexOf(view) - vnavOrder.indexOf(prevView)));
 
                 // ビューのフェードイン＋カードのスタッガー出現（アニメーション磨き込み）
                 const target = view === 'list' ? listDiv : view === 'going' ? goingDiv : view === 'month' ? monthDiv : weekDiv;
@@ -22835,6 +22851,31 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             ind.style.width = btn.offsetWidth + 'px';
             ind.style.transform = `translateX(${btn.offsetLeft}px)`;
             if (!animate) { void ind.offsetWidth; ind.classList.remove('no-anim'); }
+        }
+
+        // 選択ピルの伸び（2026-12-27 岩崎判定D）: 内側 fill の scale だけを WAAPI で動かす。
+        // 外側 .vnav-ind の translateX/width 遷移には触らないので、着地位置・幅は従来と完全一致する。
+        // transform-origin は進行方向側に寄せ（右移動=70%／左移動=30%）、前側の縁は移動に追随し、
+        // 後ろ側が尾を引く形にする。移動と同じ550ms、40%地点で横1.15倍が最大、着地で1に戻る
+        function stretchVnavInd_(dir) {
+            if (!dir) return;
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const fill = document.querySelector('.vnav-ind-fill');
+            if (!fill) return;
+            // 連続切替でも跳ねないよう、現在の伸び量から始める
+            let curX = 1, curY = 1;
+            const m = getComputedStyle(fill).transform;
+            if (m && m !== 'none') {
+                const parts = m.match(/matrix\(([^)]+)\)/);
+                if (parts) { const n = parts[1].split(',').map(Number); curX = n[0]; curY = n[3]; }
+            }
+            fill.getAnimations().forEach(a => a.cancel());
+            fill.style.transformOrigin = dir > 0 ? '70% 50%' : '30% 50%';
+            fill.animate([
+                { transform: `scale(${curX}, ${curY})`, offset: 0 },
+                { transform: 'scale(1.15, 1)', offset: 0.4 },
+                { transform: 'scale(1, 1)', offset: 1 }
+            ], { duration: 550, easing: 'ease-in-out' });
         }
 
         function setMonthShowFavoritesOnly(value) {
@@ -23499,7 +23540,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20261226-2348';
+        const APP_BUILD_ = '20261227-2104';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
