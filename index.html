@@ -1092,7 +1092,10 @@ img { max-width: 100%; }
 .fld::placeholder { color: var(--on-surface-variant); opacity: .75; font-weight: 500; }
 textarea.fld { resize: none; }
 input[type="color"].fld { padding: .3rem; height: 2.75rem; cursor: pointer; }
-.fld-label { display: block; font-size: .68rem; font-weight: 700; color: var(--on-surface-variant); margin-bottom: .3rem; }
+.fld-label { display: block; font-size: .68rem; font-weight: 700; color: var(--on-surface-variant); margin-bottom: 4px; }
+/* 見出し余白は2段階（2026-12-29 余白棚卸しC採用）: 節=上16px・下4px / 小=上8px・下4px */
+.fld-label.lbl-sec { margin: 16px 0 4px; }
+.fld-label.lbl-sub { margin: 8px 0 4px; }
 
 /* --- 参戦レポート編集の3点（2026-12-26 岩崎FB、build 20261226-2348） ---
    (1) 表示トグルの列: gap-x-4 / gap-y-1.5 は compat 層に無く無音で効かず、
@@ -1138,8 +1141,8 @@ input[type="color"].fld { padding: .3rem; height: 2.75rem; cursor: pointer; }
 
 /* --- chips --- */
 .gchip {
-  display: inline-flex; align-items: center; gap: .35rem;
-  padding: .45rem .8rem; border-radius: 9999px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 12px; border-radius: 9999px; cursor: pointer;
   font-size: .7rem; font-weight: 700; border: 1px solid var(--outline-variant);
   background: var(--surface-container-lowest); color: var(--on-surface-variant);
   transition: all .25s cubic-bezier(.32,1.16,.3,1);
@@ -1195,7 +1198,7 @@ input[type="color"].fld { padding: .3rem; height: 2.75rem; cursor: pointer; }
 .mcell.heat-3:not(.sel) { background: color-mix(in srgb, var(--primary) 38%, var(--surface-container-low)); }
 .mcell.heat-4:not(.sel) { background: color-mix(in srgb, var(--primary) 52%, var(--surface-container-low)); }
 .heat-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.heat-toggle { display: inline-flex; align-items: center; gap: .4rem; min-height: 2rem; padding: .3rem .8rem; border-radius: 9999px; border: 1px solid var(--outline-variant); background: var(--surface-container-lowest); color: var(--on-surface-variant); font-size: .7rem; font-weight: 700; cursor: pointer; transition: all .25s cubic-bezier(.32,1.16,.3,1); }
+.heat-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 2rem; padding: 4px 12px; border-radius: 9999px; border: 1px solid var(--outline-variant); background: var(--surface-container-lowest); color: var(--on-surface-variant); font-size: .7rem; font-weight: 700; cursor: pointer; transition: all .25s cubic-bezier(.32,1.16,.3,1); }
 .heat-toggle:active { transform: scale(.96); }
 .heat-toggle.on { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
 .heat-legend { display: flex; align-items: center; gap: .3rem; font-size: .62rem; font-weight: 700; color: var(--on-surface-variant); }
@@ -1374,7 +1377,7 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 .story-highlight-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .story-highlight-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,8,16,.38), rgba(20,8,16,0) 30%, rgba(20,8,16,0) 45%, rgba(20,8,16,.74)); }
 .story-highlight-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4rem 1.4rem 6.4rem; }
-.story-chip { display: inline-block; background: rgba(255,255,255,.92); color: #c2437f; font-size: .66rem; font-weight: 900; padding: .32rem .7rem; border-radius: 999px; }
+.story-chip { display: inline-block; background: rgba(255,255,255,.92); color: #c2437f; font-size: .66rem; font-weight: 900; padding: 6px 10px; border-radius: 999px; }
 .story-highlight-kicker { margin-top: .9rem; font-size: .72rem; font-weight: 900; letter-spacing: .14em; color: rgba(255,255,255,.85); }
 .story-highlight-title { font-size: 1.45rem; font-weight: 900; line-height: 1.4; margin-top: .3rem; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
 .story-highlight-meta { margin-top: .4rem; font-size: .8rem; font-weight: 700; color: rgba(255,255,255,.92); }
@@ -1596,9 +1599,9 @@ body.dark .today-live-banner .text-white\/70 { color: #fff; }
 #full-load-wave { position: absolute; left: 1rem; right: 1rem; bottom: 3px; margin: 0; pointer-events: none; }
 /* 取得中メッセージは画面下部に出す。下部ピル型バー（.view-nav: 下端 .85rem＋高さ約3.7rem）と
    被らないよう、バーの上端より上に少し間を空けて固定する */
-#full-load-pill { position: fixed; left: 50%; bottom: calc(5.2rem + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 120; background: color-mix(in srgb, var(--surface-container-high) 85%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); color: var(--on-surface); font-size: 12px; font-weight: 700; letter-spacing: .02em; padding: .6rem 1rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(60, 20, 45, .28); white-space: nowrap; pointer-events: none; }
+#full-load-pill { position: fixed; left: 50%; bottom: calc(5.2rem + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 120; background: color-mix(in srgb, var(--surface-container-high) 85%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); color: var(--on-surface); font-size: 12px; font-weight: 700; letter-spacing: .02em; padding: 8px 16px; border-radius: 999px; box-shadow: 0 10px 30px rgba(60, 20, 45, .28); white-space: nowrap; pointer-events: none; }
 /* 段階2 (2026-12-04): データ取得中ピルにも形が変わるローディング (.load-ind) を小さく添える（引っ張って更新と形を揃える） */
-#full-load-pill:not(.hidden) { display: flex; align-items: center; gap: .55rem; }
+#full-load-pill:not(.hidden) { display: flex; align-items: center; gap: 8px; }
 #full-load-pill .load-ind { width: 20px; height: 20px; margin: 0; flex: none; }
 /* 考え中発光（2026-12-28 研究メモ31件目 C採用）: 処理している瞬間だけ弱く光る。
    ピルは表示中＝取得中なので表示中だけ影が脈動。見どころの杖アイコンは
@@ -1619,7 +1622,7 @@ body.dark .today-live-banner .text-white\/70 { color: #fff; }
 }
 /* 段階2 (2026-12-04): リスト表示で今日から離れたら出す「今日へ戻る」チップ（テストページ v503-idea 12節が基準）。
    位置は #full-load-pill と同じ高さ（ピル型バー .view-nav の上）。ピルと同時に出るときは .lift でピルの上に逃がす */
-#today-chip { position: fixed; left: 50%; bottom: calc(5.2rem + env(safe-area-inset-bottom)); transform: translate(-50%, 14px); z-index: 110; opacity: 0; pointer-events: none; display: flex; align-items: center; gap: .4rem; padding: .6rem 1rem; border-radius: 9999px; border: 1px solid var(--outline-variant); background: color-mix(in srgb, var(--surface-container-high) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--primary); font-size: .72rem; font-weight: 800; letter-spacing: .02em; cursor: pointer; box-shadow: 0 10px 26px rgb(0 0 0/.22); transition: opacity .3s ease, transform .38s cubic-bezier(.32,1.16,.3,1), bottom .3s ease; }
+#today-chip { position: fixed; left: 50%; bottom: calc(5.2rem + env(safe-area-inset-bottom)); transform: translate(-50%, 14px); z-index: 110; opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 9999px; border: 1px solid var(--outline-variant); background: color-mix(in srgb, var(--surface-container-high) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--primary); font-size: .72rem; font-weight: 800; letter-spacing: .02em; cursor: pointer; box-shadow: 0 10px 26px rgb(0 0 0/.22); transition: opacity .3s ease, transform .38s cubic-bezier(.32,1.16,.3,1), bottom .3s ease; }
 #today-chip.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #today-chip.lift { bottom: calc(8.3rem + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { #today-chip { transition: none; } }
@@ -1758,9 +1761,9 @@ body.dark .skel-blk { background: linear-gradient(100deg, rgba(255,255,255,.06) 
 #ptr-ind.done { transform: translate(-50%, -78px) scale(.5); opacity: 0; }
 body.dark #ptr-ind { background: color-mix(in srgb, #33222e 82%, transparent); }
 #ptr-ind .load-ind { transform: scale(.62); }
-#snackbar { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 140; background: color-mix(in srgb, #372430 88%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); color: #fdf3f8; font-size: 12px; font-weight: 600; padding: 11px 8px 11px 16px; border-radius: 999px; display: flex; align-items: center; gap: 6px; box-shadow: 0 10px 28px rgba(40, 10, 30, .35); opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .3s cubic-bezier(.32,1.16,.3,1); max-width: calc(100vw - 32px); }
+#snackbar { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 140; background: color-mix(in srgb, #372430 88%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); color: #fdf3f8; font-size: 12px; font-weight: 600; padding: 12px 8px 12px 16px; border-radius: 999px; display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 28px rgba(40, 10, 30, .35); opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .3s cubic-bezier(.32,1.16,.3,1); max-width: calc(100vw - 32px); }
 #snackbar.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-#snackbar button { color: #f9a8d4; font-weight: 800; font-size: 12px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+#snackbar button { color: #f9a8d4; font-weight: 800; font-size: 12px; padding: 8px 12px; border-radius: 999px; white-space: nowrap; }
 #snackbar button:active { background: rgba(249, 168, 212, .18); }
 /* 検索シート: 入力欄の上に余白を空ける（カード上端が画面に張り付いて見えないように） */
 #search-modal .dlg-card { padding-top: 1.75rem; }
@@ -1895,7 +1898,7 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
   margin: 0;
   border: 1px solid var(--outline-variant); background: var(--surface-container);
   color: var(--on-surface); font-size: .68rem; font-weight: 700;
-  padding: .45rem .8rem; border-radius: 9999px; cursor: pointer;
+  padding: 8px 12px; border-radius: 9999px; cursor: pointer;
   -webkit-touch-callout: none; user-select: none;
   transition: transform .2s cubic-bezier(.32,1.16,.3,1), background .2s;
 }
@@ -1914,8 +1917,8 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
 #group-list-modal button { margin: 0; }
 .bulk-op-btn.st-on { background: var(--primary); border-color: var(--primary); color: var(--on-primary, #fff); }
 .bulk-op-btn.st-mixed { border-color: var(--primary); color: var(--primary); }
-.gl-fchip { margin: 0; padding: .34rem .62rem; border-radius: 999px; border: 1px solid var(--outline-variant); background: var(--surface-container); color: var(--on-surface-variant); font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; height: 37px; block-size: 37px; min-height: 0; min-block-size: 0; inline-size: auto; min-inline-size: 0; box-sizing: border-box; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; box-shadow: none; }
-.cal-refresh-btn { margin: 0 0 0 auto; padding: .3rem .6rem; border-radius: 999px; border: 1px solid rgba(236,72,153,.4); background: #fdf2f8; color: #db2777; font-size: 10px; font-weight: 800; white-space: nowrap; cursor: pointer; block-size: auto; min-block-size: 0; inline-size: auto; min-inline-size: 0; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; gap: 4px; box-shadow: none; }
+.gl-fchip { margin: 0; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--outline-variant); background: var(--surface-container); color: var(--on-surface-variant); font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; height: 37px; block-size: 37px; min-height: 0; min-block-size: 0; inline-size: auto; min-inline-size: 0; box-sizing: border-box; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; box-shadow: none; }
+.cal-refresh-btn { margin: 0 0 0 auto; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(236,72,153,.4); background: #fdf2f8; color: #db2777; font-size: 10px; font-weight: 800; white-space: nowrap; cursor: pointer; block-size: auto; min-block-size: 0; inline-size: auto; min-inline-size: 0; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: none; }
 .cal-refresh-btn:active { transform: scale(.96); }
 .gl-fchip.on { background: var(--primary); color: var(--on-primary); }
 .agency-row-btn { margin: 0; padding: .75rem; background: none; background-color: transparent; color: inherit; border: none; border-radius: 0; block-size: auto; min-block-size: 0; min-height: 0; inline-size: 100%; min-inline-size: 0; box-sizing: border-box; box-shadow: none; gap: 0; }
@@ -1990,14 +1993,14 @@ body.dark .buppan-frame { background: linear-gradient(var(--frame-bg), var(--fra
 .cheki-member-row .cm-count { width:3.2rem; text-align:center; flex-shrink:0; }
 .cm-step-btn { width:2.5rem; height:2.5rem; border-radius:9999px; flex-shrink:0; font-weight:900; color:#db2777; background:#fdf2f8; border:1px solid #fbcfe8; }
 .cm-remove-btn { width:2.25rem; height:2.5rem; border-radius:9999px; flex-shrink:0; color:#94a3b8; background:#f8fafc; border:1px solid #e2e8f0; }
-.member-chip { display:inline-flex; align-items:center; gap:.35rem; padding:.35rem .6rem; border-radius:9999px; background:#fff; border:1px solid #fbcfe8; font-size:11px; font-weight:700; color:#334155; }
+.member-chip { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:9999px; background:#fff; border:1px solid #fbcfe8; font-size:11px; font-weight:700; color:#334155; }
 a.member-chip { text-decoration:none; }
 
 /* --- group list panel sizing (compat.cssに無い任意値クラスを使わないための専用定義) --- */
 .group-list-panel { height: 92vh; height: 92svh; width: calc(100% - 20px); margin: 0 auto; padding-top: 0; }
 .group-list-panel > .sheet-handle { margin-bottom: 1.8rem; }
-.drawer-sec { margin-top: 1.15rem; }
-.drawer-sec > .fld-label { margin-bottom: .45rem; }
+.drawer-sec { margin-top: 16px; }
+.drawer-sec > .fld-label { margin-bottom: 4px; }
 @media (min-width: 640px) {
   #group-list-modal { padding: 1rem; }
   .group-list-panel { height: auto; max-height: 85vh; max-height: 85svh; }
@@ -2379,7 +2382,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <button type="button" data-tmode="time" onclick="setThemeMode('time')" class="seg-btn">時間で自動</button>
                 </div>
                 <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">「時間で自動」は、7時〜19時がライト、それ以外はダークになります。</p>
-                <p class="fld-label" style="margin:.9rem 0 .35rem">起動時の画面</p>
+                <p class="fld-label lbl-sec">起動時の画面</p>
                 <div class="seg-bar" style="margin-top:0" id="start-view-seg">
                     <button type="button" data-sview="list" onclick="setStartView('list')" class="seg-btn">リスト</button>
                     <button type="button" data-sview="going" onclick="setStartView('going')" class="seg-btn">行く予定</button>
@@ -2388,7 +2391,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <button type="button" data-sview="oshi" onclick="setStartView('oshi')" class="seg-btn">推し組</button>
                 </div>
                 <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">アプリを開いたときに最初に表示する画面です。「推し組だけ」は、★を付けたグループで絞り込んだリストを開きます。</p>
-                <p class="fld-label" style="margin:.9rem 0 .35rem">テーマカラー</p>
+                <p class="fld-label lbl-sec">テーマカラー</p>
                 <div id="accent-swatches"></div>
                 <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">アプリの基調色です。プリセットのほか、★を付けたグループの公式カラーからも選べます。</p>
             <button id="tilt-toggle-btn" onclick="toggleTilt()" class="mt-3 w-full py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">
@@ -2431,7 +2434,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261228-0924</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261229-0220</div>
             </div>
         </div>
     </div>
@@ -12322,19 +12325,19 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                         .filter(g => g && !assigned.has(g.name));
                     members.forEach(g => assigned.add(g.name));
                     if (!members.length) return;
-                    html += `<p class="fld-label" style="margin:.45rem 0 .25rem">${escapeHtml(p.name)}</p>`;
+                    html += `<p class="fld-label lbl-sub">${escapeHtml(p.name)}</p>`;
                     members.forEach(g => { html += filterRowHtml(g); });
                 });
                 const rest = visibleGroups.filter(g => !assigned.has(g.name));
                 if (rest.length) {
-                    html += `<p class="fld-label" style="margin:.7rem 0 .25rem">その他</p>`;
+                    html += `<p class="fld-label lbl-sub">その他</p>`;
                     rest.forEach(g => { html += filterRowHtml(g); });
                 }
             } else {
                 visibleGroups.forEach(g => { html += filterRowHtml(g); });
             }
             if (hiddenGroups.length) {
-                html += `<p class="fld-label" style="margin:.7rem 0 .25rem">表示オフのグループ</p>`;
+                html += `<p class="fld-label lbl-sub">表示オフのグループ</p>`;
                 hiddenGroups.forEach(g => { html += filterRowHtml(g); });
             }
             container.innerHTML = html;
@@ -12397,7 +12400,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function renderFilterPresets() {
             const box = document.getElementById('filter-presets');
             if (!box) return;
-            let html = '<p class="fld-label" style="margin-bottom:.4rem">プリセット</p><div class="flex flex-wrap gap-1.5">';
+            let html = '<p class="fld-label">プリセット</p><div class="flex flex-wrap gap-1.5">';
             filterPresets.forEach((p, i) => {
                 html += `<button class="preset-chip${isPresetApplied(i) ? ' preset-on' : ''}" onpointerdown="presetPointerDown(${i})" onpointerup="presetPointerEnd()" onpointerleave="presetPointerEnd()" onpointercancel="presetPointerEnd()" oncontextmenu="return false" onclick="presetClick(${i})">${escapeHtml(p.name)}<span class="opacity-50 font-semibold ml-1">${p.groups.length}</span></button>`;
             });
@@ -12786,17 +12789,17 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     html += `<button class="preset-chip${i === bulkPresetIdx ? ' preset-on' : ''}" onclick="setBulkPreset(${i})">${escapeHtml(p.name)}<span class="opacity-50 font-semibold ml-1">${p.groups.length}</span></button>`;
                 });
                 html += '</div>'
-                    + '<p class="fld-label" style="margin:.45rem 0 .25rem">プリセット内</p><div class="grid grid-cols-2 gap-1.5">'
+                    + '<p class="fld-label lbl-sub">プリセット内</p><div class="grid grid-cols-2 gap-1.5">'
                     + toggleBtn('toggleNotifyInside', inG, 'notify')
                     + toggleBtn('toggleVisibleInside', inG, 'visible')
                     + '</div>'
-                    + '<p class="fld-label" style="margin:.55rem 0 .25rem">プリセット外</p><div class="grid grid-cols-2 gap-1.5">'
+                    + '<p class="fld-label lbl-sub">プリセット外</p><div class="grid grid-cols-2 gap-1.5">'
                     + toggleBtn('toggleNotifyOutside', outG, 'notify')
                     + toggleBtn('toggleVisibleOutside', outG, 'visible')
                     + '</div>';
             }
             html += '</div>'
-                + '<div class="bulk-all-sec"><p class="fld-label" style="margin:0 0 .3rem">すべてのグループ</p><div class="grid grid-cols-2 gap-1.5">'
+                + '<div class="bulk-all-sec"><p class="fld-label">すべてのグループ</p><div class="grid grid-cols-2 gap-1.5">'
                 + opBtn('notifyAllOn', 'fa-bell', 'すべて通知オン')
                 + opBtn('showAll', 'fa-eye', 'すべて表示')
                 + '</div></div>';
@@ -23632,7 +23635,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20261228-0924';
+        const APP_BUILD_ = '20261229-0220';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
@@ -23758,7 +23761,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             let html = '<div class="flex flex-wrap gap-2">' + ACCENT_PRESETS_.map(h => sw(h)).join('') + '</div>';
             const ranked = (typeof groups !== 'undefined' ? groups : []).filter(g => (g.rank || 0) > 0 && typeof GROUP_COLORS !== 'undefined' && GROUP_COLORS[g.name]);
             if (ranked.length) {
-                html += '<p class="fld-label" style="margin:.6rem 0 .3rem">推し組のカラー</p><div class="flex flex-wrap gap-2">'
+                html += '<p class="fld-label lbl-sub">推し組のカラー</p><div class="flex flex-wrap gap-2">'
                     + ranked.map(g => sw(GROUP_COLORS[g.name], g.name)).join('') + '</div>';
             }
             box.innerHTML = html;
