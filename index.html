@@ -929,12 +929,15 @@ img { max-width: 100%; }
   position: sticky; top: 0; z-index: 30;
   padding: 1rem 1rem 1.1rem;
   background: linear-gradient(calc(120deg + var(--tilt-deg, 0deg)), color-mix(in srgb, var(--primary-container) 55%, var(--surface-container-lowest)), var(--surface-container-lowest) 55%, color-mix(in srgb, var(--tertiary-container) 55%, var(--surface-container-lowest)));
+  /* 色相ずらし（2026-12-28 研究メモ31件目 C採用）: 補間を oklch に替え、両端を隣の色相（桃/紫）へ8%寄せて濁りを避ける。上の現行宣言は oklch 非対応環境向けフォールバック */
+  background: linear-gradient(calc(120deg + var(--tilt-deg, 0deg)) in oklch, color-mix(in oklch, color-mix(in srgb, var(--primary-container) 55%, var(--surface-container-lowest)) 92%, #fb923c), var(--surface-container-lowest) 55%, color-mix(in oklch, color-mix(in srgb, var(--tertiary-container) 55%, var(--surface-container-lowest)) 92%, #a78bfa));
   border-radius: 0 0 2rem 2rem;
   box-shadow: 0 6px 24px color-mix(in srgb, var(--primary) 16%, transparent);
 }
 .logo-mark {
   width: 2.5rem; height: 2.5rem; border-radius: 9999px; flex-shrink: 0;
   background: linear-gradient(135deg, var(--primary), var(--tertiary));
+  background: linear-gradient(135deg in oklch, var(--primary), var(--tertiary));
   color: #fff; display: flex; align-items: center; justify-content: center;
   font-size: 1.05rem; box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 40%, transparent);
 }
@@ -1036,6 +1039,9 @@ img { max-width: 100%; }
   background: linear-gradient(135deg,
     color-mix(in srgb, var(--primary) 75%, transparent),
     color-mix(in srgb, var(--tertiary) 75%, transparent));
+  background: linear-gradient(135deg in oklch,
+    color-mix(in srgb, var(--primary) 75%, transparent),
+    color-mix(in srgb, var(--tertiary) 75%, transparent));
   -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
   color: #fff; font-size: 1.25rem;
   display: flex; align-items: center; justify-content: center;
@@ -1114,6 +1120,7 @@ input[type="color"].fld { padding: .3rem; height: 2.75rem; cursor: pointer; }
 .btn-primary {
   width: 100%; padding: .9rem; border: none; cursor: pointer;
   background: linear-gradient(90deg, var(--primary), var(--tertiary));
+  background: linear-gradient(90deg in oklch, var(--primary), var(--tertiary));
   color: #fff; font-weight: 700; font-size: .75rem;
   border-radius: 1.25rem; box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 32%, transparent);
   transition: transform .25s cubic-bezier(.32,1.16,.3,1), opacity .2s;
@@ -1172,7 +1179,7 @@ input[type="color"].fld { padding: .3rem; height: 2.75rem; cursor: pointer; }
 .mcell:active { transform: scale(.96); }
 .mcell.dim { background: transparent; color: var(--on-surface-variant); opacity: .42; }
 .mcell.today { box-shadow: inset 0 0 0 2px var(--primary); color: var(--primary); }
-.mcell.sel { background: linear-gradient(135deg, #ec4899, #a855f7); color: #fff; box-shadow: 0 4px 10px rgba(236,72,153,.30); }
+.mcell.sel { background: linear-gradient(135deg, #ec4899, #a855f7); background: linear-gradient(135deg in oklch, #ec4899, #a855f7); color: #fff; box-shadow: 0 4px 10px rgba(236,72,153,.30); }
 .mcell.sel.today { box-shadow: inset 0 0 0 2px #fff, 0 4px 10px rgba(236,72,153,.30); }
 .mcell .dots { display: flex; gap: 2.5px; align-items: center; justify-content: center; min-height: 6px; }
 .mcell .dots .cdot { width: 5px; height: 5px; min-width: 5px; min-height: 5px; border-radius: 9999px; display: block; flex: none; }
@@ -1222,6 +1229,7 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 /* --- summary card keeps its brand gradient --- */
 .summary-shell {
   background: linear-gradient(135deg, var(--primary), var(--tertiary)) !important;
+  background: linear-gradient(135deg in oklch, var(--primary), var(--tertiary)) !important;
   border-radius: 2rem !important;
 }
 /* まとめグリッド追加項目の値（「28か所」等）：Zen Maru Gothic は line-height:1
@@ -1235,7 +1243,7 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
    白ベースで組み、種色 #f9a8d4 の淡い世界観に寄せる。 */
 .story-modal { position: fixed; inset: 0; z-index: 90; background: rgba(24, 10, 20, .78); display: flex; align-items: center; justify-content: center; }
 .story-modal.hidden { display: none; }
-.story-stage { position: relative; width: min(100vw, 30rem); height: 100vh; height: 100dvh; overflow: hidden; background: linear-gradient(160deg, var(--primary), var(--tertiary)); color: #fff; }
+.story-stage { position: relative; width: min(100vw, 30rem); height: 100vh; height: 100dvh; overflow: hidden; background: linear-gradient(160deg, var(--primary), var(--tertiary)); background: linear-gradient(160deg in oklch, var(--primary), var(--tertiary)); color: #fff; }
 @media (min-width: 640px) {
   .story-stage { height: min(100dvh, 54rem); border-radius: 2rem; box-shadow: 0 24px 60px rgba(30, 5, 20, .45); }
 }
@@ -1543,10 +1551,14 @@ button:active { transform: scale(.965); }
 /* --- dark mode: calm the luminous spots --- */
 body.dark .logo-mark {
   background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 80%, var(--surface-container-high)), color-mix(in srgb, var(--tertiary) 80%, var(--surface-container-high)));
+  background: linear-gradient(135deg in oklch, color-mix(in srgb, var(--primary) 80%, var(--surface-container-high)), color-mix(in srgb, var(--tertiary) 80%, var(--surface-container-high)));
   box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 18%, transparent);
 }
 body.dark .fab-main {
   background: linear-gradient(135deg,
+    color-mix(in srgb, color-mix(in srgb, var(--primary) 80%, var(--surface-container-high)) 75%, transparent),
+    color-mix(in srgb, color-mix(in srgb, var(--tertiary) 80%, var(--surface-container-high)) 75%, transparent));
+  background: linear-gradient(135deg in oklch,
     color-mix(in srgb, color-mix(in srgb, var(--primary) 80%, var(--surface-container-high)) 75%, transparent),
     color-mix(in srgb, color-mix(in srgb, var(--tertiary) 80%, var(--surface-container-high)) 75%, transparent));
   box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 18%, transparent), inset 0 1px 0 rgb(255 255 255/.30);
@@ -1556,6 +1568,7 @@ body.dark .view-nav {
 }
 body.dark .btn-primary {
   background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 85%, var(--surface-container-high)), color-mix(in srgb, var(--tertiary) 85%, var(--surface-container-high)));
+  background: linear-gradient(90deg in oklch, color-mix(in srgb, var(--primary) 85%, var(--surface-container-high)), color-mix(in srgb, var(--tertiary) 85%, var(--surface-container-high)));
 }
 body.dark .seg-btn.on { box-shadow: 0 3px 10px color-mix(in srgb, var(--primary) 16%, transparent); }
 body.dark .app-header { box-shadow: 0 6px 24px color-mix(in srgb, var(--primary) 7%, transparent); }
@@ -1587,6 +1600,23 @@ body.dark .today-live-banner .text-white\/70 { color: #fff; }
 /* 段階2 (2026-12-04): データ取得中ピルにも形が変わるローディング (.load-ind) を小さく添える（引っ張って更新と形を揃える） */
 #full-load-pill:not(.hidden) { display: flex; align-items: center; gap: .55rem; }
 #full-load-pill .load-ind { width: 20px; height: 20px; margin: 0; flex: none; }
+/* 考え中発光（2026-12-28 研究メモ31件目 C採用）: 処理している瞬間だけ弱く光る。
+   ピルは表示中＝取得中なので表示中だけ影が脈動。見どころの杖アイコンは
+   カードが現れた瞬間だけ1回光って消える（常時光らせない） */
+#full-load-pill:not(.hidden) { animation: thinkGlow 1.6s ease-in-out infinite alternate; }
+@keyframes thinkGlow {
+  from { box-shadow: 0 10px 30px rgba(60,20,45,.28), 0 0 0 1px color-mix(in srgb, var(--primary) 16%, transparent), 0 6px 22px color-mix(in srgb, var(--primary) 26%, transparent); }
+  to   { box-shadow: 0 10px 30px rgba(60,20,45,.28), 0 0 0 1px color-mix(in srgb, var(--tertiary) 22%, transparent), 0 6px 30px color-mix(in srgb, var(--tertiary) 38%, transparent); }
+}
+.midokoro-wand { animation: thinkIconOnce 2.4s ease-in-out 1; }
+@keyframes thinkIconOnce {
+  0% { text-shadow: 0 0 0 transparent; opacity: .75; }
+  40% { text-shadow: 0 0 10px color-mix(in srgb, var(--primary) 65%, transparent); opacity: 1; }
+  100% { text-shadow: 0 0 0 transparent; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #full-load-pill:not(.hidden), .midokoro-wand { animation: none !important; }
+}
 /* 段階2 (2026-12-04): リスト表示で今日から離れたら出す「今日へ戻る」チップ（テストページ v503-idea 12節が基準）。
    位置は #full-load-pill と同じ高さ（ピル型バー .view-nav の上）。ピルと同時に出るときは .lift でピルの上に逃がす */
 #today-chip { position: fixed; left: 50%; bottom: calc(5.2rem + env(safe-area-inset-bottom)); transform: translate(-50%, 14px); z-index: 110; opacity: 0; pointer-events: none; display: flex; align-items: center; gap: .4rem; padding: .6rem 1rem; border-radius: 9999px; border: 1px solid var(--outline-variant); background: color-mix(in srgb, var(--surface-container-high) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--primary); font-size: .72rem; font-weight: 800; letter-spacing: .02em; cursor: pointer; box-shadow: 0 10px 26px rgb(0 0 0/.22); transition: opacity .3s ease, transform .38s cubic-bezier(.32,1.16,.3,1), bottom .3s ease; }
@@ -1601,8 +1631,14 @@ body.dark .today-live-banner .text-white\/70 { color: #fff; }
   .view-nav { background: color-mix(in srgb, var(--surface-container-high) 92%, transparent); }
   .fab-main { background: linear-gradient(135deg,
     color-mix(in srgb, var(--primary) 92%, transparent),
+    color-mix(in srgb, var(--tertiary) 92%, transparent));
+    background: linear-gradient(135deg in oklch,
+    color-mix(in srgb, var(--primary) 92%, transparent),
     color-mix(in srgb, var(--tertiary) 92%, transparent)); }
   body.dark .fab-main { background: linear-gradient(135deg,
+    color-mix(in srgb, color-mix(in srgb, var(--primary) 80%, var(--surface-container-high)) 92%, transparent),
+    color-mix(in srgb, color-mix(in srgb, var(--tertiary) 80%, var(--surface-container-high)) 92%, transparent));
+    background: linear-gradient(135deg in oklch,
     color-mix(in srgb, color-mix(in srgb, var(--primary) 80%, var(--surface-container-high)) 92%, transparent),
     color-mix(in srgb, color-mix(in srgb, var(--tertiary) 80%, var(--surface-container-high)) 92%, transparent)); }
   #today-chip { background: var(--surface-container-high); }
@@ -1611,8 +1647,14 @@ body.dark .today-live-banner .text-white\/70 { color: #fff; }
   .view-nav { background: color-mix(in srgb, var(--surface-container-high) 92%, transparent); }
   .fab-main { background: linear-gradient(135deg,
     color-mix(in srgb, var(--primary) 92%, transparent),
+    color-mix(in srgb, var(--tertiary) 92%, transparent));
+    background: linear-gradient(135deg in oklch,
+    color-mix(in srgb, var(--primary) 92%, transparent),
     color-mix(in srgb, var(--tertiary) 92%, transparent)); }
   body.dark .fab-main { background: linear-gradient(135deg,
+    color-mix(in srgb, color-mix(in srgb, var(--primary) 80%, var(--surface-container-high)) 92%, transparent),
+    color-mix(in srgb, color-mix(in srgb, var(--tertiary) 80%, var(--surface-container-high)) 92%, transparent));
+    background: linear-gradient(135deg in oklch,
     color-mix(in srgb, color-mix(in srgb, var(--primary) 80%, var(--surface-container-high)) 92%, transparent),
     color-mix(in srgb, color-mix(in srgb, var(--tertiary) 80%, var(--surface-container-high)) 92%, transparent)); }
   #today-chip { background: var(--surface-container-high); }
@@ -1630,11 +1672,12 @@ span:has(> i.badge-ic) { transform: translateY(4px); }
 span:has(> i.badge-ic) + :is(p, span) { line-height: 24px; }
 .morph-blob { width: 74px; height: 74px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 26px;
   background: linear-gradient(135deg, var(--primary), var(--tertiary));
+  background: linear-gradient(135deg in oklch, var(--primary), var(--tertiary));
   border-radius: 38% 62% 63% 37% / 41% 44% 56% 59%;
   animation: morph 7s ease-in-out infinite; }
 .morph-blob.sm { width: 46px; height: 46px; font-size: 17px; }
 @keyframes morph { 0%,100% { border-radius: 38% 62% 63% 37% / 41% 44% 56% 59%; } 33% { border-radius: 62% 38% 40% 60% / 55% 62% 38% 45%; } 66% { border-radius: 45% 55% 58% 42% / 38% 40% 60% 62%; } }
-body.dark .morph-blob { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 72%, var(--surface-container-high)), color-mix(in srgb, var(--tertiary) 72%, var(--surface-container-high))); }
+body.dark .morph-blob { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 72%, var(--surface-container-high)), color-mix(in srgb, var(--tertiary) 72%, var(--surface-container-high))); background: linear-gradient(135deg in oklch, color-mix(in srgb, var(--primary) 72%, var(--surface-container-high)), color-mix(in srgb, var(--tertiary) 72%, var(--surface-container-high))); }
 
 /* --- expressive round 5: button group on the other seg bars --- */
 /* month view mini toggle (fit-content bar): active button grows via padding */
@@ -1670,7 +1713,7 @@ body.dark #boot-splash .bs-name { color: #f6e3ef; }
 body.dark #boot-splash .bs-cap { color: #c39bb6; }
 .skel-card { border-radius: 1.5rem; padding: 14px 16px; background: #fff; border: 1px solid rgba(249,168,212,.35); display: flex; gap: 12px; }
 body.dark .skel-card { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
-.skel-blk { border-radius: 10px; background: linear-gradient(100deg, #f6e0ee 40%, #fbeff7 50%, #f6e0ee 60%); background-size: 200% 100%; animation: skelShimmer 1.4s linear infinite; }
+.skel-blk { border-radius: 10px; background: linear-gradient(100deg, #f6e0ee 40%, #fbeff7 50%, #f6e0ee 60%); background: linear-gradient(100deg in oklch, #f6e0ee 40%, #f3eafd 50%, #f6e0ee 60%); background-size: 200% 100%; animation: skelShimmer 1.4s linear infinite; }
 body.dark .skel-blk { background: linear-gradient(100deg, rgba(255,255,255,.06) 40%, rgba(255,255,255,.13) 50%, rgba(255,255,255,.06) 60%); background-size: 200% 100%; }
 @keyframes skelShimmer { from { background-position: 120% 0; } to { background-position: -80% 0; } }
 @media (prefers-reduced-motion: reduce) { #boot-splash .bs-icon, .skel-blk { animation: none !important; } }
@@ -1922,8 +1965,13 @@ body.dark .buppan-frame { background: linear-gradient(var(--frame-bg), var(--fra
 .load-ind {
   width: 42px; height: 42px; margin: 0 auto;
   background: linear-gradient(135deg, var(--primary), var(--tertiary));
-  animation: loadMorph 1.9s cubic-bezier(.4, 0, .2, 1) infinite;
+  /* 色相ずらし＋考え中の流れ（2026-12-28 研究メモ31件目 C採用）: primary→tertiary→primary を
+     220%サイズで流す。.load-ind は取得中ピルと引っ張り更新の中にだけあり、表示中＝処理中 */
+  background: linear-gradient(135deg in oklch, var(--primary), var(--tertiary), var(--primary));
+  background-size: 220% 220%;
+  animation: loadMorph 1.9s cubic-bezier(.4, 0, .2, 1) infinite, thinkFlow 2.2s ease-in-out infinite alternate;
 }
+@keyframes thinkFlow { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
 @keyframes loadMorph {
   0%, 100% { border-radius: 50%; transform: rotate(0deg); }
   20% { border-radius: 34% 66% 62% 38% / 46% 36% 64% 54%; transform: rotate(72deg); }
@@ -2383,7 +2431,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261227-2155</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261228-0924</div>
             </div>
         </div>
     </div>
@@ -15573,7 +15621,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         function midokoroCardHtml_(text) {
             return `
                 <div class="mb-3 rounded-2xl px-3.5 py-3 bg-gradient-to-r from-amber-50 to-pink-50 border border-amber-100">
-                    <p class="text-[11px] font-black text-pink-600 mb-1"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>見どころ</p>
+                    <p class="text-[11px] font-black text-pink-600 mb-1"><i class="fa-solid fa-wand-magic-sparkles mr-1.5 midokoro-wand"></i>見どころ</p>
                     <p class="text-[11px] font-semibold leading-relaxed text-slate-700">${escapeHtml(text)}</p>
                     <p class="text-[9px] text-slate-300 font-semibold mt-1.5">公演情報をもとにAIが作成</p>
                 </div>
@@ -23584,7 +23632,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20261227-2155';
+        const APP_BUILD_ = '20261228-0924';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
