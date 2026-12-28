@@ -1,5 +1,5 @@
 {
- "version": "2026-12-27",
+ "version": "2026-12-28",
  "groups": {
   "AKANECLUB": {
    "members": [
@@ -6160,12 +6160,6 @@
   "LinQ": {
    "members": [
     {
-     "name": "海月らな",
-     "colorName": "緑",
-     "colorHex": "#22c55e",
-     "sns": "https://www.instagram.com/rana_kaizuki/"
-    },
-    {
      "name": "黒田れい",
      "colorName": "黄",
      "colorHex": "#eab308",
@@ -6207,12 +6201,6 @@
   },
   "きゅるりんってしてみて": {
    "members": [
-    {
-     "name": "島村嬉唄",
-     "colorName": "黄色",
-     "colorHex": "#eab308",
-     "sns": "https://x.com/uta__0624"
-    },
     {
      "name": "環やね",
      "colorName": "紫",
@@ -10405,12 +10393,6 @@
      "name": "水沢永愛",
      "colorName": "ミントグリーン",
      "colorHex": "#86efac",
-     "sns": ""
-    },
-    {
-     "name": "夢日りか",
-     "colorName": "白",
-     "colorHex": "#ffffff",
      "sns": ""
     },
     {
