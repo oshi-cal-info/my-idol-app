@@ -2746,7 +2746,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2138</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2145</div>
             </div>
         </div>
     </div>
@@ -2759,6 +2759,24 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <button onclick="skipOnboarding()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <p class="text-xs font-bold leading-relaxed -mt-2" style="color:var(--primary)">新規特典と物販の決まりまで分かる、ライブ予定アプリ。</p>
+            <!-- 改善案3: 初回だけの3ステップ案内（ログイン不要。通知はボタンを押したときだけ許可を求める） -->
+            <div class="space-y-2">
+                <div class="flex items-start space-x-2">
+                    <span class="w-6 h-6 rounded-full bg-pink-500 text-white flex items-center justify-center flex-shrink-0 text-[10px] font-black">1</span>
+                    <p class="text-[11px] text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">推しを選ぶ</span><br>下で好きなグループをタップすると、そのグループのライブだけに絞って見られます。</p>
+                </div>
+                <div class="flex items-start space-x-2">
+                    <span class="w-6 h-6 rounded-full bg-pink-500 text-white flex items-center justify-center flex-shrink-0 text-[10px] font-black">2</span>
+                    <p class="text-[11px] text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">今日の現場を見る</span><br>トップの細い帯をタップすると、今日のライブと次のライブまでの時間が開きます。公演をタップすると、新規特典や物販の決まりも見られます。</p>
+                </div>
+                <div class="flex items-start space-x-2">
+                    <span class="w-6 h-6 rounded-full bg-pink-500 text-white flex items-center justify-center flex-shrink-0 text-[10px] font-black">3</span>
+                    <div class="flex-1">
+                        <p class="text-[11px] text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">通知をオンにする</span><br>新着ライブとチケット締切をお知らせします。ログインしなくても使えます。</p>
+                        <button type="button" id="ob-notify-btn" onclick="obEnableNotify_()" class="mt-1.5 py-2 px-3 bg-slate-50 text-slate-500 font-bold rounded-2xl text-[11px] border border-slate-100"><i class="fa-solid fa-bell mr-1"></i><span id="ob-notify-label">通知をオンにする</span></button>
+                    </div>
+                </div>
+            </div>
             <p class="text-[11px] text-slate-500 leading-relaxed -mt-2">好きなグループを選ぶと、そのグループのライブだけを絞って見たり、新着ライブの通知を受け取ったりできます（あとから変更できます）。</p>
             <div class="relative">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 text-xs"></i>
@@ -15589,6 +15607,18 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             try { hydrateSpotifyTracks_(); } catch (e) {}
             try { hydrateVenueMemo_(); } catch (e) {}
             try { hydrateMidokoro_(); } catch (e) {}
+            try { hydrateWeather(); } catch (e) {}
+            // 新規特典・物販カード用データが未読み込みなら、読み込めた時点で詳細を描き直す（試行は1回だけ）
+            if (!detailRegLoadTried_ && (Object.keys(tokutenByGroup).length === 0 || Object.keys(buppanByGroup).length === 0)) {
+                detailRegLoadTried_ = true;
+                const openedId = eventId;
+                Promise.allSettled([loadTokutenData(), loadBuppanData()]).then(() => {
+                    if (detailEventId === openedId && !modal.classList.contains('hidden')
+                        && (Object.keys(tokutenByGroup).length > 0 || Object.keys(buppanByGroup).length > 0)) {
+                        openEventDetail(openedId);
+                    }
+                });
+            }
             const panel = modal.querySelector(':scope > div');
             document.getElementById('event-detail-body').scrollTop = keepScroll;
             if (srcRect && !keepScroll && srcRect.width > 40 && srcRect.height > 20) flipPanel_(panel, srcRect);
@@ -15606,6 +15636,102 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         function modalFav(id) {
             toggleFavorite(id);
             if (detailEventId) openEventDetail(detailEventId);
+        }
+
+        // ==== 改善案3: イベント詳細の上部に強みを固定の順で出す ====
+        // 順番は 新規特典 → 物販の決まり → 天気と持ち物 → ハシゴできる相手 → カレンダー追加。
+        // すべて既存のカード・判定の並べ直しで、新しいデータは作らない。
+        // 該当データが無い項目は出さない（空の箱を残さない）。下の詳細カードは従来どおり全部残す。
+        let detailRegLoadTried_ = false;
+        function detailHashigoHtml_(list) {
+            const rep = list[0];
+            if (!rep.group) return '';
+            // 既存のハシゴ提案と同じ対象期間（今日から90日先まで）だけ判定する
+            const todayStr = dayjs().format('YYYY-MM-DD');
+            if (!rep.date || rep.date < todayStr || rep.date > dayjs().add(HASHIGO_HORIZON_DAYS, 'day').format('YYYY-MM-DD')) return '';
+            const thisStart = hashigoLiveStart_(list);
+            const thisVa = hashigoLiveArea_(list);
+            if (!thisStart || !thisVa.area) return '';
+            // 相手は既存のハシゴ提案と同じ対象（行く予定の組・参戦記録のある組）だけ
+            const favGroups = new Set(events.filter(e => favorites.has(e.id) && e.group).map(e => e.group));
+            const attendedGroups = new Set();
+            Object.keys(attendLogs).forEach(id => {
+                const e = events.find(x => x.id === id) || eventHistory[id];
+                if (e && e.group) attendedGroups.add(e.group);
+            });
+            const oshiGroups = new Set([...favGroups, ...attendedGroups]);
+            const byLive = new Map();
+            events.forEach(e => {
+                if (e.date !== rep.date || !e.group) return;
+                if (isHiddenGroup_(e.group)) return;
+                const k = favGroupKey(e);
+                if (k === favGroupKey(rep)) return;
+                if (!byLive.has(k)) byLive.set(k, []);
+                byLive.get(k).push(e);
+            });
+            const partners = [];
+            byLive.forEach(other => {
+                const groups = [...new Set(other.map(e => e.group))];
+                const isFav = other.some(e => favorites.has(e.id));
+                if (!isFav && !groups.some(g => oshiGroups.has(g))) return;
+                const st = hashigoLiveStart_(other);
+                if (!st) return;
+                const va = hashigoLiveArea_(other);
+                if (!va.area) return;
+                const gap = Math.abs(st.min - thisStart.min);
+                let need, kind;
+                if (thisVa.venue && va.venue && thisVa.venue === va.venue) { need = HASHIGO_SAME_VENUE_MIN; kind = '同じ会場'; }
+                else if (thisVa.area === va.area) { need = HASHIGO_SAME_AREA_MIN; kind = thisVa.area + 'エリア'; }
+                else if ((HASHIGO_NEIGHBORS[thisVa.area] || []).includes(va.area) || (HASHIGO_NEIGHBORS[va.area] || []).includes(thisVa.area)) {
+                    need = HASHIGO_NEAR_AREA_MIN;
+                    kind = st.min >= thisStart.min ? thisVa.area + ' → ' + va.area : va.area + ' → ' + thisVa.area;
+                } else return;
+                if (gap < need) return;
+                if (displayTitleFor(other) === displayTitleFor(list)) return;
+                partners.push({ list: other, rep: other[0], start: st.label, venue: va.venue, groups, gap, kind });
+            });
+            if (!partners.length) return '';
+            partners.sort((a, b) => a.gap - b.gap);
+            const gapLabel = min => Math.floor(min / 60) + '時間' + (min % 60 ? (min % 60) + '分' : '');
+            const rows = partners.slice(0, 2).map(pt => `
+                <div onclick="event.stopPropagation(); openEventDetail('${pt.rep.id}')" class="cursor-pointer py-2">
+                    <p class="text-[11px] font-bold text-slate-800 leading-snug"><span class="font-black">${escapeHtml(pt.start)}</span> ${escapeHtml(displayTitleFor(pt.list))}</p>
+                    <p class="text-[10px] text-slate-400 font-semibold mt-0.5">${escapeHtml(pt.groups.join(' / '))}${pt.venue ? ' ・ ' + escapeHtml(pt.venue) : ''} ・ ${escapeHtml(pt.kind)} ・ 間隔 ${gapLabel(pt.gap)}</p>
+                </div>`).join('');
+            return `
+                <div class="rounded-2xl border border-purple-100 bg-purple-50/60 px-3 py-2.5">
+                    <p class="text-xs font-black text-purple-500"><i class="fa-solid fa-route mr-1"></i>ハシゴできる相手</p>
+                    <p class="text-[10px] text-slate-400 font-semibold">同日・近場で重なる推しのライブ（開始時刻ベースの目安）</p>
+                    ${rows}
+                </div>`;
+        }
+
+        function detailStrengthsHtml_(list, shown) {
+            const rep = list[0];
+            const groupNames = [...new Set(shown.map(e => e.group).filter(Boolean))];
+            const groupLabel = g => groupNames.length > 1
+                ? `<p class="text-[10px] font-bold text-slate-400 mb-1">${escapeHtml(g)}</p>` : '';
+            // 対バンで組数が多いときは上位3組分まで（残りはグループ名タップの公式リンク画面で見られる）
+            const cardsFor = make => {
+                const cards = groupNames.map(g => {
+                    const h = make(g);
+                    return h ? groupLabel(g) + h : '';
+                }).filter(Boolean);
+                if (!cards.length) return '';
+                const more = cards.length > 3
+                    ? `<p class="text-[10px] text-slate-400 font-semibold">ほか${cards.length - 3}組分は、グループ名をタップすると見られます。</p>` : '';
+                return cards.slice(0, 3).join('') + more;
+            };
+            // 旗表示（告知メモの走査）は組数が少ないときだけ。対バンでは登録済みカードだけ出す
+            const tokutenHtml = cardsFor(g => tokutenCardHtml(g) || (groupNames.length <= 3 ? tokutenFlagHtml(g) : ''));
+            const buppanHtml = cardsFor(g => buppanCardHtml(g));
+            const wxBadge = weatherBadgeHtml(rep);
+            const wxAdvice = wxAdviceHtml(rep);
+            const wxHtml = (wxBadge || wxAdvice)
+                ? `<div>${wxBadge}${wxAdvice}</div>` : '';
+            const hashigoHtml = detailHashigoHtml_(list);
+            const calHtml = `<a href="${gcalUrl(rep)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="flex items-center justify-center space-x-1.5 bg-slate-50 text-slate-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl hover:bg-slate-100 transition"><i class="fa-solid fa-calendar-plus"></i><span>Googleカレンダーに追加</span></a>`;
+            return `<div class="mb-4 space-y-2">${tokutenHtml}${buppanHtml}${wxHtml}${hashigoHtml}${calHtml}</div>`;
         }
 
         function liveDetailHtml(list) {
@@ -15710,12 +15836,12 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         ${isMulti ? `<span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-500 text-white shadow-sm"><i class="fa-solid fa-people-group mr-1 text-[9px]"></i>${list.length}組出演</span>` : ''}
                         ${specialBadgeHtml(rep)}
                         ${deadlineBadgeHtml(rep)}
-                        ${weatherBadgeHtml(rep)}
                         ${multiVenueBadgeHtml(rep)}
                         ${!isMulti ? stageBadgeHtml(rep) : ''}
                         ${chipsHtml}
                     </div>
                     ${detectedHtml}
+                    ${detailStrengthsHtml_(list, shown)}
                     ${[...new Set(shown.map(e => e.group).filter(Boolean))].map(groupTrustNoteHtml_).filter(Boolean).join('')}
                     ${tripDetailBtnHtml_(list)}
                     ${midokoroSlotHtml_(list)}
@@ -17468,11 +17594,30 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             if (obSelected.has(n)) obSelected.delete(n); else obSelected.add(n);
             renderObGroups();
         }
+        function updateObNotifyBtn_() {
+            const label = document.getElementById('ob-notify-label');
+            if (!label) return;
+            if (!('Notification' in window)) { label.textContent = 'このブラウザは通知に対応していません'; return; }
+            if (Notification.permission === 'granted' && notifyEnabled()) label.textContent = '通知はオンです';
+            else if (Notification.permission === 'denied') label.textContent = '通知がブロックされています';
+            else label.textContent = '通知をオンにする';
+        }
+        async function obEnableNotify_() {
+            // 既にオンなら何もしない（トグルでオフにしない）。オンにする経路は既存の
+            // toggleNotifySetting（許可要求＋匿名ログインでの登録）だけを使う。
+            if ('Notification' in window && Notification.permission === 'granted' && notifyEnabled()) {
+                updateObNotifyBtn_();
+                return;
+            }
+            await toggleNotifySetting();
+            updateObNotifyBtn_();
+        }
         function openOnboarding() {
             obSelected = new Set();
             const m = document.getElementById('onboarding-modal');
             if (!m) return;
             m.classList.remove('hidden');
+            updateObNotifyBtn_();
             const s = document.getElementById('ob-search');
             if (s) s.value = '';
             renderObGroups();
