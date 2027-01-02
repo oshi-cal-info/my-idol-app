@@ -2707,7 +2707,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2116</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2133</div>
             </div>
         </div>
     </div>
@@ -10471,7 +10471,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                     parsedDate = dayjs(`${currentYear}-${rawDate.replace(/\//g, '-')}`);
                 }
                 const date = parsedDate.isValid() ? parsedDate.format('YYYY-MM-DD') : rawDate;
-                const time = cols[1] || '00:00';
+                const time = normEventTime_(cols[1]);
                 const rawGroupName = cols[2];
                 const groupName = canonGroupName_(rawGroupName);
                 const title = cols[3];
@@ -10717,7 +10717,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                     }
                     const date = parsedDate.isValid() ? parsedDate.format('YYYY-MM-DD') : rawDate;
 
-                    const time = cols[1] || "00:00";
+                    const time = normEventTime_(cols[1]);
                     const rawGroupName = cols[2];
                     const groupName = canonGroupName_(rawGroupName);
                     const title = cols[3];
@@ -10789,12 +10789,134 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             return `https://transit.yahoo.co.jp/search/result?to=${encodeURIComponent(location)}`;
         }
 
+        // ==== データの清潔さ・信頼表示（2027-01-02 改善案1） ====
+        // シートの時刻は "0:00" 表記で来ることがある（未来分の大半）。
+        // 取り込み時に "HH:mm" へそろえ、"00:00" は全画面で「時刻未定」と出す。
+        function normEventTime_(t) {
+            const m = String(t == null ? '' : t).trim().match(/^(\d{1,2}):(\d{2})/);
+            if (!m) return '00:00';
+            const h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
+            if (h === 0 && mi === 0) return '00:00';
+            return String(h).padStart(2, '0') + ':' + m[2];
+        }
+        function isUnknownTime_(t) { return normEventTime_(t) === '00:00'; }
+        function dispTime_(t) { return isUnknownTime_(t) ? '時刻未定' : normEventTime_(t); }
+        // タイトルの芯（絵文字・記号・空白・括弧を落とした形）。汎用／ノイズ判定用。
+        function titleCore_(title) {
+            return String(title || '').normalize('NFKC')
+                .replace(/[\u{1F000}-\u{1FAFF}\u{2460}-\u{27BF}\u{2800}-\u{2BFF}\u{200C}\u{200D}\u{FE0E}\u{FE0F}\u{203C}]/gu, '')
+                .replace(/[【】\[\]「」『』（）()・·•\s　!！?？~〜\-‐–—_]/g, '')
+                .toLowerCase();
+        }
+        // 「ライブ予定」等の汎用タイトル。公演名が分からないので「詳細未定」と明示する。
+        // 地域語＋汎用語だけの形（都内ライブ予定・東京対バン等）も含めるが、
+        // 固有名詞を含むタイトルは対象にしない。
+        function isGenericTitle_(title) {
+            const core = titleCore_(title);
+            if (!core) return true;
+            if (/^(？+|\?+|未解禁|詳細未定|タイトル未定)$/.test(core)) return true;
+            const region = '(都内近郊|都内|東京|大阪|名古屋|福岡|札幌|仙台|広島|沖縄|千葉|埼玉|神奈川|愛知|京都|兵庫|静岡|新潟|北海道|渋谷|新宿|池袋|秋葉原|品川|神田|中野|原宿|恵比寿|五反田|立川|吉祥寺|下北沢|大宮|川崎|横浜|幕張|豊洲|お台場|羽田|高円寺|町田|八王子|地方|遠征|海外|関東|関西)';
+            const kind = '(ライブ|live|イベント|対バン|主催ライブ|単独公演|単独ライブ|ワンマンライブ|定期公演|撮影会|チェキ会|リリイベ|リリースイベント|出演|開催|公演|フリーライブ|路上ライブ)';
+            if (new RegExp('^' + region + '?' + kind + '(予定|あり|仮)?$').test(core)) return true;
+            if (new RegExp('^' + region + '(予定|対バン|主催|未解禁)$').test(core)) return true;
+            if (/^(主催|対バン|予定あり|予定|仮イベント|仮ライブ|イベント調整中|調整中)$/.test(core)) return true;
+            if (/^主催(都内|東京|大阪|名古屋|渋谷|新宿|池袋|横浜|福岡|札幌|仙台)$/.test(core)) return true;
+            // 既存の仮タイトル判定も使うが、生誕・周年など中身の分かるものは除く
+            if (/(生誕|誕生日|周年|卒業|お披露目|ワンマン|ツアー|ファイナル|リリース|発売|記念)/.test(core)) return false;
+            return isPlaceholderTitle(normalizeEventTitle(title));
+        }
+        // 「ライブお休み」等の定型ノイズ。予定として出さない（表示側で隠すだけ。
+        // データ・過去行は消さない）。本物の公演を隠さないよう、芯が定型文
+        // そのもの、または「○○お休み」だけの短い形に限る。
+        function isNoiseTitle_(title) {
+            const core = titleCore_(title);
+            if (!core) return false;
+            if (/^(ライブ|イベント|live|公演)?(お休み|おやすみ|休み|休演|なし|お休みです|休演です)$/.test(core)) return true;
+            if (/^(ライブ|イベント|live)(お休み|おやすみ|なし).{0,4}$/.test(core)) return true;
+            if (/^休み.{0,12}(定期配信|配信)$/.test(core)) return true;
+            if (/^.{0,10}(冬休み|夏休み|春休み)(期間)?$/.test(core) && !/(ライブ|公演|イベント|フェス)/.test(core.replace(/(冬休み|夏休み|春休み)/g, ''))) return true;
+            if (/^.{1,8}お休み$/.test(core) && !/(ライブ|イベント|公演|フェス|生誕|周年|ワンマン|対バン)/.test(core)) return true;
+            return false;
+        }
+        function isNoiseEvent_(e) { return !!(e && e.group && isNoiseTitle_(e.title)); }
+        // 1件分の表示タイトル。汎用タイトルは組名＋会場で補い、詳細未定と明示する。
+        function eventDisplayTitle_(e) {
+            if (!e) return '';
+            if (!isGenericTitle_(e.title)) return e.title;
+            const loc = (typeof effectiveLocation === 'function') ? effectiveLocation(e) : (e.location || '');
+            // 種類の分かる言葉（定期公演・撮影会など）は残し、純粋な仮タイトルだけ「ライブ」に寄せる
+            const clean = String(e.title || '').replace(/[\u{1F000}-\u{1FAFF}\u{2460}-\u{27BF}\u{FE0E}\u{FE0F}]/gu, '').replace(/[【】\[\]「」『』]/g, '').trim();
+            const pure = /^(ライブ予定|イベント予定|LIVE予定|予定あり|予定|ライブ|イベント|対バン|？+|\?+)$/i.test(titleCore_(e.title)) || !clean;
+            const kindLabel = pure ? 'ライブ' : clean;
+            const base = e.group ? e.group + ' ' + kindLabel : kindLabel;
+            return base + (loc ? '（' + loc + '・詳細未定）' : '（詳細未定）');
+        }
+        // 信頼表示: regen が出す data/trust.json（生成時刻・未確認の組・組ごとの
+        // 最終新規追加）。取れない値は推測で埋めず「確認中」と出す。
+        let trustData_ = null;
+        async function loadTrustData_() {
+            try {
+                const res = await fetch('data/trust.json', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const j = await res.json();
+                if (!j || typeof j !== 'object') return;
+                trustData_ = j;
+                const el = document.getElementById('trust-line');
+                if (el) el.textContent = trustLineText_();
+            } catch (e) { /* 取れなければ確認中のまま */ }
+        }
+        function trustWhenText_(iso) {
+            const d = dayjs(iso);
+            if (!d.isValid()) return '';
+            const diff = d.startOf('day').diff(dayjs().startOf('day'), 'day');
+            const hm = d.format('H時mm分');
+            if (diff === 0) return (d.hour() < 12 ? '今朝' : '今日') + hm;
+            if (diff === -1) return '昨日' + hm;
+            return d.format('M月D日') + hm;
+        }
+        function trustLineText_() {
+            const gen = (trustData_ && trustData_.generated_at) || futureDataVersion_ || '';
+            const when = gen ? trustWhenText_(gen) : '';
+            const head = 'データ最終更新：' + (when || '確認中');
+            if (trustData_ && typeof trustData_.unconfirmedCount === 'number') {
+                let un = '／未確認の組' + trustData_.unconfirmedCount + '組';
+                if (trustData_.checkedAt) {
+                    const cd = dayjs(String(trustData_.checkedAt).replace(' ', 'T'));
+                    if (cd.isValid() && !cd.isSame(dayjs(), 'day')) un += '（' + cd.format('M月D日') + '確認）';
+                }
+                return head + un;
+            }
+            return head + '／未確認の組は確認中';
+        }
+        function trustLineHtml_() {
+            return '<p id="trust-line" class="xl-span text-[10px] font-semibold text-slate-400 px-1">' + escapeHtml(trustLineText_()) + '</p>';
+        }
+        // 取得が止まっている疑いの組への注記（組ページ・詳細用）。
+        // 「最後に新しい予定が入った日」は health_check の記録が正で、
+        // 取得元そのものの更新時刻ではないため、その旨の言い方にする。
+        function groupTrustNoteHtml_(groupName) {
+            const g = trustData_ && trustData_.groups ? trustData_.groups[groupName] : null;
+            if (!g) return '';
+            const days = (typeof g.lastAddedDays === 'number') ? g.lastAddedDays : null;
+            let msg = '';
+            if (g.future === 0) {
+                msg = 'この組は今後の予定が確認できていません';
+            } else if (days !== null && days >= 14) {
+                msg = 'この組は新しい予定がしばらく入っていません';
+            } else {
+                return '';
+            }
+            if (days !== null) msg += '（最後に新しい予定が入ったのは' + days + '日前）';
+            msg += '。最新は公式で確認してください';
+            return '<div class="flex items-center space-x-2 bg-amber-50 text-amber-700 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-triangle-exclamation"></i><span>' + escapeHtml(msg) + '</span></div>';
+        }
+
         // ==== イベント共有（LINEなどにシェア） ====
         function eventShareText(e) {
             const dateFormatted = dayjs(e.date).isValid() ? dayjs(e.date).format('M/D(dd)') : e.date;
             const lines = [];
-            lines.push(`📅 ${dateFormatted} ${e.time}`);
-            lines.push(e.group ? `${e.group}「${e.title}」` : e.title);
+            lines.push(`📅 ${dateFormatted} ${dispTime_(e.time)}`);
+            lines.push(e.group ? `${e.group}「${eventDisplayTitle_(e)}」` : eventDisplayTitle_(e));
             if (e.location) lines.push(`📍 ${e.location}`);
             lines.push('');
             lines.push(SITE_URL);
@@ -10818,16 +10940,22 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         }
 
         function gcalUrl(e) {
-            const start = dayjs(`${e.date} ${e.time}`);
-            const end = start.isValid() ? start.add(2, 'hour') : null;
-            const fmt = d => d.format('YYYYMMDD[T]HHmmss');
-            const params = new URLSearchParams({ action: 'TEMPLATE', text: e.group ? `${e.group} ${e.title}` : e.title });
-            if (start.isValid() && end) {
-                params.set('dates', `${fmt(start)}/${fmt(end)}`);
-                params.set('ctz', 'Asia/Tokyo');
+            const unknown = isUnknownTime_(e.time);
+            const start = dayjs(unknown ? e.date : `${e.date} ${normEventTime_(e.time)}`);
+            const params = new URLSearchParams({ action: 'TEMPLATE', text: e.group ? `${e.group} ${eventDisplayTitle_(e)}` : eventDisplayTitle_(e) });
+            if (start.isValid()) {
+                if (unknown) {
+                    // 時刻未定は深夜0時の予定にせず、終日予定として入れる
+                    params.set('dates', `${start.format('YYYYMMDD')}/${start.add(1, 'day').format('YYYYMMDD')}`);
+                } else {
+                    const fmt = d => d.format('YYYYMMDD[T]HHmmss');
+                    params.set('dates', `${fmt(start)}/${fmt(start.add(2, 'hour'))}`);
+                    params.set('ctz', 'Asia/Tokyo');
+                }
             }
             if (e.location) params.set('location', e.location);
-            if (e.regulation) params.set('details', stripRegulationHtml(e.regulation));
+            const details = [unknown ? '時刻未定' : '', e.regulation ? stripRegulationHtml(e.regulation) : ''].filter(Boolean).join('\n');
+            if (details) params.set('details', details);
             return `https://calendar.google.com/calendar/render?${params.toString()}`;
         }
 
@@ -10841,8 +10969,8 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             if (hit && hit.d === e.date && hit.t === e.time) return hit.key;
             const d = e.date || '';
             let key = (((+d.slice(0, 4)) || 0) * 10000 + ((+d.slice(5, 7)) || 0) * 100 + ((+d.slice(8, 10)) || 0)) * 1440;
-            const t = e.time || '';
-            key += (((+t.slice(0, 2)) || 0) * 60) + ((+t.slice(3, 5)) || 0);
+            const tm = String(e.time || '').match(/^(\d{1,2}):(\d{2})/);
+            if (tm) key += (parseInt(tm[1], 10) * 60) + parseInt(tm[2], 10);
             eventTimeKeyCache_.set(e, { d: e.date, t: e.time, key });
             return key;
         }
@@ -11090,7 +11218,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             if (!e || !e.isSheet || !e.date) return false;
             const daysLeft = dayjs(e.date).diff(dayjs().startOf('day'), 'day');
             if (daysLeft < 0 || daysLeft > 1) return false;
-            const timeUnknown = !e.time || e.time === '00:00';
+            const timeUnknown = isUnknownTime_(e.time);
             const placeholder = /予定\s*$/.test(String(e.title || '').trim());
             // 詳細（特典・メモ欄）が空 = タイトルしか情報がない予定も未確定扱い（2026-11-23 岩崎要望）
             const noDetail = !String(e.regulation || '').replace(/<[^>]*>/g, '').trim();
@@ -11698,6 +11826,32 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         let groupKeyCacheSrc = null;
         let groupKeyCache = new Map();
         let groupKeysIncludePast = false;
+        let clusterGroupsCache_ = new Map();
+        // 同じ公演に出る全グループ名（絞り込みで隠れている分も含む）
+        function clusterGroupNames_(e) {
+            if (!e || !e.group) return [];
+            const key = favGroupKey(e);
+            return clusterGroupsCache_.get(key) || [e.group];
+        }
+        // 同じ公演の行を1件に束ねる（検索・会場など、一覧以外の画面用）。
+        // 並び順は最初の行の位置を保つ。ノイズ行はここでも落とす。
+        function bundleEventRows_(rows) {
+            const map = new Map();
+            (rows || []).forEach(e => {
+                if (isNoiseEvent_(e)) return;
+                const key = e.group ? favGroupKey(e) : 'solo__' + e.id;
+                if (!map.has(key)) map.set(key, []);
+                map.get(key).push(e);
+            });
+            return [...map.values()].map(list => ({ rep: list[0], list }));
+        }
+        function coGroupsLineHtml_(e) {
+            const names = clusterGroupNames_(e);
+            if (names.length < 2) return '';
+            const shown = names.slice(0, 6).map(escapeHtml).join('・');
+            const rest = names.length > 6 ? ' ほか' + (names.length - 6) + '組' : '';
+            return '<p class="text-[10px] font-semibold text-pink-400 truncate">出演' + names.length + '組: ' + shown + rest + '</p>';
+        }
         function rebuildGroupKeys(includePast) {
             const map = new Map();
             const clusters = new Map();
@@ -11717,6 +11871,15 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 c.items.forEach(it => map.set(it.id, c.days.size <= 1 ? stem : stem + (it.day || '__nodate__')));
             });
             mergeClustersByTicketUrl_(map, soloKeys);
+            const cg = new Map();
+            events.forEach(ev => {
+                if (!ev.group || isHiddenGroup_(ev.group)) return;
+                const k = map.get(ev.id);
+                if (!k) return;
+                if (!cg.has(k)) cg.set(k, new Set());
+                cg.get(k).add(ev.group);
+            });
+            clusterGroupsCache_ = new Map([...cg.entries()].map(([k, v]) => [k, [...v]]));
             groupKeyCache = map;
             groupKeyCacheSrc = events;
             groupKeysIncludePast = !!includePast;
@@ -11888,6 +12051,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 const nb = normalizeEventTitle(best.title).length;
                 if (ne > nb || (ne === nb && String(e.title || '').length < String(best.title || '').length)) best = e;
             });
+            if (isGenericTitle_(best.title)) return eventDisplayTitle_(best);
             return best.title;
         }
 
@@ -11979,7 +12143,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         <div class="flex items-center justify-between bg-white/80 rounded-xl px-2.5 py-1.5">
                             <div class="flex items-center space-x-1.5">
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color: ${color}18; color: ${color};">${escapeHtml(ev.group)}</span>
-                                ${ev.time !== rep.time ? `<span class="text-[10px] text-slate-400 font-semibold">${ev.time}</span>` : ''}
+                                ${ev.time !== rep.time ? `<span class="text-[10px] text-slate-400 font-semibold">${dispTime_(ev.time)}</span>` : ''}
                             </div>
                             <div class="flex items-center space-x-1">
                                 <button onclick="openMemoModal('${ev.id}')" title="自分用メモ" class="w-6 h-6 flex items-center justify-center ${hasMemo ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400'}"><i class="fa-solid fa-note-sticky text-[10px]"></i></button>
@@ -11993,7 +12157,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
 
                 html += `
                     <div class="bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3.5">
-                        <p class="text-[11px] font-bold text-slate-500 mb-0.5">${dateFormatted} ${rep.time}</p>
+                        <p class="text-[11px] font-bold text-slate-500 mb-0.5">${dateFormatted} ${dispTime_(rep.time)}</p>
                         ${specialBadge || weatherBadgeHtml(rep) || multiVenueBadgeHtml(rep) ? `<div class="mb-1.5 flex flex-wrap gap-1.5">${specialBadge}${weatherBadgeHtml(rep)}${multiVenueBadgeHtml(rep)}</div>` : ''}
                         <p class="text-xs font-bold text-slate-800 mb-2 leading-snug">${escapeHtml(displayTitleFor(list))}</p>
                         ${isMulti ? `<p class="text-[10px] font-bold text-purple-400 mb-1.5 flex items-center"><i class="fa-solid fa-people-group mr-1.5"></i>${list.length}グループが出演</p>` : ''}
@@ -12016,7 +12180,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
 
             const lines = favEvents.map(e => {
                 const d = dayjs(e.date).isValid() ? dayjs(e.date).format('M/D(dd)') : e.date;
-                return `・${d} ${e.time} ${e.group}「${e.title}」`;
+                return `・${d} ${dispTime_(e.time)} ${e.group}「${eventDisplayTitle_(e)}」`;
             });
             const text = `【推し活スケジュール】\n${lines.join('\n')}`;
 
@@ -12234,7 +12398,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             const cardsData = lives.map(list => {
                 const rep = list[0];
                 measCtx.font = `700 ${M.TITLE_FONT}px ` + FONT;
-                const titleLines = wrapTextLines(measCtx, rep.title, contentWidth, M.TITLE_MAX);
+                const titleLines = wrapTextLines(measCtx, displayTitleFor(list), contentWidth, M.TITLE_MAX);
 
                 measCtx.font = `700 ${M.CHIP_FONT}px ` + FONT;
                 const chipRows = [[]];
@@ -12350,7 +12514,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         const dateFormatted = dayjs(rep.date).isValid() ? dayjs(rep.date).format('M/D(dd)') : rep.date;
                         ctx.fillStyle = pal.onVariant;
                         ctx.font = `700 ${M.DATE_FONT}px ` + FONT;
-                        ctx.fillText(`${dateFormatted}  ${rep.time}`, x + M.CARD_PAD, cy + M.DATE_FONT);
+                        ctx.fillText(`${dateFormatted}  ${dispTime_(rep.time)}`, x + M.CARD_PAD, cy + M.DATE_FONT);
                         cy += M.DATE_H + M.GAP1;
 
                         ctx.fillStyle = pal.onSurface;
@@ -12439,18 +12603,25 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         function buildIcs_(list) {
             let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Oshi-Cal//JP\r\nCALSCALE:GREGORIAN\r\n';
             list.forEach(e => {
-                const start = dayjs(`${e.date} ${e.time}`);
+                const unknown = isUnknownTime_(e.time);
+                const start = dayjs(unknown ? e.date : `${e.date} ${normEventTime_(e.time)}`);
                 if (!start.isValid()) return;
-                const end = start.add(2, 'hour');
                 const fmt = d => d.format('YYYYMMDDTHHmmss');
                 ics += 'BEGIN:VEVENT\r\n';
                 ics += `UID:${String(e.id).replace(/[^\w\-]/g, '')}@oshi-cal\r\n`;
                 ics += `DTSTAMP:${dayjs().format('YYYYMMDDTHHmmss')}\r\n`;
-                ics += `DTSTART:${fmt(start)}\r\n`;
-                ics += `DTEND:${fmt(end)}\r\n`;
-                ics += `SUMMARY:${escapeIcsText(e.group ? e.group + ' ' + e.title : e.title)}\r\n`;
+                if (unknown) {
+                    // 時刻未定は終日予定として入れる（深夜0時の予定にしない）
+                    ics += `DTSTART;VALUE=DATE:${start.format('YYYYMMDD')}\r\n`;
+                    ics += `DTEND;VALUE=DATE:${start.add(1, 'day').format('YYYYMMDD')}\r\n`;
+                } else {
+                    ics += `DTSTART:${fmt(start)}\r\n`;
+                    ics += `DTEND:${fmt(start.add(2, 'hour'))}\r\n`;
+                }
+                ics += `SUMMARY:${escapeIcsText(e.group ? e.group + ' ' + eventDisplayTitle_(e) : eventDisplayTitle_(e))}\r\n`;
                 if (e.location) ics += `LOCATION:${escapeIcsText(e.location)}\r\n`;
-                if (e.regulation) ics += `DESCRIPTION:${escapeIcsText(stripRegulationHtml(e.regulation))}\r\n`;
+                const desc = [unknown ? '時刻未定' : '', e.regulation ? stripRegulationHtml(e.regulation) : ''].filter(Boolean).join('\n');
+                if (desc) ics += `DESCRIPTION:${escapeIcsText(desc)}\r\n`;
                 ics += 'END:VEVENT\r\n';
             });
             ics += 'END:VCALENDAR\r\n';
@@ -13366,6 +13537,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // 予定単位の絞り込み判定。AND モード（2組以上選択時）は、その予定のライブに
         // 選んだ全グループが出ている場合だけ通す。それ以外は従来のグループ単位判定。
         function matchesEventFilters(e) {
+            if (isNoiseEvent_(e)) return false; // 「ライブお休み」等の定型ノイズは予定として出さない
             if (!e || !e.group) return true; // グループ無しの個人予定は常に表示
             if (filterMatchMode === 'and' && filtersExplicit && activeFilters.size >= 2) {
                 if (!isGroupVisible(e.group)) return false;
@@ -14148,7 +14320,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             const tokutenHtml = tokutenCardHtml(groupName) || tokutenFlagHtml(groupName);
             const buppanHtml = buppanCardHtml(groupName);
             const actionsHtml = linksModalActionsHtml_(groupName);
-            container.innerHTML = groupIntroSlotHtml_(groupName) + membersSlotHtml_(groupName) + agencyHtml + tokutenHtml + buppanHtml + (rows.length > 0
+            container.innerHTML = groupTrustNoteHtml_(groupName) + groupIntroSlotHtml_(groupName) + membersSlotHtml_(groupName) + agencyHtml + tokutenHtml + buppanHtml + (rows.length > 0
                 ? `<div class="grp-card">${rows.join('')}</div>`
                 : ((agencyHtml || tokutenHtml || buppanHtml) ? '' : `<p class="text-xs text-slate-400 text-center py-6">公式リンクはまだ登録されていません</p>`)) + actionsHtml;
             hydrateGroupIntro_();
@@ -14854,8 +15026,8 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                             ${weatherBadgeHtml(e)}
                             ${multiVenueBadgeHtml(e)}
                         </div>
-                        <p class="font-bold text-slate-800 text-sm leading-snug">${escapeHtml(e.title)}</p>
-                        <p class="text-[11px] text-slate-400 font-semibold mt-0.5">${dateLabel}${e.time && e.time !== '00:00' ? ' ' + e.time : ''}${effectiveLocation(e) ? ' ・ ' + escapeHtml(effectiveLocation(e)) : ''}</p>
+                        <p class="font-bold text-slate-800 text-sm leading-snug">${escapeHtml(eventDisplayTitle_(e))}</p>
+                        <p class="text-[11px] text-slate-400 font-semibold mt-0.5">${dateLabel} ${dispTime_(e.time)}${effectiveLocation(e) ? ' ・ ' + escapeHtml(effectiveLocation(e)) : ''}</p>
                     </div>
                     <i class="fa-solid fa-chevron-right text-slate-300 text-xs flex-shrink-0"></i>
                     </div>
@@ -15007,9 +15179,9 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
 
         function openVenueModal(name) {
             const todayStr = dayjs().format('YYYY-MM-DD');
-            const list = events
+            const list = bundleEventRows_(events
                 .filter(e => e.date >= todayStr && splitVenues(effectiveLocation(e)).includes(name))
-                .sort((a, b) => byEventTime_(a, b));
+                .sort((a, b) => byEventTime_(a, b)));
             document.getElementById('venue-modal-name').textContent = name;
             document.getElementById('venue-modal-sub').textContent = '今後の予定 ' + list.length + ' 件';
             document.getElementById('venue-modal-links').innerHTML = `
@@ -15019,16 +15191,20 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             if (!list.length) {
                 body.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">今後の予定はまだありません</p>';
             } else {
-                body.innerHTML = list.slice(0, 60).map(e => {
-                    const go = groups.find(g => g.name === e.group);
-                    const c = go ? go.color : '#ec4899';
+                body.innerHTML = list.slice(0, 60).map(({ rep: e, list: rows }) => {
                     const df = dayjs(e.date).isValid() ? dayjs(e.date).format('M/D(dd)') : e.date;
+                    const chips = clusterGroupNames_(e).slice(0, 6).map(n => {
+                        const go = groups.find(g => g.name === n);
+                        const c = go ? go.color : '#ec4899';
+                        return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color:${c}18;color:${c};">${escapeHtml(n)}</span>`;
+                    }).join('');
                     return `<button onclick="closeModal('venue-modal'); jumpToEvent('${e.id}')" class="w-full text-left bg-white border border-pink-50 rounded-2xl p-3 hover:bg-pink-50/40 transition">
-                        <div class="flex items-center space-x-2 mb-1">
-                            <span class="text-[11px] font-bold text-slate-500">${df} ${e.time !== '00:00' ? e.time : ''}</span>
-                            ${e.group ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color:${c}18;color:${c};">${escapeHtml(e.group)}</span>` : ''}
+                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                            <span class="text-[11px] font-bold text-slate-500">${df} ${dispTime_(e.time)}</span>
+                            ${chips}
                         </div>
-                        <p class="text-xs font-bold text-slate-800 leading-snug">${escapeHtml(displayTitleFor([e]))}</p>
+                        <p class="text-xs font-bold text-slate-800 leading-snug">${escapeHtml(displayTitleFor(rows))}</p>
+                        ${coGroupsLineHtml_(e)}
                     </button>`;
                 }).join('');
             }
@@ -15225,16 +15401,20 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         <a href="${transitUrl(name)}" target="_blank" rel="noopener noreferrer" class="flex-1 flex items-center justify-center space-x-1.5 bg-white text-purple-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl border border-pink-100 hover:bg-purple-50 transition"><i class="fa-solid fa-train-subway"></i><span>ルート検索</span></a>
                     </div>
                     <div class="space-y-2">
-                    ${list.slice(0, 60).map(e => {
-                        const go = groups.find(g => g.name === e.group);
-                        const c = go ? go.color : '#ec4899';
+                    ${bundleEventRows_(list).slice(0, 60).map(({ rep: e, list: rows }) => {
                         const df = dayjs(e.date).isValid() ? dayjs(e.date).format('M/D(dd)') : e.date;
+                        const chips = clusterGroupNames_(e).slice(0, 6).map(n => {
+                            const go = groups.find(g => g.name === n);
+                            const c = go ? go.color : '#ec4899';
+                            return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color:${c}18;color:${c};">${escapeHtml(n)}</span>`;
+                        }).join('');
                         return `<button onclick="jumpToEvent('${e.id}')" class="w-full text-left bg-white border border-pink-50 rounded-2xl p-3 hover:bg-pink-50/40 transition">
-                            <div class="flex items-center space-x-2 mb-1">
-                                <span class="text-[11px] font-bold text-slate-500">${df} ${e.time !== '00:00' ? e.time : ''}</span>
-                                ${e.group ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color:${c}18;color:${c};">${escapeHtml(e.group)}</span>` : ''}
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                <span class="text-[11px] font-bold text-slate-500">${df} ${dispTime_(e.time)}</span>
+                                ${chips}
                             </div>
-                            <p class="text-xs font-bold text-slate-800 leading-snug">${escapeHtml(displayTitleFor([e]))}</p>
+                            <p class="text-xs font-bold text-slate-800 leading-snug">${escapeHtml(displayTitleFor(rows))}</p>
+                            ${coGroupsLineHtml_(e)}
                         </button>`;
                     }).join('')}
                     </div>`;
@@ -15399,10 +15579,10 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             const isToday = dayjs(rep.date).isToday();
             const anyFav = list.some(e => favorites.has(e.id));
             // 時刻不明（00:00）の行が混ざっても、判明している時刻を見出しにする
-            const allTimes = [...new Set(list.map(e => e.time))].sort();
-            const knownTimes = allTimes.filter(t => t !== '00:00');
+            const allTimes = [...new Set(list.map(e => normEventTime_(e.time)))].sort();
+            const knownTimes = allTimes.filter(t => !isUnknownTime_(t));
             const times = knownTimes.length ? knownTimes : allTimes;
-            const timeHtml = times.length === 1 ? times[0] : times[0] + '<span class="text-sm font-bold text-slate-400 ml-1">ほか</span>';
+            const timeHtml = times.length === 1 ? dispTime_(times[0]) : dispTime_(times[0]) + '<span class="text-sm font-bold text-slate-400 ml-1">ほか</span>';
             const chipOf_ = e => {
                 const go = groups.find(g => g.name === e.group);
                 const c = go ? go.color : '#ec4899';
@@ -15450,7 +15630,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center space-x-2">
                                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color:${c}18;color:${c};">${escapeHtml(e.group)}</span>
-                                    <span class="text-[11px] font-bold text-slate-400">${e.time}</span>
+                                    <span class="text-[11px] font-bold text-slate-400">${dispTime_(e.time)}</span>
                                 </div>
                                 <button onclick="event.stopPropagation(); modalFav('${e.id}')" class="w-6 h-6 flex items-center justify-center transition ${isFav ? 'text-pink-500' : 'text-slate-300 hover:text-pink-400'}"><i class="fa-solid fa-heart text-[11px]"></i></button>
                             </div>
@@ -15494,6 +15674,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         ${chipsHtml}
                     </div>
                     ${detectedHtml}
+                    ${[...new Set(shown.map(e => e.group).filter(Boolean))].map(groupTrustNoteHtml_).filter(Boolean).join('')}
                     ${tripDetailBtnHtml_(list)}
                     ${midokoroSlotHtml_(list)}
                     ${spotifySectionHtml_(list)}
@@ -16215,7 +16396,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 let calNote = '';
                 const dc = dayClassByKey[k];
                 if (dc && dc.type === 'partial') {
-                    const known = list.map(e => e.time).filter(t => t && t !== '00:00').sort();
+                    const known = list.map(e => e.time).filter(t => t && !isUnknownTime_(t)).sort();
                     if (!known.length) return;
                     const startMin = parseInt(known[0].slice(0, 2), 10) * 60 + parseInt(known[0].slice(3, 5), 10);
                     if (startMin < dc.endMin + 60) return;
@@ -16551,7 +16732,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                     <div onclick="jumpToEvent('${rep.id}')" class="cursor-pointer py-2.5 flex items-start gap-2.5" ${i ? 'style="border-top:1px solid rgba(196,181,253,.35);"' : ''}>
                         <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-500 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-ticket text-[10px]"></i></span>
                         <div class="min-w-0 pt-0.5">
-                            <p class="text-[10px] font-black text-purple-500">${dateLabel}${rep.time && rep.time !== '00:00' ? ' ' + escapeHtml(rep.time) : ''}${km !== null ? ' ・ ' + geoKmLabel_(km) : ''}</p>
+                            <p class="text-[10px] font-black text-purple-500">${dateLabel} ${dispTime_(rep.time)}${km !== null ? ' ・ ' + geoKmLabel_(km) : ''}</p>
                             <p class="text-xs font-bold text-slate-700 leading-relaxed">${escapeHtml(displayTitleFor(list))}</p>
                             <p class="text-[10px] text-slate-400 font-semibold">${escapeHtml(effectiveLocation(rep) || '')}</p>
                         </div>
@@ -16688,7 +16869,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 mb-1">${chips}</div>
                         <p class="font-bold text-slate-800 text-sm leading-snug">${escapeHtml(displayTitleFor(r.list))}</p>
-                        <p class="text-[11px] text-slate-400 font-semibold mt-0.5">${rep.time && rep.time !== '00:00' ? rep.time + ' ' : ''}${effectiveLocation(rep) ? escapeHtml(effectiveLocation(rep)) : ''}</p>
+                        <p class="text-[11px] text-slate-400 font-semibold mt-0.5">${dispTime_(rep.time)}${effectiveLocation(rep) ? ' ・ ' + escapeHtml(effectiveLocation(rep)) : ''}</p>
                     </div>
                 `;
             }).join('');
@@ -17393,7 +17574,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         ${p.discovery ? `<p class="text-[10px] font-bold text-purple-500 mb-1.5"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>発見枠：推しと共演したグループが出演</p>` : ''}
                         <div class="flex flex-wrap items-center gap-1.5 mb-1">${chips}${specialBadgeHtml(rep)}${weatherBadgeHtml(rep)}${multiVenueBadgeHtml(rep)}</div>
                         <p class="font-bold text-slate-800 text-sm leading-snug">${escapeHtml(displayTitleFor(p.list))}</p>
-                        <p class="text-[11px] text-slate-400 font-semibold mt-0.5">${dateLabel}${rep.time && rep.time !== '00:00' ? ' ' + rep.time : ''}${effectiveLocation(rep) ? ' ・ ' + escapeHtml(effectiveLocation(rep)) : ''}</p>
+                        <p class="text-[11px] text-slate-400 font-semibold mt-0.5">${dateLabel} ${dispTime_(rep.time)}${effectiveLocation(rep) ? ' ・ ' + escapeHtml(effectiveLocation(rep)) : ''}</p>
                         <div class="flex space-x-2 mt-2.5">
                             <button onclick="jumpToEvent('${rep.id}')" class="flex-1 bg-purple-500 text-white text-[11px] font-bold px-3 py-2 rounded-2xl shadow-sm shadow-purple-500/30">この予定を見る</button>
                             <button onclick="rollRoulette()" class="flex-1 bg-purple-50 text-purple-600 text-[11px] font-bold px-3 py-2 rounded-2xl">もう一回引く</button>
@@ -17458,7 +17639,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             const next = lives.find(list => { const t = todayLiveTimeMin_(list[0].time); return t !== null && t >= nowMin; });
             const unknown = lives.find(list => todayLiveTimeMin_(list[0].time) === null);
             let nextText;
-            if (next) nextText = `次は${escapeHtml(next[0].time)} ${escapeHtml(next[0].group || displayTitleFor(next))}`;
+            if (next) nextText = `次は${escapeHtml(normEventTime_(next[0].time))} ${escapeHtml(next[0].group || displayTitleFor(next))}`;
             else if (unknown) nextText = `次は時刻未定 ${escapeHtml(unknown[0].group || displayTitleFor(unknown))}`;
             else nextText = '今日の現場は終了';
             return `
@@ -17538,7 +17719,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         return `
                             <div class="${isMulti ? 'border-t border-pink-100 pt-2 mt-2 first:border-t-0 first:pt-0 first:mt-0' : ''} space-y-1.5">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color:${c2}18;color:${c2};">${escapeHtml(e.group || '個人の予定')}${e.time !== '00:00' ? ' ' + escapeHtml(e.time) : ''}</span>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color:${c2}18;color:${c2};">${escapeHtml(e.group || '個人の予定')} ${dispTime_(e.time)}</span>
                                     ${deadlineBadgeHtml(e)}
                                 </div>
                                 ${venueLinksHtml(e, false)}
@@ -17561,7 +17742,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 }
                 return `${prefix}<div class="tl-row${isPast ? ' past' : ''}${isOpen ? ' open' : ''}">
                     <button type="button" class="tl-head" onclick="toggleTodayLiveRow_(${idx})" aria-expanded="${isOpen}">
-                        <span class="tl-time">${tMin === null ? '未定' : escapeHtml(rep.time)}</span>
+                        <span class="tl-time">${tMin === null ? '時刻未定' : escapeHtml(normEventTime_(rep.time))}</span>
                         <span class="tl-bar" style="background:${c}"></span>
                         <span class="tl-main">
                             <span class="tl-line1"><span class="tl-group">${escapeHtml(groupLabel)}</span>${rankStarsHtml_(rank)}${isFav ? '<span class="tl-heart"><i class="fa-solid fa-heart"></i></span>' : ''}${tMin !== null && timeCounts[tMin] > 1 ? '<span class="tl-overlap">被り</span>' : ''}${venueLabel ? `<span class="tl-venue">${escapeHtml(venueLabel)}</span>` : ''}</span>
@@ -21946,7 +22127,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                     </span>
                     <span class="flex-1 min-w-0">
                         <span class="block text-xs font-bold text-slate-700 truncate">${escapeHtml(displayTitleFor(it.list))}</span>
-                        <span class="block text-[10px] text-slate-400 truncate">${it.rep.time && it.rep.time !== '00:00' ? escapeHtml(it.rep.time) + ' ' : ''}${escapeHtml(loc)}</span>
+                        <span class="block text-[10px] text-slate-400 truncate">${dispTime_(it.rep.time)}${loc ? ' ・ ' + escapeHtml(loc) : ''}</span>
                     </span>
                     ${isFar ? '<span class="flex-shrink-0 text-[9px] font-black px-2 py-0.5 rounded-full bg-indigo-500 text-white">遠征</span>' : ''}
                     <span class="flex-shrink-0 text-[10px] font-bold text-slate-400">約${Math.round(it.km)}km</span>
@@ -22000,8 +22181,8 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             const d = dayjs(rep.date);
             const dateText = d.isValid() ? d.format('M月D日') + `（${REPORT_WD_[d.day()]}）` : rep.date;
             const times = [...new Set(list.map(e => e.time))].sort();
-            const timeText = times.filter(t => t && t !== '00:00').join(' / ');
-            const t0 = times.find(t => t && t !== '00:00');
+            const timeText = times.filter(t => t && !isUnknownTime_(t)).join(' / ');
+            const t0 = times.find(t => t && !isUnknownTime_(t));
             let targetHtml;
             if (t0) {
                 const target = dayjs(rep.date + ' ' + t0).subtract(60, 'minute');
@@ -22328,7 +22509,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             const { qNorm, qKana } = searchQueryPrep_(raw);
             const todayStr = dayjs().format('YYYY-MM-DD');
             const futureCounts = {};
-            events.forEach(e => { if (e.group && e.date >= todayStr) futureCounts[e.group] = (futureCounts[e.group] || 0) + 1; });
+            events.forEach(e => { if (e.group && e.date >= todayStr && !isNoiseEvent_(e)) futureCounts[e.group] = (futureCounts[e.group] || 0) + 1; });
             const list = groups.map(g => ({
                 name: g.name,
                 color: g.color,
@@ -22360,7 +22541,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             const lives = [];
             const sorted = events.slice().sort((a, b) => byEventTime_(a, b));
             for (const e of sorted) {
-                if (isHiddenGroup_(e.group)) continue; // 絶対に表示しないグループ
+                if (isHiddenGroup_(e.group) || isNoiseEvent_(e)) continue;
                 if (!searchCoMatches_(e)) continue;
                 if (qNorm) {
                     const hay = searchHaystack_(e);
@@ -22385,16 +22566,15 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 const c = go ? go.color : (e.group ? '#ec4899' : '#94a3b8');
                 const isFav = favorites.has(e.id);
                 const dateFormatted = dayjs(e.date).isValid() ? dayjs(e.date).format('YYYY/M/D(dd)') : e.date;
-                const liveSel = [...searchCoLiveGroups_(e)].filter(n => searchCoGroups.includes(n) && !isHiddenGroup_(n));
-                const coLine = liveSel.length >= 2 ? `<p class="text-[10px] font-semibold text-pink-400 truncate">出演: ${liveSel.map(escapeHtml).join('・')}</p>` : '';
+                const coLine = coGroupsLineHtml_(e);
                 return `
                     <div class="flex items-center justify-between bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3 cursor-pointer" onclick="recordSearch_(); closeSearchModal(); jumpToEvent('${e.id}')">
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center space-x-2 mb-1">
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0" style="background-color:${c}18;color:${c};">${escapeHtml(e.group || '個人の予定')}</span>
-                                <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">${dateFormatted} ${e.time}</span>
+                                <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">${dateFormatted} ${dispTime_(e.time)}</span>
                             </div>
-                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(e.title)}</p>
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(eventDisplayTitle_(e))}</p>
                             ${coLine}
                             ${effectiveLocation(e) ? `<p class="text-[10px] text-slate-400 truncate"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(effectiveLocation(e))}</p>` : ''}
                         </div>
@@ -22511,7 +22691,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         }
         function renderNaturalResults_(container, rawQuery, cond) {
             const { qNorm, qKana } = cond.rest ? searchQueryPrep_(cond.rest) : { qNorm: '', qKana: '' };
-            const matches = events.filter(e => naturalEventOk_(e, cond, qNorm, qKana)).sort((a, b) => byEventTime_(a, b)).slice(0, 50);
+            const matches = bundleEventRows_(events.filter(e => naturalEventOk_(e, cond, qNorm, qKana) && !isNoiseEvent_(e)).sort((a, b) => byEventTime_(a, b))).slice(0, 50);
             const chips = cond.labels.map(l => `<span class="gchip" style="cursor:default"><i class="fa-solid fa-wand-magic-sparkles text-[9px]"></i>${escapeHtml(l)}</span>`).join('')
                 + (cond.rest ? `<span class="gchip" style="cursor:default">${escapeHtml(cond.rest)}</span>` : '');
             let h = `<div class="mb-3"><p class="text-[10px] font-black text-slate-400 tracking-wider mb-2">条件として読み取りました</p><div class="flex flex-wrap gap-1.5">${chips}</div></div>`;
@@ -22520,7 +22700,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 return;
             }
             h += `<p class="text-[10px] font-black text-slate-400 tracking-wider mb-2">${matches.length}件</p>`;
-            container.innerHTML = h + matches.map(e => {
+            container.innerHTML = h + matches.map(({ rep: e, list: rows }) => {
                 const go = groups.find(g => g.name === e.group);
                 const c = go ? go.color : (e.group ? '#ec4899' : '#94a3b8');
                 const isFav = favorites.has(e.id);
@@ -22530,9 +22710,10 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center space-x-2 mb-1">
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0" style="background-color:${c}18;color:${c};">${escapeHtml(e.group || '個人の予定')}</span>
-                                <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">${dateFormatted} ${e.time}</span>
+                                <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">${dateFormatted} ${dispTime_(e.time)}</span>
                             </div>
-                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(e.title)}</p>
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(displayTitleFor(rows))}</p>
+                            ${coGroupsLineHtml_(e)}
                             ${effectiveLocation(e) ? `<p class="text-[10px] text-slate-400 truncate"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(effectiveLocation(e))}</p>` : ''}
                         </div>
                         <button onclick="event.stopPropagation(); toggleFavorite('${e.id}'); renderSearchResults();" class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ml-2 transition ${isFav ? 'text-pink-500' : 'text-slate-300 hover:text-pink-400'}"><i class="fa-solid fa-heart"></i></button>
@@ -22583,7 +22764,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             const { qNorm, qKana } = searchQueryPrep_(rawQuery);
             const todayStr = dayjs().format('YYYY-MM-DD');
             const futureCounts = {};
-            events.forEach(e => { if (e.group && e.date >= todayStr) futureCounts[e.group] = (futureCounts[e.group] || 0) + 1; });
+            events.forEach(e => { if (e.group && e.date >= todayStr && !isNoiseEvent_(e)) futureCounts[e.group] = (futureCounts[e.group] || 0) + 1; });
             let suggestHtml = '';
             {
                 const gSug = [];
@@ -22599,7 +22780,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 if (qNorm) {
                     for (const e of events) {
                         if (e.date < todayStr) continue;
-                        if (isHiddenGroup_(e.group)) continue;
+                        if (isHiddenGroup_(e.group) || isNoiseEvent_(e)) continue;
                         const loc = effectiveLocation(e);
                         if (loc && searchNormCached_(loc).includes(qNorm)) {
                             const v = vMap.get(loc) || { name: loc, n: 0 };
@@ -22624,21 +22805,20 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 }
             }
 
-            const matches = qNorm ? events
+            const matches = qNorm ? bundleEventRows_(events
                 .filter(e => {
-                    if (isHiddenGroup_(e.group)) return false;
+                    if (isHiddenGroup_(e.group) || isNoiseEvent_(e)) return false;
                     const hay = searchHaystack_(e);
                     return hay.includes(qNorm) || (qKana && hay.includes(qKana));
                 })
-                .sort((a, b) => byEventTime_(a, b))
-                .slice(0, 50) : [];
+                .sort((a, b) => byEventTime_(a, b))).slice(0, 50) : [];
 
             if (matches.length === 0) {
                 container.innerHTML = suggestHtml || `<p class="text-center text-xs text-slate-400 py-8">見つかりませんでした</p>`;
                 return;
             }
 
-            container.innerHTML = suggestHtml + matches.map(e => {
+            container.innerHTML = suggestHtml + matches.map(({ rep: e, list: rows }) => {
                 const go = groups.find(g => g.name === e.group);
                 const c = go ? go.color : (e.group ? '#ec4899' : '#94a3b8');
                 const isFav = favorites.has(e.id);
@@ -22648,9 +22828,10 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center space-x-2 mb-1">
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0" style="background-color:${c}18;color:${c};">${escapeHtml(e.group || '個人の予定')}</span>
-                                <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">${dateFormatted} ${e.time}</span>
+                                <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">${dateFormatted} ${dispTime_(e.time)}</span>
                             </div>
-                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(e.title)}</p>
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(displayTitleFor(rows))}</p>
+                            ${coGroupsLineHtml_(e)}
                             ${effectiveLocation(e) ? `<p class="text-[10px] text-slate-400 truncate"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(effectiveLocation(e))}</p>` : ''}
                         </div>
                         <button onclick="event.stopPropagation(); toggleFavorite('${e.id}'); renderSearchResults();" class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ml-2 transition ${isFav ? 'text-pink-500' : 'text-slate-300 hover:text-pink-400'}"><i class="fa-solid fa-heart"></i></button>
@@ -22886,7 +23067,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         <p class="text-xs text-slate-400 font-medium">${geoPos_ && geoMode_ === 'go' ? '今から行けるライブは見つかりませんでした' : (geoPos_ && geoMode_ === 'near' ? '今週末までのライブがありません' : '予定がありません')}</p>
                     </div>
                 ` : skeletonCardsHtml_(3);
-                container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([expeditionCardHtml_(), personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + emptyBox;
+                container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([expeditionCardHtml_(), personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + trustLineHtml_() + emptyBox;
                 initSpecialSwipe_(container);
                 fixTodayBannerOffset();
                 hydrateWeather();
@@ -22898,7 +23079,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             listSegIdx = 0;
             const firstHtml = takeListSegments_(LIST_CHUNK_CARDS);
             const hasMore = listSegIdx < listSegments.length;
-            container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([expeditionCardHtml_(), personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + firstHtml
+            container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([expeditionCardHtml_(), personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + trustLineHtml_() + firstHtml
                 + (hasMore ? '<div id="list-sentinel" class="py-5 text-center text-[11px] text-slate-300"><i class="fa-solid fa-ellipsis"></i></div>' : '');
             initSpecialSwipe_(container);
             if (hasMore) {
@@ -23048,12 +23229,17 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                     : `<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500"><i class="fa-solid fa-user text-[9px] mr-1"></i>個人の予定</span>`;
 
                 // 時間：グループごとに違う場合はまとめて1つに表示できないので代表の時間を出す
-                const allTimes = [...new Set(list.map(e => e.time))];
-                const knownTimes = allTimes.filter(t => t !== '00:00');
+                const allTimes = [...new Set(list.map(e => normEventTime_(e.time)))];
+                const knownTimes = allTimes.filter(t => !isUnknownTime_(t));
                 const times = knownTimes.length ? knownTimes : allTimes;
                 const timeHtml = times.length === 1
-                    ? `<span class="text-2xl font-black text-slate-800 tracking-tight">${escapeHtml(times[0])}</span>`
-                    : `<span class="text-2xl font-black text-slate-800 tracking-tight">${escapeHtml(times[0])}<span class="text-xs font-bold text-slate-400 ml-1">ほか</span></span>`;
+                    ? `<span class="text-2xl font-black text-slate-800 tracking-tight">${escapeHtml(dispTime_(times[0]))}</span>`
+                    : `<span class="text-2xl font-black text-slate-800 tracking-tight">${escapeHtml(dispTime_(times[0]))}<span class="text-xs font-bold text-slate-400 ml-1">ほか</span></span>`;
+                // 絞り込みで隠れている共演組も「ほか◯組」として数だけ出す
+                const allCoGroups_ = rep.group ? clusterGroupNames_(rep) : [];
+                const shownGroupCount_ = new Set(list.map(e => e.group).filter(Boolean)).size;
+                const hiddenCoCount_ = Math.max(0, allCoGroups_.length - shownGroupCount_);
+                const cardVenue_ = effectiveLocation(rep);
 
 
                 segHtml += `
@@ -23070,9 +23256,10 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                                     <span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-400"><i class="fa-solid fa-chevron-right text-[10px]"></i></span>
                                 </div>
                             </div>
-                            <h4 class="font-bold text-slate-800 text-sm leading-snug mb-2">${escapeHtml(displayTitleFor(list))}</h4>
+                            <h4 class="font-bold text-slate-800 text-sm leading-snug mb-1">${escapeHtml(displayTitleFor(list))}</h4>
+                            ${cardVenue_ ? `<p class="text-[11px] font-semibold text-slate-400 mb-2"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(cardVenue_)}</p>` : '<div class="mb-1"></div>'}
                             <div class="flex flex-wrap items-center gap-1.5">
-                                ${isMulti ? `<span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-500 text-white shadow-sm"><i class="fa-solid fa-people-group mr-1 text-[9px]"></i>${list.length}組出演</span>` : ''}
+                                ${isMulti ? `<span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-500 text-white shadow-sm"><i class="fa-solid fa-people-group mr-1 text-[9px]"></i>${Math.max(list.length, allCoGroups_.length)}組出演</span>` : (hiddenCoCount_ > 0 ? `<span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-500 text-white shadow-sm"><i class="fa-solid fa-people-group mr-1 text-[9px]"></i>ほか${hiddenCoCount_}組出演</span>` : '')}
                                 ${specialBadgeHtml(rep)}
                                 ${deadlineBadgeHtml(rep)}
                                 ${unconfirmedBadgeHtml(rep)}
@@ -24194,7 +24381,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-2116';
+        const APP_BUILD_ = '20270102-2133';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
@@ -24412,6 +24599,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             loadSalesData(); // チケット販売日程（_sales）も並行して読み始める
             loadDetailData(); // 公演詳細の補完（_detail）も並行して読み始める
             loadHighlightData(); // 週間ハイライトも並行して読み始める
+            loadTrustData_(); // 信頼表示（最終更新・未確認の組）も並行して読み始める
             loadPublicTimeline_(); // みんなのレポート新着（表側タイムライン）も並行して読み始める
             updateCalLinkUI();
             updateTiltUI();
