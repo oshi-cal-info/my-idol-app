@@ -75,6 +75,7 @@ ul.ev li.none{color:var(--ink2);font-size:13px}
 </div>
 <p style="font-size:14px;line-height:1.7">アイドルグループ。Oshi-Calでは今後のライブ予定を18件掲載中（2026年12月時点）。 みらくる☆ふぉーぜのライブ・イベントスケジュールを一覧で確認できます。Oshi-Calはみらくる☆ふぉーぜの公式情報を自動で集約し、新しい予定の追加や日時・会場の変更をプッシュ通知でお知らせします。</p>
 
+
 <a class="cta" href="https://live.oshi-cal.app/?group=%E3%81%BF%E3%82%89%E3%81%8F%E3%82%8B%E2%98%86%E3%81%B5%E3%81%89%E3%83%BC%E3%81%9C&utm_source=grouppage&utm_medium=referral&utm_campaign=group_cta">Oshi-Calアプリでみらくる☆ふぉーぜの予定を見る（変更通知つき）</a>
 <a class="cta cta-notify" href="https://live.oshi-cal.app/?group=%E3%81%BF%E3%82%89%E3%81%8F%E3%82%8B%E2%98%86%E3%81%B5%E3%81%89%E3%83%BC%E3%81%9C&notify=1&utm_source=grouppage&utm_medium=referral&utm_campaign=public_page">🔔 このグループの予定を通知で受け取る</a>
 <h2>公式リンク</h2>
@@ -96,16 +97,20 @@ const GROUP_NAME = "みらくる☆ふぉーぜ";
 const CSV_URL = "https://docs.google.com/spreadsheets/d/1Pl3WUmqOdgE6IHMxNsOiemRu_A-EDk6xmIino4CKaEQ/export?format=csv&gid=1841666453";
 function parseCSV(t){const rows=[];let row=[],cur='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){cur+='"';i++;}else q=false;}else cur+=c;}else if(c=='"')q=true;else if(c==','){row.push(cur);cur='';}else if(c=='\n'){row.push(cur);rows.push(row);row=[];cur='';}else if(c!='\r')cur+=c;}if(cur||row.length){row.push(cur);rows.push(row);}return rows;}
 function venueFrom(memo,e){if(e)return e;const pats=[/📍\s*([^\n]{2,40})/,/場所[:：]\s*([^\n]{2,40})/,/会場[:：]\s*([^\n]{2,40})/,/■\s*([^\n]{2,40})/,/@\s*([^\n]{2,30})/];for(const p of pats){const m=(memo||'').match(p);if(m){const v=m[1].trim();if(!v.includes('http')&&!v.includes('@'))return v;}}return '';}
+function coreOf(ti){return (ti||'').normalize('NFKC').toLowerCase().replace(/[\u{1F000}-\u{1FAFF}\u{2460}-\u{27BF}\uFE0E\uFE0F]/gu,'').replace(/[\s・\-ー~〜:：/／|｜【】\[\]「」『』()（）〈〉《》!！?？.。,、&＆'’"“”*＊+＋=＝#＃@＠]/g,'');}
+function isNoise(ti){const c=coreOf(ti);return /^(ライブ|イベント|公演)?(お休み|おやすみ|休演)$/.test(c)||/^(ライブ|イベント)(なし|無し)$/.test(c)||(c.length<=10&&/.+(お休み|おやすみ)$/.test(c))||/^.{0,12}(冬休み|夏休み|春休み)(期間)?$/.test(c);}
+function isGeneric(ti){const c=coreOf(ti);if(!c)return true;if(/(生誕|誕生日|周年|卒業|お披露目|ワンマン|ツアー|ファイナル|記念)/.test(c))return false;const rg='(都内近郊|都内|東京|大阪|名古屋|福岡|札幌|仙台|横浜|渋谷|新宿|池袋|秋葉原|恵比寿|神田|大塚|五反田|川崎|愛知|地方|海外|近郊)?';const kd='(ライブ出演|イベント出演|対バン出演|主催ライブ|定期公演|単独公演|リリースイベント|フリーライブ|撮影会|チェキ会|遠征|出演|公演|ライブ|live|イベント|対バン|リリイベ|オフ会|主催)';if(new RegExp('^'+rg+kd+'(予定|あり|仮)?$').test(c))return true;if(new RegExp('^'+rg.slice(0,-1)+'(予定|対バン|主催|未解禁)$').test(c))return true;const t=(ti||'').replace(/[（(][^）)]*[）)]/g,'').replace(/\s+/g,'');return (t.length<=9&&/予定$/.test(t))||t==='ライブ'||t==='主催ライブ';}
+function dispTitle(ti){if(!isGeneric(ti))return ti;const clean=(ti||'').replace(/[\u{1F000}-\u{1FAFF}\u{2460}-\u{27BF}\uFE0E\uFE0F]/gu,'').replace(/[【】\[\]「」『』]/g,'').trim();const pure=['ライブ予定','イベント予定','live予定','予定あり','予定','ライブ','イベント','対バン'].includes(coreOf(ti))||!clean;return GROUP_NAME+' '+(pure?'ライブ':clean)+'（詳細未定）';}
 fetch(CSV_URL).then(r=>r.text()).then(t=>{
 const rows=parseCSV(t);const today=new Date();today.setHours(0,0,0,0);
 const wd=['日','月','火','水','木','金','土'];
-const evs=[];
-for(let i=1;i<rows.length;i++){const r=rows[i];if(!r[2]||r[2].trim()!==GROUP_NAME)continue;const d=new Date(r[0].trim()+'T00:00:00');if(isNaN(d)||d<today)continue;evs.push({d:d,t:(r[1]||'').trim(),ti:(r[3]||'').trim(),v:venueFrom(r[5],(r[4]||'').trim())});}
+const evs=[];const coMap={};
+for(let i=1;i<rows.length;i++){const r=rows[i];if(!r[2])continue;const ti=(r[3]||'').trim();if(isNoise(ti))continue;const d=new Date((r[0]||'').trim()+'T00:00:00');if(isNaN(d)||d<today)continue;const key=(r[0]||'').trim()+'|'+(isGeneric(ti)?'g:'+r[2].trim():coreOf(ti.replace(/@.*$/,'')));(coMap[key]=coMap[key]||new Set()).add(r[2].trim());if(r[2].trim()!==GROUP_NAME)continue;evs.push({d:d,t:(r[1]||'').trim(),ti:dispTitle(ti),v:venueFrom(r[5],(r[4]||'').trim()),co:coMap[key]});}
 evs.sort((a,b)=>a.d-b.d||String(a.t).localeCompare(String(b.t)));
 if(!evs.length)return;
 const ul=document.getElementById('ev-list');
-ul.innerHTML=evs.slice(0,15).map(e=>'<li><span class="d">'+(e.d.getMonth()+1)+'/'+e.d.getDate()+'('+wd[e.d.getDay()]+')</span><span class="t">'+(e.t&&e.t!=='0:00'?e.t:'')+'</span><span class="ti"></span>'+(e.v?'<span class="v"></span>':'')+'</li>').join('');
-ul.querySelectorAll('li').forEach((li,i)=>{li.querySelector('.ti').textContent=evs[i].ti;const v=li.querySelector('.v');if(v)v.textContent=evs[i].v;});
+ul.innerHTML=evs.slice(0,15).map(e=>'<li><span class="d">'+(e.d.getMonth()+1)+'/'+e.d.getDate()+'('+wd[e.d.getDay()]+')</span><span class="t">'+(e.t&&e.t!=='0:00'&&e.t!=='00:00'?e.t:'時刻未定')+'</span><span class="ti"></span>'+(e.v||e.co.size>1?'<span class="v"></span>':'')+'</li>').join('');
+ul.querySelectorAll('li').forEach((li,i)=>{li.querySelector('.ti').textContent=evs[i].ti;const v=li.querySelector('.v');if(v)v.textContent=[evs[i].v,evs[i].co.size>1?'ほか'+(evs[i].co.size-1)+'組出演':''].filter(Boolean).join(' ／ ');});
 }).catch(()=>{});
 </script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3eb3e822faeb4a369deb7669653fdf97"}'></script>
