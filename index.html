@@ -1499,6 +1499,33 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 
 /* --- misc --- */
 .today-live-banner { border-radius: 1.75rem; }
+/* 今日の現場タイムライン（2027-01-02 案1） */
+#today-live-modal .sheet-card { display:flex; flex-direction:column; overflow:hidden; max-height:88svh; }
+.tl-chips { display:flex; gap:6px; flex-wrap:wrap; padding:2px 0 10px; }
+.tl-chip { padding:6px 12px; border-radius:9999px; border:1px solid var(--outline-variant); background:transparent; color:var(--on-surface-variant); font-size:.72rem; font-weight:800; cursor:pointer; }
+.tl-chip.on { background:var(--primary-container); color:var(--on-primary-container); border-color:transparent; }
+#today-live-body { overflow-y:auto; padding-bottom:4px; }
+.tl-row { border-top:1px solid var(--outline-variant); }
+.tl-row:first-child { border-top:none; }
+.tl-head { display:grid; grid-template-columns:3.4rem 4px 1fr 1rem; gap:10px; align-items:center; width:100%; text-align:left; background:none; border:none; padding:10px 2px; cursor:pointer; color:var(--on-surface); }
+.tl-time { font-size:1.05rem; font-weight:900; letter-spacing:-.02em; }
+.tl-bar { width:4px; align-self:stretch; border-radius:9999px; min-height:2.2rem; }
+.tl-main { min-width:0; }
+.tl-line1 { display:flex; align-items:center; gap:6px; min-width:0; }
+.tl-group { font-weight:900; font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tl-venue { margin-left:auto; font-size:.68rem; font-weight:700; color:var(--on-surface-variant); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:45%; }
+.tl-line2 { font-size:.7rem; color:var(--on-surface-variant); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+.tl-heart { color:var(--primary); font-size:.75rem; flex-shrink:0; }
+.tl-overlap { flex-shrink:0; font-size:9px; font-weight:900; padding:1px 6px; border-radius:9999px; background:var(--primary-container); color:var(--on-primary-container); }
+.tl-chev { color:var(--on-surface-variant); font-size:.7rem; transition:transform .3s cubic-bezier(.32,1.16,.3,1); }
+.tl-row.open .tl-chev { transform:rotate(90deg); }
+.tl-row.past .tl-head { opacity:.45; }
+.tl-now { display:flex; align-items:center; gap:8px; padding:4px 0; color:var(--primary); font-size:.65rem; font-weight:900; }
+.tl-now::before, .tl-now::after { content:''; flex:1; border-top:2px solid var(--primary); border-radius:9999px; opacity:.55; }
+.tl-detail { padding:2px 2px 12px 4.35rem; }
+.tl-empty { text-align:center; padding:2rem 0; font-size:.75rem; color:var(--on-surface-variant); }
+@media (prefers-reduced-motion: reduce) { .tl-chev { transition:none; } }
+
 .wx-badge { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .detail-pop, .ovl:not(.hidden) > .dlg-card { animation: none; }
@@ -2669,7 +2696,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2110</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2113</div>
             </div>
         </div>
     </div>
@@ -3202,13 +3229,19 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
 
     <!-- チケット締切メニュー -->
     <!-- 今日の現場 詳細パネル -->
-    <div id="today-live-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="closeTodayLiveModal()">
-        <div class="dlg-card w-full max-w-sm p-6 space-y-3 max-h-[80vh] overflow-y-auto" onclick="event.stopPropagation()">
+    <div id="today-live-modal" class="ovl fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex items-end justify-center" onclick="closeTodayLiveModal()">
+        <div class="sheet-card w-full max-w-md p-5 pb-6" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center">
                 <h3 class="font-black text-base text-slate-800"><i class="fa-solid fa-star text-pink-500 mr-2"></i>今日の現場</h3>
-                <button onclick="closeTodayLiveModal()" class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                <button onclick="closeTodayLiveModal()" class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 flex items-center justify-center" aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div id="today-live-body" class="space-y-2.5"></div>
+            <div class="tl-chips" id="today-live-chips">
+                <button type="button" class="tl-chip" data-tlf="all" onclick="setTodayLiveFilter_('all')">全部</button>
+                <button type="button" class="tl-chip" data-tlf="fav" onclick="setTodayLiveFilter_('fav')">行く予定</button>
+                <button type="button" class="tl-chip" data-tlf="oshi" onclick="setTodayLiveFilter_('oshi')">推しだけ</button>
+                <button type="button" class="tl-chip" data-tlf="upcoming" onclick="setTodayLiveFilter_('upcoming')">これから</button>
+            </div>
+            <div id="today-live-body"></div>
         </div>
     </div>
 
@@ -17389,44 +17422,112 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             });
         }
 
+        // 今日の現場タイムライン（2027-01-02 案1）: 時刻順の圧縮一覧＋行タップで詳細展開
+        let todayLiveFilter_ = 'all';
+        let todayLiveOpenIdx_ = -1;
+        function todayLiveTimeMin_(t) {
+            const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+            if (!m) return null;
+            const v = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+            return v === 0 ? null : v; // 0:00 は時刻未定（アプリ全体の慣例）
+        }
+        function todayLiveSorted_() {
+            return getTodayLiveGroups().slice().sort((a, b) => {
+                const ta = todayLiveTimeMin_(a[0].time), tb = todayLiveTimeMin_(b[0].time);
+                if (ta === null && tb === null) return 0;
+                if (ta === null) return 1;
+                if (tb === null) return -1;
+                return ta - tb;
+            });
+        }
         function todayLiveCardHtml() {
-            const lives = getTodayLiveGroups();
+            const lives = todayLiveSorted_();
             if (lives.length === 0) return '';
-
+            const nowMin = dayjs().hour() * 60 + dayjs().minute();
+            const next = lives.find(list => { const t = todayLiveTimeMin_(list[0].time); return t !== null && t >= nowMin; });
+            const unknown = lives.find(list => todayLiveTimeMin_(list[0].time) === null);
+            let nextText;
+            if (next) nextText = `次は${escapeHtml(next[0].time)} ${escapeHtml(next[0].group || displayTitleFor(next))}`;
+            else if (unknown) nextText = `次は時刻未定 ${escapeHtml(unknown[0].group || displayTitleFor(unknown))}`;
+            else nextText = '今日の現場は終了';
             return `
                 <div onclick="openTodayLiveModal()" class="today-live-banner xl-span sticky top-[92px] z-20 cursor-pointer bg-gradient-to-r from-pink-500 to-purple-500 rounded-2xl px-4 py-3.5 shadow-md shadow-pink-500/40 flex items-center justify-between">
-                    <div class="flex items-center space-x-2">
+                    <div class="flex items-center space-x-2 min-w-0">
                         <span class="w-6 h-6 rounded-full bg-white/25 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-star badge-ic"></i></span>
-                        <span class="text-white font-black text-sm">今日の現場</span>
-                        <span class="text-white/70 text-[11px] font-bold">${dayjs().format('M月D日(dd)')}・${lives.length}件</span>
+                        <span class="text-white font-black text-sm flex-shrink-0">今日の現場</span>
+                        <span class="text-white/70 text-[11px] font-bold truncate">${dayjs().format('M月D日(dd)')}・${lives.length}件・${nextText}</span>
                     </div>
-                    <i class="fa-solid fa-chevron-right text-white/80 text-xs"></i>
+                    <i class="fa-solid fa-chevron-right text-white/80 text-xs flex-shrink-0"></i>
                 </div>
             `;
         }
 
-        function openTodayLiveModal() {
-            const lives = getTodayLiveGroups();
+        function setTodayLiveFilter_(f) { todayLiveFilter_ = f; renderTodayLiveBody_(); }
+        function toggleTodayLiveRow_(idx) {
+            todayLiveOpenIdx_ = (todayLiveOpenIdx_ === idx) ? -1 : idx;
+            renderTodayLiveBody_();
+        }
+
+        function renderTodayLiveBody_() {
+            const lives = todayLiveSorted_();
             const container = document.getElementById('today-live-body');
             if (!container) return;
-
+            document.querySelectorAll('#today-live-chips .tl-chip').forEach(ch => {
+                const on = ch.dataset.tlf === todayLiveFilter_;
+                if (on && !ch.classList.contains('on')) ch.classList.add('on');
+                if (!on && ch.classList.contains('on')) ch.classList.remove('on');
+            });
             if (lives.length === 0) {
                 container.innerHTML = `<div class="text-center py-8"><div class="morph-blob sm mx-auto mb-3"><i class="fa-regular fa-moon"></i></div><p class="text-xs text-slate-400">今日の予定はありません</p></div>`;
-            } else {
-                container.innerHTML = lives.map(list => {
-                    const rep = list[0];
+                return;
+            }
+            const now = dayjs();
+            const nowMin = now.hour() * 60 + now.minute();
+            const timeCounts = {};
+            lives.forEach(list => { const t = todayLiveTimeMin_(list[0].time); if (t !== null) timeCounts[t] = (timeCounts[t] || 0) + 1; });
+            const matches = (list) => {
+                if (todayLiveFilter_ === 'fav') return list.some(e => favorites.has(e.id));
+                if (todayLiveFilter_ === 'oshi') return list.some(e => groupRank_(e.group) > 0);
+                if (todayLiveFilter_ === 'upcoming') { const t = todayLiveTimeMin_(list[0].time); return t === null || t >= nowMin; }
+                return true;
+            };
+            const rows = lives.map((list, idx) => ({ list, idx })).filter(r => matches(r.list));
+            if (rows.length === 0) {
+                container.innerHTML = `<p class="tl-empty">この絞り込みでは今日の現場はありません</p>`;
+                return;
+            }
+            let nowLineDone = false;
+            const nowLine = `<div class="tl-now">現在 ${now.format('HH:mm')}</div>`;
+            container.innerHTML = rows.map(({ list, idx }) => {
+                const rep = list[0];
+                const tMin = todayLiveTimeMin_(rep.time);
+                const isPast = tMin !== null && tMin < nowMin;
+                let prefix = '';
+                if (!nowLineDone && !isPast) { prefix = nowLine; nowLineDone = true; }
+                const groupNames = [...new Set(list.map(e => e.group).filter(Boolean))];
+                const groupLabel = groupNames.length ? groupNames.join(' / ') : '個人の予定';
+                const go = groups.find(g => g.name === rep.group);
+                const c = go ? go.color : '#94a3b8';
+                const rank = Math.max(0, ...list.map(e => groupRank_(e.group)));
+                const isFav = list.some(e => favorites.has(e.id));
+                const loc = effectiveLocation(rep);
+                const area = loc ? venueAreaOf(loc) : null;
+                const venueLabel = loc ? (area ? `${area}・${loc}` : loc) : '';
+                const stages = [...new Set(list.map(e => stageTime(e)).filter(Boolean))];
+                const line2 = [displayTitleFor(list), stages.length ? '出演 ' + stages.join(' / ') : ''].filter(Boolean).join('　');
+                const isOpen = todayLiveOpenIdx_ === idx;
+                let detail = '';
+                if (isOpen) {
                     const isMulti = list.length > 1;
                     const specialBadge = specialBadgeHtml(rep);
-
                     const eventBlocks = list.map(e => {
-                        const go = groups.find(g => g.name === e.group);
-                        const c = go ? go.color : '#94a3b8';
+                        const g2 = groups.find(g => g.name === e.group);
+                        const c2 = g2 ? g2.color : '#94a3b8';
                         const memo = personalMemos[e.id];
-
                         return `
                             <div class="${isMulti ? 'border-t border-pink-100 pt-2 mt-2 first:border-t-0 first:pt-0 first:mt-0' : ''} space-y-1.5">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color:${c}18;color:${c};">${escapeHtml(e.group || '個人の予定')}${e.time !== '00:00' ? ' ' + escapeHtml(e.time) : ''}</span>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color:${c2}18;color:${c2};">${escapeHtml(e.group || '個人の予定')}${e.time !== '00:00' ? ' ' + escapeHtml(e.time) : ''}</span>
                                     ${deadlineBadgeHtml(e)}
                                 </div>
                                 ${venueLinksHtml(e, false)}
@@ -17437,24 +17538,37 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                                 ${attendLogs[e.id] ? `<div class="bg-sky-50 rounded-2xl px-3 py-2.5"><p class="text-[11px] font-semibold text-sky-600"><i class="fa-solid fa-camera mr-1"></i>${attendLogText(attendLogs[e.id])}</p></div>` : ''}
                                 <div class="flex space-x-2">
                                     <a href="${gcalUrl(e)}" target="_blank" rel="noopener noreferrer" class="flex-1 flex items-center justify-center space-x-1.5 bg-slate-50 text-slate-500 text-[11px] font-semibold px-3 py-2.5 rounded-2xl"><i class="fa-solid fa-calendar-plus"></i><span>カレンダー</span></a>
-                                    <button onclick="shareEventById('${e.id}')" class="w-11 flex items-center justify-center bg-slate-50 text-slate-500 rounded-2xl"><i class="fa-solid fa-share-nodes"></i></button>
+                                    <button onclick="shareEventById('${e.id}')" class="w-11 flex items-center justify-center bg-slate-50 text-slate-500 rounded-2xl" aria-label="シェア"><i class="fa-solid fa-share-nodes"></i></button>
                                 </div>
                             </div>
                         `;
                     }).join('');
-
-                    return `
-                        <div class="bg-pink-50/40 border border-pink-100/70 rounded-2xl p-3">
-                            <p class="text-slate-800 font-bold text-sm leading-snug mb-2">${escapeHtml(displayTitleFor(list))}</p>
-                            ${specialBadge || multiVenueBadgeHtml(rep) ? `<div class="flex flex-wrap gap-1.5 mb-2">${specialBadge}${multiVenueBadgeHtml(rep)}</div>` : ''}
-                            ${eventBlocks}
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            document.getElementById('today-live-modal').classList.remove('hidden');
+                    detail = `<div class="tl-detail">
+                        ${specialBadge || multiVenueBadgeHtml(rep) ? `<div class="flex flex-wrap gap-1.5 mb-2">${specialBadge}${multiVenueBadgeHtml(rep)}</div>` : ''}
+                        ${eventBlocks}
+                    </div>`;
+                }
+                return `${prefix}<div class="tl-row${isPast ? ' past' : ''}${isOpen ? ' open' : ''}">
+                    <button type="button" class="tl-head" onclick="toggleTodayLiveRow_(${idx})" aria-expanded="${isOpen}">
+                        <span class="tl-time">${tMin === null ? '未定' : escapeHtml(rep.time)}</span>
+                        <span class="tl-bar" style="background:${c}"></span>
+                        <span class="tl-main">
+                            <span class="tl-line1"><span class="tl-group">${escapeHtml(groupLabel)}</span>${rankStarsHtml_(rank)}${isFav ? '<span class="tl-heart"><i class="fa-solid fa-heart"></i></span>' : ''}${tMin !== null && timeCounts[tMin] > 1 ? '<span class="tl-overlap">被り</span>' : ''}${venueLabel ? `<span class="tl-venue">${escapeHtml(venueLabel)}</span>` : ''}</span>
+                            <span class="tl-line2" style="display:block">${escapeHtml(line2)}</span>
+                        </span>
+                        <span class="tl-chev"><i class="fa-solid fa-chevron-right"></i></span>
+                    </button>
+                    ${detail}
+                </div>`;
+            }).join('') + (nowLineDone ? '' : nowLine);
             hydrateWeather();
+        }
+
+        function openTodayLiveModal() {
+            todayLiveFilter_ = 'all';
+            todayLiveOpenIdx_ = -1;
+            renderTodayLiveBody_();
+            document.getElementById('today-live-modal').classList.remove('hidden');
         }
 
         function closeTodayLiveModal() {
@@ -24069,7 +24183,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-2110';
+        const APP_BUILD_ = '20270102-2113';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
