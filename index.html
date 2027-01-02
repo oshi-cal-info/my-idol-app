@@ -1499,30 +1499,46 @@ html, body { overflow-x: clip; overscroll-behavior-y: none; }
 
 /* --- misc --- */
 .today-live-banner { border-radius: 1.75rem; }
+/* 入口バー: カード見出し用の badge 下げ（translateY(4px)）と行高24pxは flex 中央揃えのバーでは
+   アイコンだけ下にずれるので打ち消す。右端∨も Beer の素 i（24px箱・約20px字形）を文字サイズに合わせる */
+.today-live-banner span:has(> i.badge-ic) { transform:none; }
+.today-live-banner span:has(> i.badge-ic) + :is(p, span) { line-height:1.25; }
+.today-live-banner > i[class*=fa-] { font-size:12px; line-height:1; inline-size:auto; min-inline-size:0; block-size:auto; min-block-size:0; }
 /* 今日の現場タイムライン（2027-01-02 案1） */
 #today-live-modal .sheet-card { display:flex; flex-direction:column; overflow:hidden; max-height:88svh; }
+/* シート見出し・閉じるボタンのアイコンも素 i の24px箱を文字に合わせ、縦中央に揃える */
+#today-live-modal h3 { display:flex; align-items:center; gap:8px; line-height:1.25; }
+#today-live-modal h3 i[class*=fa-] { font-size:14px; line-height:1; inline-size:auto; min-inline-size:0; block-size:auto; min-block-size:0; margin-right:0; }
+#today-live-modal .sheet-card > div:first-child > button i[class*=fa-] { font-size:14px; line-height:1; inline-size:auto; min-inline-size:0; block-size:auto; min-block-size:0; }
 .tl-chips { display:flex; gap:6px; flex-wrap:wrap; padding:2px 0 10px; }
-.tl-chip { padding:6px 12px; border-radius:9999px; border:1px solid var(--outline-variant); background:transparent; color:var(--on-surface-variant); font-size:.72rem; font-weight:800; cursor:pointer; }
+.tl-chip { display:inline-flex; align-items:center; justify-content:center; min-height:28px; line-height:1; padding:6px 12px; border-radius:9999px; border:1px solid var(--outline-variant); background:transparent; color:var(--on-surface-variant); font-size:.72rem; font-weight:800; cursor:pointer; }
 .tl-chip.on { background:var(--primary-container); color:var(--on-primary-container); border-color:transparent; }
 #today-live-body { overflow-y:auto; padding-bottom:4px; }
 .tl-row { border-top:1px solid var(--outline-variant); }
 .tl-row:first-child { border-top:none; }
 .tl-head { display:grid; grid-template-columns:3.4rem 4px 1fr 1rem; gap:10px; align-items:center; width:100%; text-align:left; background:none; border:none; padding:10px 2px; cursor:pointer; color:var(--on-surface); }
-.tl-time { font-size:1.05rem; font-weight:900; letter-spacing:-.02em; }
+.tl-time { font-size:1.05rem; font-weight:900; letter-spacing:-.02em; line-height:1.1; font-variant-numeric:tabular-nums; }
 .tl-bar { width:4px; align-self:stretch; border-radius:9999px; min-height:2.2rem; }
-.tl-main { min-width:0; }
-.tl-line1 { display:flex; align-items:center; gap:6px; min-width:0; }
-.tl-group { font-weight:900; font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.tl-venue { margin-left:auto; font-size:.68rem; font-weight:700; color:var(--on-surface-variant); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:45%; }
-.tl-line2 { font-size:.7rem; color:var(--on-surface-variant); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
-.tl-heart { color:var(--primary); font-size:.75rem; flex-shrink:0; }
-.tl-overlap { flex-shrink:0; font-size:9px; font-weight:900; padding:1px 6px; border-radius:9999px; background:var(--primary-container); color:var(--on-primary-container); }
-.tl-chev { color:var(--on-surface-variant); font-size:.7rem; transition:transform .3s cubic-bezier(.32,1.16,.3,1); }
+.tl-main { display:block; min-width:0; }
+.tl-line1 { display:flex; align-items:center; gap:6px; min-width:0; line-height:1.25; }
+.tl-group { font-weight:900; font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.tl-line1 .rank-stars { margin-left:0; font-size:10px; line-height:1; flex-shrink:0; }
+.tl-venue { margin-left:auto; font-size:.68rem; font-weight:700; color:var(--on-surface-variant); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:45%; min-width:0; text-align:right; }
+.tl-line2 { font-size:.7rem; line-height:1.35; color:var(--on-surface-variant); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+.tl-heart { display:inline-flex; align-items:center; color:var(--primary); line-height:1; flex-shrink:0; }
+.tl-heart i[class*=fa-] { font-size:11px; line-height:1; inline-size:auto; min-inline-size:0; block-size:auto; min-block-size:0; }
+.tl-overlap { display:inline-flex; align-items:center; flex-shrink:0; font-size:9px; font-weight:900; line-height:1.4; padding:1px 6px; border-radius:9999px; background:var(--primary-container); color:var(--on-primary-container); }
+.tl-chev { display:flex; align-items:center; justify-content:center; width:1rem; height:1rem; color:var(--on-surface-variant); line-height:1; transition:transform .3s cubic-bezier(.32,1.16,.3,1); }
+.tl-chev i[class*=fa-] { font-size:11px; line-height:1; inline-size:auto; min-inline-size:0; block-size:auto; min-block-size:0; }
 .tl-row.open .tl-chev { transform:rotate(90deg); }
 .tl-row.past .tl-head { opacity:.45; }
-.tl-now { display:flex; align-items:center; gap:8px; padding:4px 0; color:var(--primary); font-size:.65rem; font-weight:900; }
+.tl-now { display:flex; align-items:center; gap:8px; padding:4px 0; color:var(--primary); font-size:.65rem; font-weight:900; line-height:1; }
 .tl-now::before, .tl-now::after { content:''; flex:1; border-top:2px solid var(--primary); border-radius:9999px; opacity:.55; }
-.tl-detail { padding:2px 2px 12px 4.35rem; }
+/* 詳細の左端は tl-main の開始位置（padding2px＋時刻3.4rem＋gap10px＋バー4px＋gap10px）に揃える */
+.tl-detail { padding:2px 2px 12px calc(3.4rem + 26px); }
+/* 詳細展開内のアイコン（会場・乗換・締切・参戦記録・カレンダー・シェア等）も素 i の24px箱を文字に合わせる */
+.tl-detail i[class*=fa-] { font-size:11px; line-height:1; inline-size:auto; min-inline-size:0; block-size:auto; min-block-size:0; }
+.tl-detail .w-11 i[class*=fa-] { font-size:14px; }
 .tl-empty { text-align:center; padding:2rem 0; font-size:.75rem; color:var(--on-surface-variant); }
 @media (prefers-reduced-motion: reduce) { .tl-chev { transition:none; } }
 
@@ -2691,7 +2707,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2114</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2116</div>
             </div>
         </div>
     </div>
@@ -17447,10 +17463,10 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             else nextText = '今日の現場は終了';
             return `
                 <div onclick="openTodayLiveModal()" class="today-live-banner xl-span sticky top-[92px] z-20 cursor-pointer bg-gradient-to-r from-pink-500 to-purple-500 rounded-2xl px-4 py-3.5 shadow-md shadow-pink-500/40 flex items-center justify-between">
-                    <div class="flex items-center space-x-2 min-w-0">
+                    <div class="flex items-center space-x-2 min-w-0 flex-1">
                         <span class="w-6 h-6 rounded-full bg-white/25 flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-star badge-ic"></i></span>
                         <span class="text-white font-black text-sm flex-shrink-0">今日の現場</span>
-                        <span class="text-white/70 text-[11px] font-bold truncate">${dayjs().format('M月D日(dd)')}・${lives.length}件・${nextText}</span>
+                        <span class="text-white/70 text-[11px] font-bold truncate min-w-0">${dayjs().format('M月D日(dd)')}・${lives.length}件・${nextText}</span>
                     </div>
                     <i class="fa-solid fa-chevron-right text-white/80 text-xs flex-shrink-0"></i>
                 </div>
@@ -24178,7 +24194,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-2114';
+        const APP_BUILD_ = '20270102-2116';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
