@@ -1011,8 +1011,8 @@ img { max-width: 100%; }
 /* 2027-01-02: ボタン類は右側に二行でまとめる（岩崎指示）。左は絞り込み
    チップ、右列は1行目に丸ボタン4個（各32px＋隙間6.4px×3＝147.2px）、
    2行目に「選択」を右列いっぱいに置く。画面360px想定ではバー内側約307px
-   のうちチップに約152px残り、ラベルは折り返さず省略表示（縦潰れ防止）。
-   412px想定ではチップ約204px。 */
+   のうちチップに約152px残る（412px想定では約204px）。リスト表示では
+   ラベルを2行で全文表示する（下の data-view="list" ルール参照）。 */
 .filter-main {
   flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: .5rem;
   padding: .55rem .8rem .55rem .9rem; border-radius: 1.1rem; cursor: pointer;
@@ -1032,6 +1032,17 @@ img { max-width: 100%; }
   display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #filter-summary-label i { vertical-align: -1px; }
+/* 2027-01-02 岩崎指示: リスト表示だけプリセット名を2行で全文表示し、
+   「...」の省略を無くす。他画面は従来どおり1行省略のまま。
+   右列二行の高さは丸32px＋隙間6.4px＋選択32px＝70.4px。チップは
+   align-items:stretch で同じ高さになり、2行（.72rem×1.35×2＝約31px）
+   ＋上下padding 17.6px＝約49pxで収まるため、バーは伸びない。
+   2行に収まらない長い名前は fitFilterSummaryLabel_ が文字を少し
+   小さくして2行に収める（省略記号は出さない）。 */
+body[data-view="list"] #filter-summary-label {
+  white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35;
+}
+body[data-view="list"] .filter-summary-text { overflow-wrap: anywhere; }
 .filter-tools { display: flex; flex-direction: column; gap: .4rem; flex-shrink: 0; }
 .filter-tools-row { display: flex; gap: .4rem; justify-content: flex-end; }
 .filter-bar .mini-btn { width: 2rem; height: 2rem; }
@@ -2371,7 +2382,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         <!-- フィルターバー -->
         <div class="filter-bar">
             <button onclick="openFilterModal()" class="filter-main">
-                <span id="filter-summary-label" class="flex items-center"><i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>すべてのグループ</span>
+                <span id="filter-summary-label" class="flex items-center"><i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i><span class="filter-summary-text">すべてのグループ</span></span>
                 <i class="fa-solid fa-chevron-down text-[10px] text-pink-400"></i>
             </button>
             <div class="filter-tools">
@@ -2639,7 +2650,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2028</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2032</div>
             </div>
         </div>
     </div>
@@ -10092,7 +10103,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
 
         // 下部ナビ：インジケーターの初期配置とリサイズ・フォント読込への追随（アニメーションなしで合わせる）
         requestAnimationFrame(() => moveVnavInd_(false));
-        window.addEventListener('resize', () => moveVnavInd_(false));
+        window.addEventListener('resize', () => { moveVnavInd_(false); fitFilterSummaryLabel_(); });
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveVnavInd_(false));
         if ('ResizeObserver' in window) {
             const vnavEl = document.querySelector('.view-nav');
@@ -12599,14 +12610,38 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         function updateFilterSummaryLabel() {
             const label = document.getElementById('filter-summary-label');
             if (!label) return;
+            const icon = '<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>';
+            let text;
             if (!filtersExplicit) {
-                label.innerHTML = '<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>すべてのグループ';
+                text = 'すべてのグループ';
             } else if (activeFilters.size === 0) {
-                label.innerHTML = '<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>0件のグループ（未選択）';
+                text = '0件のグループ（未選択）';
             } else if (activeFilters.size === 1) {
-                label.innerHTML = `<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>${escapeHtml([...activeFilters][0])}`;
+                text = [...activeFilters][0];
             } else {
-                label.innerHTML = `<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>${activeFilters.size}件のグループ（${filterMatchMode === 'and' ? '全組出演' : 'どれか出演'}）`;
+                text = `${activeFilters.size}件のグループ（${filterMatchMode === 'and' ? '全組出演' : 'どれか出演'}）`;
+            }
+            label.innerHTML = `${icon}<span class="filter-summary-text">${escapeHtml(text)}</span>`;
+            fitFilterSummaryLabel_();
+        }
+
+        // リスト表示だけ、プリセット名を2行で全文表示する（2027-01-02 岩崎指示）。
+        // 2行に収まらない長い名前は「...」で省略せず、文字を少し小さくして収める。
+        // 下限まで小さくしても収まらない極端な名前は、省略せず3行目まで出す
+        // （全文優先。チップは右列二行の高さ70.4pxまで伸びられる）。
+        function fitFilterSummaryLabel_() {
+            const label = document.getElementById('filter-summary-label');
+            if (!label) return;
+            label.style.fontSize = '';
+            if (document.body.dataset.view !== 'list') return;
+            const textEl = label.querySelector('.filter-summary-text');
+            if (!textEl) return;
+            const base = parseFloat(getComputedStyle(label).fontSize) || 11.52;
+            const maxH = base * 1.35 * 2 + 1; // 2行分の高さ（丸め誤差ぶん+1px）
+            let size = base;
+            while (textEl.getBoundingClientRect().height > maxH && size > base * 0.78) {
+                size -= 0.5;
+                label.style.fontSize = size + 'px';
             }
         }
 
@@ -23257,6 +23292,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             // 重い描画と表示切替を先に済ませ、バーの幅アニメーションは次のフレームから
             // 始める（描画がアニメーションの途中に割り込むと一瞬カクつくため）
             render();
+            fitFilterSummaryLabel_(); // リスト表示のプリセット名2行表示を画面切替でも合わせ直す
             // 行く予定を開いただけでは全件（約39MB）を取りに行かない（端末が固まる）。
             // 過去表示がオンの時だけ、今月分を月単位で取る
             if (view === 'going' && showPastEvents) ensurePastMonth(dayjs().format('YYYY-MM'));
@@ -24000,7 +24036,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-2028';
+        const APP_BUILD_ = '20270102-2032';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
