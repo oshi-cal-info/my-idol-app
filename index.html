@@ -1068,18 +1068,21 @@ img { max-width: 100%; }
 
 /* --- 複数選択モード（2027-01-02 岩崎依頼・案1） --- */
 .sel-mode-btn { width: auto; padding: 0 .7rem; gap: .3rem; font-weight: 700; }
-body.select-mode #view-list .event-card::after {
-  content: ''; position: absolute; top: .65rem; right: .65rem; z-index: 2;
+.going-tools { display: flex; justify-content: flex-end; }
+/* 2027-01-02: チェック欄は右上だとハート／›と被るため左上へ。時刻行だけ右へ寄せて重ねない */
+body.select-mode :is(#view-list, #going-list) .event-card::after {
+  content: ''; position: absolute; top: 1.05rem; left: .85rem; z-index: 2;
   width: 1.5rem; height: 1.5rem; border-radius: 9999px;
   border: 2px solid var(--outline); background: color-mix(in srgb, var(--surface-container-lowest) 85%, transparent);
   display: flex; align-items: center; justify-content: center;
   font-size: .8rem; font-weight: 900; color: var(--on-primary);
   pointer-events: none;
 }
-body.select-mode #view-list .event-card.sel-picked {
+body.select-mode :is(#view-list, #going-list) .event-card > .flex-1 > div:first-child { padding-left: 1.35rem; }
+body.select-mode :is(#view-list, #going-list) .event-card.sel-picked {
   outline: 2.5px solid var(--primary); outline-offset: -2.5px;
 }
-body.select-mode #view-list .event-card.sel-picked::after {
+body.select-mode :is(#view-list, #going-list) .event-card.sel-picked::after {
   content: '\2713'; background: var(--primary); border-color: var(--primary);
 }
 #select-bar {
@@ -2269,6 +2272,11 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 
         <!-- 行く予定ビュー（ボタン群4個は2026-12-24に撤去し＋メニューへ集約。岩崎依頼） -->
         <div id="view-going" class="hidden space-y-3">
+            <div class="going-tools">
+                <button id="select-mode-btn-going" onclick="toggleSelectMode_()" title="複数選んでカレンダー追加・シェア" aria-label="複数選択モード" aria-pressed="false" class="mini-btn sel-mode-btn">
+                    <i class="fa-solid fa-check-double"></i><span>選択</span>
+                </button>
+            </div>
             <div id="going-list" class="space-y-3"></div>
         </div>
 
@@ -12236,12 +12244,27 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 一覧のカードをタップで複数選び、まとめてICS追加／テキストシェアする。
         // 複数グループ出演のカードは、そのカードの全イベントをまとめて選ぶ／外す。
         // 選択は画面遷移・絞り込み変更でも保持し、キャンセルか完了操作で解除する。
+        function syncSelectButtons_() {
+            document.querySelectorAll('.sel-mode-btn').forEach(btn => {
+                btn.classList.toggle('on', selectMode_);
+                btn.setAttribute('aria-pressed', selectMode_ ? 'true' : 'false');
+            });
+        }
+
+        // 選択状態を両画面（一覧・行く予定）のカード表示へ合わせる
+        function syncSelectCards_() {
+            document.querySelectorAll('#view-list .event-card, #going-list .event-card').forEach(card => {
+                const ids = (card.getAttribute('data-livekey') || '').replace(/^live_/, '').split('|').filter(Boolean);
+                card.classList.toggle('sel-picked', ids.length > 0 && ids.every(id => selectedEventIds_.has(id)));
+            });
+        }
+
         function toggleSelectMode_() {
             if (selectMode_) { exitSelectMode_(); return; }
             selectMode_ = true;
             document.body.classList.add('select-mode');
-            const btn = document.getElementById('select-mode-btn');
-            if (btn) { btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); }
+            syncSelectButtons_();
+            syncSelectCards_();
             updateSelectBar_();
         }
 
@@ -12249,9 +12272,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             selectMode_ = false;
             selectedEventIds_.clear();
             document.body.classList.remove('select-mode');
-            document.querySelectorAll('#view-list .event-card.sel-picked').forEach(c => c.classList.remove('sel-picked'));
-            const btn = document.getElementById('select-mode-btn');
-            if (btn) { btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); }
+            syncSelectCards_();
+            syncSelectButtons_();
             updateSelectBar_();
         }
 
@@ -12276,7 +12298,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // （キャプチャ段階で止めるので、ハート・グループチップ等の内側要素も選択扱い）
         document.addEventListener('click', e => {
             if (!selectMode_) return;
-            const card = e.target.closest ? e.target.closest('#view-list .event-card') : null;
+            const card = e.target.closest ? e.target.closest('#view-list .event-card, #going-list .event-card') : null;
             if (!card) return;
             e.preventDefault();
             e.stopPropagation();
@@ -12285,7 +12307,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             if (!ids.length) return;
             const allPicked = ids.every(id => selectedEventIds_.has(id));
             ids.forEach(id => { if (allPicked) selectedEventIds_.delete(id); else selectedEventIds_.add(id); });
-            card.classList.toggle('sel-picked', !allPicked);
+            // 同じ予定のカードがもう一方の画面にもあるので、表示を両方合わせる
+            document.querySelectorAll('#view-list .event-card, #going-list .event-card').forEach(c => {
+                if (c.getAttribute('data-livekey') === key) c.classList.toggle('sel-picked', !allPicked);
+            });
             updateSelectBar_();
         }, true);
 
@@ -23781,7 +23806,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-2020';
+        const APP_BUILD_ = '20270102-2023';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
