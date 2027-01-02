@@ -2650,7 +2650,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2032</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2035</div>
             </div>
         </div>
     </div>
@@ -9907,9 +9907,13 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         (function initKbInset_() {
             if (!window.visualViewport) return;
             const vv = window.visualViewport;
+            let lastKb = null;
             const apply = () => {
                 const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-                document.documentElement.style.setProperty('--kb', (kb > 60 ? kb : 0) + 'px');
+                const val = (kb > 60 ? kb : 0) + 'px';
+                if (val === lastKb) return; // 同じ値の書き込みで再計算を連打しない
+                lastKb = val;
+                document.documentElement.style.setProperty('--kb', val);
             };
             vv.addEventListener('resize', apply);
             vv.addEventListener('scroll', apply);
@@ -23213,7 +23217,13 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // 選択モード・＋メニュー展開中・モーダル／ドロワー表示中は隠さない。
         (function initDockHide_() {
             let lastY = window.scrollY, lastT = performance.now(), downAccum = 0, stopTimer = 0;
-            const show = () => { document.body.classList.remove('dock-hidden'); downAccum = 0; };
+            // 変化があるときだけ class を書く。無いクラスの remove でも属性書き込みとして
+            // 下の MutationObserver（body の class 監視）が再発火し、blocked の間は
+            // マイクロタスクの無限ループで画面が固まるため（2027-01-02 フリーズの原因）。
+            const show = () => {
+                if (document.body.classList.contains('dock-hidden')) document.body.classList.remove('dock-hidden');
+                downAccum = 0;
+            };
             const blocked = () =>
                 document.body.classList.contains('select-mode') ||
                 document.getElementById('fab-stack')?.classList.contains('open') ||
@@ -23231,7 +23241,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 if (dy > 0) {
                     downAccum = dt > 300 ? dy : downAccum + dy;
                     // 速さ（px/ms）か、短時間の累積のどちらかで「速い下スクロール」とみなす
-                    if (dy / dt > 0.55 || downAccum > 220) document.body.classList.add('dock-hidden');
+                    if ((dy / dt > 0.55 || downAccum > 220) && !document.body.classList.contains('dock-hidden')) document.body.classList.add('dock-hidden');
                 }
             }, { passive: true });
             // 選択モードに入ったら隠れたままにしない
@@ -24036,7 +24046,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-2032';
+        const APP_BUILD_ = '20270102-2035';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
