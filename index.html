@@ -2001,12 +2001,14 @@ body.dark input[type="date"].fld, body.dark input[type="time"].fld { color-schem
 }
 .fab-stack.open .fab-item { opacity: 1; transform: none; pointer-events: auto; }
 /* 項目は6個（2026-12-24 機能集約）。親指に近い下の項目から順に出る */
-.fab-stack.open .fab-item:nth-child(6) { transition-delay: .02s; }
-.fab-stack.open .fab-item:nth-child(5) { transition-delay: .05s; }
-.fab-stack.open .fab-item:nth-child(4) { transition-delay: .08s; }
-.fab-stack.open .fab-item:nth-child(3) { transition-delay: .11s; }
-.fab-stack.open .fab-item:nth-child(2) { transition-delay: .14s; }
-.fab-stack.open .fab-item:nth-child(1) { transition-delay: .17s; }
+.fab-stack.open .fab-item:nth-child(8) { transition-delay: .02s; }
+.fab-stack.open .fab-item:nth-child(7) { transition-delay: .05s; }
+.fab-stack.open .fab-item:nth-child(6) { transition-delay: .08s; }
+.fab-stack.open .fab-item:nth-child(5) { transition-delay: .11s; }
+.fab-stack.open .fab-item:nth-child(4) { transition-delay: .14s; }
+.fab-stack.open .fab-item:nth-child(3) { transition-delay: .17s; }
+.fab-stack.open .fab-item:nth-child(2) { transition-delay: .20s; }
+.fab-stack.open .fab-item:nth-child(1) { transition-delay: .23s; }
 #fab-main-btn i { transition: transform .32s cubic-bezier(.32,1.16,.3,1); }
 .fab-stack.open #fab-main-btn i { transform: rotate(45deg); }
 /* ガラスの守り・追加分（2026-12-27 岩崎判定C）: 小さい浮く要素のガラス統一に合わせ、
@@ -2377,6 +2379,45 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .bottom-dock { transition: none; }
 }
+
+/* --- 改善案2: トップ画面の引き算（2027-01-02 岩崎承認） ---
+   ヘッダー→フィルターバー→今日！→今日の現場→注目ライブの5層を、
+   ヘッダー＋フィルターバー＋細い帯1本の2層に畳む。帯をタップすると
+   カウントダウン・今日の現場・注目ライブ（特集スワイプ）が開く。
+   閉じている間は display:none でタップを吸わない（透明箱バグ防止）。
+   枠線はカードだけに残し、帯・フィルター周りの1px枠と強い色
+   （ピンク→紫グラデーション等）は淡いピンク系の面に寄せる。 */
+.top-fold { display: flex; flex-direction: column; gap: .75rem; }
+.top-fold-bar {
+  display: flex; align-items: center; gap: .5rem; width: 100%;
+  padding: .65rem .9rem; border: none; cursor: pointer; text-align: left;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--primary-container) 55%, var(--surface-container-lowest));
+  color: var(--on-surface); font-size: .72rem; font-weight: 700;
+}
+.top-fold-bar .tf-ic { color: var(--primary); flex-shrink: 0; }
+.top-fold-bar .tf-text { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-fold-bar .tf-chev { flex-shrink: 0; color: var(--on-surface-variant); font-size: .65rem; transition: transform .3s cubic-bezier(.32,1.16,.3,1); }
+.top-fold.open .top-fold-bar .tf-chev { transform: rotate(180deg); }
+.top-fold-body { display: none; flex-direction: column; gap: .75rem; }
+.top-fold.open .top-fold-body { display: flex; }
+/* 畳んだ中では今日の現場バナーを sticky にしない（帯の中で追従させない） */
+.top-fold-body .today-live-banner { position: static !important; }
+/* 今日の現場バナーの強いグラデーションを淡いピンクの面へ */
+.today-live-banner {
+  background: color-mix(in srgb, var(--primary-container) 70%, var(--surface-container-lowest)) !important;
+  box-shadow: none !important;
+}
+.today-live-banner .text-white, .today-live-banner .text-white\/70, .today-live-banner .text-white\/80 { color: var(--on-surface) !important; }
+.today-live-banner .bg-white\/25 { background: color-mix(in srgb, var(--primary) 18%, transparent) !important; color: var(--primary) !important; }
+/* フィルター周りの枠を外す（枠はカードだけ）。面の濃淡で区切る */
+.filter-bar { border: none; box-shadow: none; }
+.filter-main, .filter-bar .mini-btn { border: none; }
+/* フィルター右はラベル付き2個（リセット／過去）。位置情報2件は＋メニューへ */
+.filter-bar .mini-btn { width: auto; padding: 0 .7rem; gap: .3rem; font-weight: 700; }
+.fab-item.on { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.fab-item.on i { background: color-mix(in srgb, var(--on-primary) 25%, transparent); color: var(--on-primary); }
+@media (prefers-reduced-motion: reduce) { .top-fold-bar .tf-chev { transition: none; } }
 </style>
     <!-- Google Analytics (GA4) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-8M7KLCRHDB"></script>
@@ -2413,7 +2454,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         </div>
         <div class="flex items-center space-x-1.5">
             <!-- 検索は2026-12-24に下部＋メニューへ移した（岩崎依頼）。締切は上のまま -->
-            <button onclick="toggleDeadlineMenu()" title="チケット締切" class="icon-btn" style="color:#d97706">
+            <button onclick="toggleDeadlineMenu()" title="チケット締切" class="icon-btn" style="color:var(--primary)">
                 <i class="fa-solid fa-clock"></i>
                 <span id="deadline-count-badge" class="bdg hidden"></span>
             </button>
@@ -2449,17 +2490,13 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             </button>
             <div class="filter-tools">
                 <div class="filter-tools-row">
-                    <button onclick="clearFilter()" title="絞り込みをリセット" class="mini-btn">
-                        <i class="fa-solid fa-rotate-right"></i>
+                    <!-- 改善案2: 初見で役割が読めるようラベル付き2個に減らした。
+                         位置情報2件（近い順／今から行ける）は＋メニューへ移した -->
+                    <button onclick="clearFilter()" title="絞り込みをリセット" aria-label="絞り込みをリセット" class="mini-btn">
+                        <i class="fa-solid fa-rotate-right"></i><span>リセット</span>
                     </button>
-                    <button id="past-toggle-btn" onclick="togglePastEvents()" title="過去の予定を表示" class="mini-btn">
-                        <i class="fa-solid fa-clock-rotate-left"></i>
-                    </button>
-                    <button id="geo-near-btn" onclick="toggleGeoMode_('near')" title="現在地から近い順（今日〜今週末）" class="mini-btn">
-                        <i class="fa-solid fa-location-dot"></i>
-                    </button>
-                    <button id="geo-go-btn" onclick="toggleGeoMode_('go')" title="今から行けるライブ" class="mini-btn">
-                        <i class="fa-solid fa-person-running"></i>
+                    <button id="past-toggle-btn" onclick="togglePastEvents()" title="過去の予定を表示" aria-label="過去の予定を表示" aria-pressed="false" class="mini-btn">
+                        <i class="fa-solid fa-clock-rotate-left"></i><span>過去</span>
                     </button>
                 </div>
                 <div class="filter-tools-row filter-select-row">
@@ -2548,6 +2585,8 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
              「予定を追加」は項目から外した） -->
         <div class="fab-stack flex flex-col items-end" id="fab-stack">
             <div class="fab-menu">
+                <button class="fab-item" id="geo-go-btn" onclick="fabGo('geo-go')"><span>今から行けるライブ</span><i class="fa-solid fa-person-running"></i></button>
+                <button class="fab-item" id="geo-near-btn" onclick="fabGo('geo-near')"><span>現在地から近い順</span><i class="fa-solid fa-location-dot"></i></button>
                 <button class="fab-item" onclick="fabGo('ics')"><span>一括カレンダー登録</span><i class="fa-solid fa-calendar-plus"></i></button>
                 <button class="fab-item" onclick="fabGo('share-text')"><span>テキストでシェア</span><i class="fa-solid fa-share-nodes"></i></button>
                 <button class="fab-item" onclick="fabGo('share-image')"><span>画像でシェア</span><i class="fa-solid fa-image"></i></button>
@@ -2707,7 +2746,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2133</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2138</div>
             </div>
         </div>
     </div>
@@ -2719,6 +2758,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <h3 class="font-bold text-base text-slate-800 flex items-center"><i class="fa-solid fa-heart text-pink-500 mr-2"></i>ようこそ Oshi-Cal へ</h3>
                 <button onclick="skipOnboarding()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
+            <p class="text-xs font-bold leading-relaxed -mt-2" style="color:var(--primary)">新規特典と物販の決まりまで分かる、ライブ予定アプリ。</p>
             <p class="text-[11px] text-slate-500 leading-relaxed -mt-2">好きなグループを選ぶと、そのグループのライブだけを絞って見たり、新着ライブの通知を受け取ったりできます（あとから変更できます）。</p>
             <div class="relative">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 text-xs"></i>
@@ -15013,7 +15053,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 : `<span class="inline-flex items-baseline text-pink-500"><span class="text-[11px] font-black mr-0.5">あと</span><span class="cd-big">${t.daysLeft}</span><span class="text-xs font-black ml-0.5">日</span></span>`;
             const wp = t.daysLeft === 0 ? 1 : Math.max(.06, Math.min(1, 1 - t.daysLeft / 30));
             return `
-                <div onclick="jumpToEvent('${e.id}')" class="cd-card xl-span cursor-pointer bg-white border-2 border-pink-200 rounded-3xl px-4 py-3.5 shadow-sm">
+                <div onclick="jumpToEvent('${e.id}')" class="cd-card xl-span cursor-pointer bg-white border border-pink-100 rounded-3xl px-4 py-3.5 shadow-sm">
                     <div class="flex items-center space-x-3">
                     <div class="flex-shrink-0 w-[76px] text-center">
                         ${big}
@@ -15321,6 +15361,8 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             else if (kind === 'share-image') shareImageOfFavorites();
             else if (kind === 'share-text') shareFavoritesToSns();
             else if (kind === 'ics') exportFavoritesToIcs();
+            else if (kind === 'geo-near') toggleGeoMode_('near');
+            else if (kind === 'geo-go') toggleGeoMode_('go');
         }
 
         function openVenueMap() {
@@ -16512,8 +16554,8 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         function updateGeoModeUI_() {
             const near = document.getElementById('geo-near-btn');
             const go = document.getElementById('geo-go-btn');
-            if (near) near.className = 'mini-btn' + (geoMode_ === 'near' ? ' on' : '');
-            if (go) go.className = 'mini-btn' + (geoMode_ === 'go' ? ' on' : '');
+            if (near) { if (geoMode_ === 'near') { if (!near.classList.contains('on')) near.classList.add('on'); } else if (near.classList.contains('on')) near.classList.remove('on'); }
+            if (go) { if (geoMode_ === 'go') { if (!go.classList.contains('on')) go.classList.add('on'); } else if (go.classList.contains('on')) go.classList.remove('on'); }
         }
 
         // 束ねた公演の会場までの直線距離（km）。現在地が無い・座標が引けない場合は null。
@@ -16622,7 +16664,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             const when = mins <= 0 ? 'たった今' : '約' + mins + '分前';
             const title = geoMode_ === 'near' ? '現在地から近い順（今日〜今週末）' : '今から行けるライブ（今日）';
             return `
-                <div class="xl-span bg-white border-2 border-purple-200 rounded-3xl px-4 py-3 shadow-sm flex items-center justify-between gap-2">
+                <div class="xl-span bg-white border border-pink-100 rounded-3xl px-4 py-3 shadow-sm flex items-center justify-between gap-2">
                     <div class="min-w-0">
                         <p class="text-xs font-black text-slate-800"><i class="fa-solid fa-location-dot text-purple-500 mr-1.5"></i>${title}</p>
                         <p class="text-[10px] text-slate-400 font-semibold mt-0.5">現在地は${when}に取得 ・ 端末の中だけで使っています（保存・送信なし）</p>
@@ -23032,6 +23074,46 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             update();
         }
 
+        // ==== 改善案2: トップの細い帯（カウントダウン／今日の現場／注目ライブを畳む） ====
+        // 既存の3要素は落とさず、帯の中にそのまま入れてタップで開く。
+        // 開閉状態は再描画をまたいで保つ（開いたら開いたまま）。
+        let topFoldOpen_ = false;
+        function toggleTopFold_() {
+            topFoldOpen_ = !topFoldOpen_;
+            const fold = document.querySelector('#view-list .top-fold');
+            if (!fold) return;
+            if (topFoldOpen_) { if (!fold.classList.contains('open')) fold.classList.add('open'); }
+            else if (fold.classList.contains('open')) fold.classList.remove('open');
+            const bar = fold.querySelector('.top-fold-bar');
+            if (bar) bar.setAttribute('aria-expanded', topFoldOpen_ ? 'true' : 'false');
+            if (topFoldOpen_) {
+                // 閉じている間は高さ0で測れないため、開いたときに初めて初期化する
+                initSpecialSwipe_(document.getElementById('view-list'));
+                fixTodayBannerOffset();
+                hydrateWeather();
+            }
+        }
+        function topFoldHtml_() {
+            const cd = countdownCardHtml();
+            const today = todayLiveCardHtml();
+            const special = specialSwipeRowHtml([expeditionCardHtml_(), personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]);
+            if (!cd && !today && !special) return '';
+            const parts = [];
+            const t = nextCountdownTarget();
+            if (t) parts.push((t.daysLeft === 0 ? '今日！' : 'あと' + t.daysLeft + '日') + (t.event.group ? ' ' + t.event.group : ''));
+            const lives = todayLiveSorted_();
+            if (lives.length) parts.push('今日の現場 ' + lives.length + '件');
+            if (special) parts.push('注目ライブ');
+            return `<div class="top-fold xl-span${topFoldOpen_ ? ' open' : ''}">
+                <button type="button" class="top-fold-bar" onclick="toggleTopFold_()" aria-expanded="${topFoldOpen_ ? 'true' : 'false'}" aria-label="次のライブ・今日の現場・注目ライブを開く">
+                    <span class="tf-ic"><i class="fa-solid fa-star"></i></span>
+                    <span class="tf-text">${escapeHtml(parts.join('　・　'))}</span>
+                    <span class="tf-chev"><i class="fa-solid fa-chevron-down"></i></span>
+                </button>
+                <div class="top-fold-body">${cd}${today}${special}</div>
+            </div>`;
+        }
+
         function renderListView() {
             const container = document.getElementById('view-list');
 
@@ -23067,8 +23149,8 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                         <p class="text-xs text-slate-400 font-medium">${geoPos_ && geoMode_ === 'go' ? '今から行けるライブは見つかりませんでした' : (geoPos_ && geoMode_ === 'near' ? '今週末までのライブがありません' : '予定がありません')}</p>
                     </div>
                 ` : skeletonCardsHtml_(3);
-                container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([expeditionCardHtml_(), personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + trustLineHtml_() + emptyBox;
-                initSpecialSwipe_(container);
+                container.innerHTML = topFoldHtml_() + geoStatusBarHtml_() + trustLineHtml_() + emptyBox;
+                if (topFoldOpen_) initSpecialSwipe_(container);
                 fixTodayBannerOffset();
                 hydrateWeather();
                 return;
@@ -23079,9 +23161,9 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             listSegIdx = 0;
             const firstHtml = takeListSegments_(LIST_CHUNK_CARDS);
             const hasMore = listSegIdx < listSegments.length;
-            container.innerHTML = countdownCardHtml() + todayLiveCardHtml() + specialSwipeRowHtml([expeditionCardHtml_(), personalCardHtml(), recoCardHtml(), publicTimelineCardHtml(), hashigoCardHtml(), rouletteCardHtml(), highlightCardHtml()]) + geoStatusBarHtml_() + trustLineHtml_() + firstHtml
+            container.innerHTML = topFoldHtml_() + geoStatusBarHtml_() + trustLineHtml_() + firstHtml
                 + (hasMore ? '<div id="list-sentinel" class="py-5 text-center text-[11px] text-slate-300"><i class="fa-solid fa-ellipsis"></i></div>' : '');
-            initSpecialSwipe_(container);
+            if (topFoldOpen_) initSpecialSwipe_(container);
             if (hasMore) {
                 const sentinel = document.getElementById('list-sentinel');
                 if ('IntersectionObserver' in window) {
@@ -23937,10 +24019,11 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             const btn = document.getElementById('past-toggle-btn');
             if (!btn) return;
             if (showPastEvents) {
-                btn.className = "mini-btn on";
+                if (!btn.classList.contains('on')) btn.classList.add('on');
             } else {
-                btn.className = "mini-btn";
+                if (btn.classList.contains('on')) btn.classList.remove('on');
             }
+            btn.setAttribute('aria-pressed', showPastEvents ? 'true' : 'false');
         }
 
         // ==== お気に入りを新しいタブで開く ====
@@ -24381,7 +24464,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-2133';
+        const APP_BUILD_ = '20270102-2138';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
