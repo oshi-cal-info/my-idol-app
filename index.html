@@ -2180,6 +2180,121 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
 /* --- 年月ピッカーの月グリッド（compat.css に grid-cols-4 が無いための専用定義、2026-12-13） --- */
 .grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .mj-month-btn{min-height:3rem;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.45rem .25rem;line-height:1.3;white-space:nowrap}
+
+/* --- MusOne候補2: グループ化カード（2027-01-02 岩崎GO、研究メモ33件目） ---
+   角丸26pxの大きなカード1枚に⾏を束ね、区切り線は左右16px内寄せ、節見出しは
+   カード外に置く。枠は素の1pxボーダーだとAndroidで角の弧が欠けるため
+   inset box-shadow で描く（二重構造枠ルールの代替。面の内側に枠が入る）。
+   適用は設定ドロワーとグループリンクモーダルのみ（一覧等の密度が要る所には使わない）。 */
+.grp-card {
+  background: var(--surface-container-lowest);
+  border-radius: 26px;
+  box-shadow: inset 0 0 0 1px var(--outline-variant);
+  overflow: hidden;
+}
+.drawer-sec > .fld-label { margin: 0 0 6px 12px; }
+.drawer-sec .grp-card { padding: 14px 16px; }
+.drawer-sec .grp-card .grp-flat { background: transparent; border: none; border-radius: 0; padding: 0; }
+/* ドロワー内の行ボタンは個別カードをやめ、カード内の行として平らに並べる。
+   区切り線はカード内余白16px分だけ内寄せになる（ボタン幅＝カード幅-32px）。 */
+.drawer-sec .grp-card > button {
+  background-color: transparent;
+  background-image: linear-gradient(var(--outline-variant), var(--outline-variant));
+  background-size: 100% 1px; background-position: 0 100%; background-repeat: no-repeat;
+  border: none; border-radius: 0; margin-top: 0;
+  padding: 13px 2px; text-align: left; justify-content: flex-start;
+}
+.drawer-sec .grp-card > button:last-of-type { background-image: none; }
+.drawer-sec .grp-card > button:hover { background-color: transparent; }
+.drawer-sec .grp-card .grid > button {
+  background: var(--surface-container-low); border: none; border-radius: 16px;
+}
+/* グループリンクモーダル: 公式リンク行と操作行をそれぞれ1枚に束ねる */
+#group-links-modal .dlg-card #group-links-list .grp-card > a,
+#group-links-modal .dlg-card #group-links-list .grp-card > div {
+  background-color: transparent;
+  background-image: linear-gradient(var(--outline-variant), var(--outline-variant));
+  background-size: calc(100% - 32px) 1px; background-position: 16px 100%; background-repeat: no-repeat;
+  border: none; border-radius: 0; padding: 14px 16px; margin-top: 0;
+}
+#group-links-modal .dlg-card #group-links-list .grp-card > a:last-child,
+#group-links-modal .dlg-card #group-links-list .grp-card > div:last-child { background-image: none; }
+#group-links-modal .dlg-card #group-links-list .grp-card > p { padding: 2px 16px 10px; margin-top: 0; }
+
+/* --- MusOne候補3: ダイアログの下部フローティング化（2027-01-02 岩崎GO、研究メモ33件目） ---
+   中央ダイアログを下寄せ・左右10px・下8px＋safe-area・角丸26pxに寄せ、シートと
+   作法を揃える（スマホ幅のみ。640px以上は従来の中央表示のまま）。
+   検索シート（上部・全画面）と推し活まとめ（ブランドグラデーションの別作法）は対象外。
+   キーボード表示時は visualViewport の縮み分を --kb に入れて下余白へ足し、
+   ダイアログがキーボードの上に逃げるようにする（initKbInset_）。
+   閉じた .ovl は hidden（display:none）のままなのでタップは吸わない。 */
+@keyframes dlgUp { from { transform: translateY(36px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@media (max-width: 639px) {
+  .ovl:not(#search-modal):not(#summary-modal) {
+    align-items: flex-end !important;
+    padding: 10px 10px calc(8px + env(safe-area-inset-bottom) + var(--kb, 0px)) !important;
+  }
+  .ovl:not(#search-modal):not(#summary-modal) > .dlg-card {
+    border-radius: 26px !important;
+    max-height: calc(100dvh - 18px - env(safe-area-inset-bottom) - var(--kb, 0px));
+  }
+  .ovl:not(.hidden):not(#search-modal):not(#summary-modal) > .dlg-card {
+    animation: dlgUp .38s cubic-bezier(.32,1.16,.3,1);
+  }
+  /* シートも同じ浮かせ方に揃える（全角丸26px・左右10px・下8px） */
+  /* 左右10px・下8pxの浮かせ余白は親 .ovl の padding が持つので、シート自体は幅100% */
+  .ovl > .sheet-card {
+    border-radius: 26px !important;
+    border-bottom: 1px solid var(--outline-variant);
+    width: 100%;
+    max-height: calc(100dvh - 18px - env(safe-area-inset-bottom) - var(--kb, 0px));
+  }
+  #group-list-modal .group-list-panel { width: 100%; height: min(92svh, calc(100dvh - 18px - env(safe-area-inset-bottom))); }
+  /* 高さ固定のプリセット編集は下寄せでも画面からはみ出さないよう上限を付ける */
+  #preset-edit-modal .dlg-card { height: min(88svh, calc(100dvh - 18px - env(safe-area-inset-bottom) - var(--kb, 0px))); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ovl:not(.hidden) > .dlg-card { animation: none !important; }
+}
+
+/* --- MusOne候補4: プル更新のバー表現（2027-01-02 岩崎GO、研究メモ33件目） ---
+   #ptr-ind の中身を形が変わる丸から、イコライザー風の7本バーへ。
+   引っ張り量は --ptr-p（0〜1）で受け、バーの伸びに反映する。更新中は踊り続け、
+   完了時はバーが静かに収まってから消える。動きは控えめ（.9s・振幅小さめ）で、
+   reduced-motion では止める。完了時の弱い振動は JS 側（navigator.vibrate）。 */
+#ptr-ind .ptr-bars { display: flex; align-items: center; gap: 3px; height: 20px; }
+#ptr-ind .ptr-bar {
+  display: block; width: 3.5px; height: 18px; border-radius: 999px;
+  background: linear-gradient(180deg, var(--primary), var(--tertiary));
+  transform: scaleY(calc(.3 + var(--ptr-p, 0) * .7));
+  transform-origin: 50% 50%;
+}
+#ptr-ind.refreshing .ptr-bar { animation: ptrDance .9s ease-in-out infinite alternate; }
+#ptr-ind.refreshing .ptr-bar:nth-child(2) { animation-delay: .12s; }
+#ptr-ind.refreshing .ptr-bar:nth-child(3) { animation-delay: .24s; }
+#ptr-ind.refreshing .ptr-bar:nth-child(4) { animation-delay: .36s; }
+#ptr-ind.refreshing .ptr-bar:nth-child(5) { animation-delay: .24s; }
+#ptr-ind.refreshing .ptr-bar:nth-child(6) { animation-delay: .12s; }
+#ptr-ind.done .ptr-bar { animation: none; transform: scaleY(.3); transition: transform .3s ease; }
+@keyframes ptrDance { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  #ptr-ind.refreshing .ptr-bar { animation: none; transform: scaleY(.7); }
+  #ptr-ind { transition: none; }
+}
+
+/* --- MusOne候補5: スクロールでドックを隠す（2027-01-02 岩崎GO、研究メモ33件目） ---
+   速い下スクロールでドック（バー＋＋ボタン）を下へ逃がし、停止／上スクロールで戻す。
+   隠れている間は pointer-events を切ってタップを吸わせない（2026-12-24の透明箱バグ防止）。
+   選択モード中は JS 側で隠さない（下バーと競合させない）。 */
+.bottom-dock { transition: transform .38s cubic-bezier(.32,1.16,.3,1), opacity .3s ease; }
+body.dock-hidden .bottom-dock {
+  transform: translate(-50%, calc(100% + 1.4rem));
+  opacity: 0; pointer-events: none;
+}
+body.dock-hidden .bottom-dock * { pointer-events: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .bottom-dock { transition: none; }
+}
 </style>
     <!-- Google Analytics (GA4) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-8M7KLCRHDB"></script>
@@ -2199,7 +2314,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         <div class="wave-progress ind bs-wave"><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path class="wp-track" d="M0,6 Q6.25,1 12.5,6 T25,6 T37.5,6 T50,6 T62.5,6 T75,6 T87.5,6 T100,6"/><path class="wp-fill" pathLength="100" d="M0,6 Q6.25,1 12.5,6 T25,6 T37.5,6 T50,6 T62.5,6 T75,6 T87.5,6 T100,6"/></svg></div>
         <div class="bs-cap">読み込み中…</div>
     </div>
-    <div id="ptr-ind" aria-hidden="true"><div class="load-ind"></div></div>
+    <div id="ptr-ind" aria-hidden="true"><div class="ptr-bars"><span class="ptr-bar"></span><span class="ptr-bar"></span><span class="ptr-bar"></span><span class="ptr-bar"></span><span class="ptr-bar"></span><span class="ptr-bar"></span><span class="ptr-bar"></span></div></div>
     <div id="full-load-pill" class="hidden" aria-hidden="true"><div class="load-ind" aria-hidden="true"></div><span id="full-load-msg"></span></div>
     <button id="today-chip" type="button" onclick="todayChipGo_()" aria-label="今日へ戻る">↑ 今日へ戻る</button>
     <div id="snackbar" role="status"></div>
@@ -2383,8 +2498,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             <!-- アカウント -->
             <div class="drawer-sec" style="margin-top:0">
                 <p class="fld-label">アカウント</p>
+            <div class="grp-card">
             <!-- ログイン・同期 -->
-            <div class="p-3 bg-pink-50/40 border border-pink-100 rounded-2xl">
+            <div class="grp-flat">
                 <div id="auth-logged-out" class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-bold text-slate-500">ログインしてデータを同期</span>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
@@ -2411,20 +2527,24 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <p class="text-[9px] text-slate-400 mt-1.5 leading-relaxed">ログインすると、お気に入り・メモ・グループ設定を他の端末とも共有できるようになります。</p>
             </div>
             </div>
+            </div>
 
             <!-- グループ -->
             <div class="drawer-sec">
                 <p class="fld-label">グループ</p>
+            <div class="grp-card">
             <button onclick="openGroupList()" class="w-full py-2.5 mb-2 bg-pink-50 text-pink-600 font-bold rounded-xl border border-pink-100 text-[11px] flex items-center justify-center gap-2"><i class="fa-solid fa-list"></i>グループを一覧で見る</button>
             <div class="space-y-2" id="group-management-list"></div>
             <p class="mt-3 text-[10px] text-slate-400 leading-relaxed px-1">
                 グループはライブスケジュールから自動で追加されます。表示・通知の設定は「グループを一覧で見る」から変更できます。
             </p>
             </div>
+            </div>
 
             <!-- 通知と連携 -->
             <div class="drawer-sec">
                 <p class="fld-label">通知と連携</p>
+            <div class="grp-card">
             <button id="notify-toggle-btn" onclick="toggleNotifySetting()" class="w-full py-3 bg-slate-50 text-slate-500 font-bold rounded-2xl hover:bg-slate-100 transition text-xs border border-slate-100">
                 <i class="fa-solid fa-bell mr-1.5"></i> <span id="notify-toggle-label">新着ライブの通知を受け取る</span>
             </button>
@@ -2436,10 +2556,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             </button>
             <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">連携すると、Googleカレンダーに予定が入っている日のライブが「おすすめライブ」に出なくなります。読み取るのは予定が入っている時間帯だけで、予定の中身（タイトルなど）は取得しません。</p>
             </div>
+            </div>
 
             <!-- 画面と演出 -->
             <div class="drawer-sec">
                 <p class="fld-label">画面と演出</p>
+            <div class="grp-card">
                 <div class="seg-bar" style="margin-top:0" id="theme-mode-seg">
                     <button type="button" data-tmode="light" onclick="setThemeMode('light')" class="seg-btn">ライト</button>
                     <button type="button" data-tmode="dark" onclick="setThemeMode('dark')" class="seg-btn">ダーク</button>
@@ -2472,8 +2594,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             </button>
             <p class="mt-1.5 text-[10px] text-slate-400 leading-relaxed px-1">「近くのライブ」「今から行ける」で使う現在地は、あなたの端末の中だけで計算し、サーバーへ送ったり保存したりしません。位置を取るのは、それらのボタンを押したときだけです。オフにすると、位置を取る処理自体が止まります。</p>
             </div>
+            </div>
             <div class="drawer-sec">
                 <p class="fld-label">ツール</p>
+            <div class="grp-card">
             <div class="grid grid-cols-2 gap-2">
                 <button onclick="toggleMenu(); toggleSummary();" class="py-2.5 bg-gradient-to-r from-pink-50 to-purple-50 text-pink-600 font-bold rounded-2xl hover:from-pink-100 hover:to-purple-100 transition text-[11px] border border-pink-100 flex items-center justify-center">
                     <i class="fa-solid fa-chart-simple mr-1"></i> 推し活まとめ
@@ -2495,11 +2619,12 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 </button>
             </div>
             </div>
+            </div>
             <button onclick="resetGroupsToDefault()" class="mt-2 w-full py-1.5 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20261229-0220</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2025</div>
             </div>
         </div>
     </div>
@@ -9710,7 +9835,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (!e.target.closest('main')) { startY = null; return; }
                 if (e.target.closest('input, textarea, select')) { startY = null; return; }
                 const el = ind();
-                if (el) { el.classList.add('drag'); el.classList.remove('done'); }
+                if (el) { el.classList.add('drag'); el.classList.remove('done', 'refreshing'); el.style.setProperty('--ptr-p', '0'); }
                 startY = e.touches[0].clientY; pull = 0;
             }, { passive: true });
             document.addEventListener('touchmove', e => {
@@ -9720,6 +9845,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 if (dy <= 0 || window.scrollY > 0) { pull = 0; el.style.transform = 'translate(-50%, -70px)'; return; }
                 pull = Math.min(92, dy / 2.2);
                 el.style.transform = `translate(-50%, ${pull - 70}px)`;
+                el.style.setProperty('--ptr-p', String(Math.min(1, pull / 64)));
                 if (dy > 8 && e.cancelable) e.preventDefault();
             }, { passive: false });
             document.addEventListener('touchend', async () => {
@@ -9729,9 +9855,15 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 el.classList.remove('drag');
                 if (pull >= 64 && !refreshing) {
                     refreshing = true;
+                    el.classList.add('refreshing');
                     el.style.transform = 'translate(-50%, 10px)';
                     try { await fetchSheetData({ force: true }); } catch (e) {}
                     refreshing = false;
+                    el.classList.remove('refreshing');
+                    // 完了の弱い振動（Androidのみ。reduced-motion のときは鳴らさない）
+                    if (navigator.vibrate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                        try { navigator.vibrate(12); } catch (_) {}
+                    }
                     // 完了の合図：少し溜めてから、丸が縮みながら上へ消える
                     await new Promise(r => setTimeout(r, 160));
                     el.style.transform = '';
@@ -9742,6 +9874,20 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 }
                 pull = 0;
             });
+        })();
+
+        // キーボード表示時の下部フローティングダイアログの逃げ（MusOne候補3、2027-01-02）。
+        // visualViewport が縮んだ分を --kb に入れ、.ovl の下余白とシートの下マージンへ足す。
+        (function initKbInset_() {
+            if (!window.visualViewport) return;
+            const vv = window.visualViewport;
+            const apply = () => {
+                const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+                document.documentElement.style.setProperty('--kb', (kb > 60 ? kb : 0) + 'px');
+            };
+            vv.addEventListener('resize', apply);
+            vv.addEventListener('scroll', apply);
+            apply();
         })();
 
         // ドロワーのスクロール端でパネル全体が少し沈んで跳ね返る（オーバースクロールの感触）
@@ -13884,7 +14030,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const buppanHtml = buppanCardHtml(groupName);
             const actionsHtml = linksModalActionsHtml_(groupName);
             container.innerHTML = groupIntroSlotHtml_(groupName) + membersSlotHtml_(groupName) + agencyHtml + tokutenHtml + buppanHtml + (rows.length > 0
-                ? rows.join('')
+                ? `<div class="grp-card">${rows.join('')}</div>`
                 : ((agencyHtml || tokutenHtml || buppanHtml) ? '' : `<p class="text-xs text-slate-400 text-center py-6">公式リンクはまだ登録されていません</p>`)) + actionsHtml;
             hydrateGroupIntro_();
             hydrateMembers_();
@@ -13905,8 +14051,8 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             const icon = (cls, color) => `<span class="${cls} w-5 text-center flex-shrink-0" style="color:${color}"></span>`;
             return `
                 <div class="pt-2">
-                    <p class="text-[10px] font-black text-slate-400 mb-2 px-1">グループの操作</p>
-                    <div class="space-y-2">
+                    <p class="text-[10px] font-black text-slate-400 mb-2" style="margin-left:12px">グループの操作</p>
+                    <div class="grp-card">
                         <div onclick="linksModalToggleVisible_()" class="${rowCls}">
                             ${icon(isHidden ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye', '#94a3b8')}
                             <span class="text-xs font-bold text-slate-700">${isHidden ? 'スケジュールに表示する' : 'スケジュールで非表示にする'}</span>
@@ -23011,6 +23157,38 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             todayChipObs_.observe(el, { attributes: true, attributeFilter: ['class'] });
         });
 
+        // スクロールでドックを隠す（MusOne候補5、2027-01-02 岩崎GO）。
+        // 速い下スクロール（短時間に大きく進んだとき）だけ隠し、停止（650ms）／
+        // 上スクロール／先頭・末尾付近で戻す。＋ボタンもドックごと一緒に隠す。
+        // 選択モード・＋メニュー展開中・モーダル／ドロワー表示中は隠さない。
+        (function initDockHide_() {
+            let lastY = window.scrollY, lastT = performance.now(), downAccum = 0, stopTimer = 0;
+            const show = () => { document.body.classList.remove('dock-hidden'); downAccum = 0; };
+            const blocked = () =>
+                document.body.classList.contains('select-mode') ||
+                document.getElementById('fab-stack')?.classList.contains('open') ||
+                chipOverlayOpen_();
+            window.addEventListener('scroll', () => {
+                const y = window.scrollY, now = performance.now();
+                const dy = y - lastY, dt = Math.max(1, now - lastT);
+                lastY = y; lastT = now;
+                clearTimeout(stopTimer);
+                stopTimer = setTimeout(show, 650);
+                if (blocked() || y < 240) { show(); return; }
+                const nearBottom = y + window.innerHeight >= document.documentElement.scrollHeight - 80;
+                if (nearBottom) { show(); return; }
+                if (dy < -6) { show(); return; }
+                if (dy > 0) {
+                    downAccum = dt > 300 ? dy : downAccum + dy;
+                    // 速さ（px/ms）か、短時間の累積のどちらかで「速い下スクロール」とみなす
+                    if (dy / dt > 0.55 || downAccum > 220) document.body.classList.add('dock-hidden');
+                }
+            }, { passive: true });
+            // 選択モードに入ったら隠れたままにしない
+            new MutationObserver(() => { if (blocked()) show(); })
+                .observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        })();
+
         function selectDate(dateStr) {
             selectedDate = dateStr;
             renderMonthView();
@@ -23806,7 +23984,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-2023';
+        const APP_BUILD_ = '20270102-2025';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
