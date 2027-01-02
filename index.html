@@ -1058,6 +1058,44 @@ img { max-width: 100%; }
 }
 .event-card:active { transform: scale(.985); }
 
+/* --- 複数選択モード（2027-01-02 岩崎依頼・案1） --- */
+.sel-mode-btn { width: auto; padding: 0 .7rem; gap: .3rem; font-weight: 700; }
+body.select-mode #view-list .event-card::after {
+  content: ''; position: absolute; top: .65rem; right: .65rem; z-index: 2;
+  width: 1.5rem; height: 1.5rem; border-radius: 9999px;
+  border: 2px solid var(--outline); background: color-mix(in srgb, var(--surface-container-lowest) 85%, transparent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .8rem; font-weight: 900; color: var(--on-primary);
+  pointer-events: none;
+}
+body.select-mode #view-list .event-card.sel-picked {
+  outline: 2.5px solid var(--primary); outline-offset: -2.5px;
+}
+body.select-mode #view-list .event-card.sel-picked::after {
+  content: '\2713'; background: var(--primary); border-color: var(--primary);
+}
+#select-bar {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(5.1rem + env(safe-area-inset-bottom)); z-index: 46;
+  display: none; align-items: center; gap: .5rem;
+  max-width: calc(100vw - 1.5rem); padding: .55rem .65rem; border-radius: 9999px;
+  background: color-mix(in srgb, var(--surface-container-high) 82%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+  border: 1px solid var(--outline-variant);
+  box-shadow: 0 14px 34px rgb(0 0 0/.28), inset 0 1px 0 rgb(255 255 255/.55);
+}
+#select-bar.show { display: flex; }
+#select-bar .sel-count { font-size: .72rem; font-weight: 800; color: var(--on-surface); white-space: nowrap; padding-left: .35rem; }
+#select-bar button {
+  border: none; cursor: pointer; white-space: nowrap;
+  padding: .6rem .85rem; border-radius: 9999px;
+  font-size: .72rem; font-weight: 800;
+  background: var(--primary); color: var(--on-primary);
+}
+#select-bar button:disabled { opacity: .45; cursor: default; }
+#select-bar button.sel-cancel { background: transparent; color: var(--on-surface-variant); }
+@media (prefers-reduced-motion: reduce) { #select-bar { transition: none; } }
+
 /* --- dialogs & sheets --- */
 @keyframes detailPop { from { transform: scale(.94) translateY(14px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
 .detail-pop { animation: detailPop .38s cubic-bezier(.32,1.16,.3,1); }
@@ -2213,6 +2251,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             <button id="geo-go-btn" onclick="toggleGeoMode_('go')" title="今から行けるライブ" class="mini-btn">
                 <i class="fa-solid fa-person-running"></i>
             </button>
+            <button id="select-mode-btn" onclick="toggleSelectMode_()" title="複数選んでカレンダー追加・シェア" aria-label="複数選択モード" aria-pressed="false" class="mini-btn sel-mode-btn">
+                <i class="fa-solid fa-check-double"></i><span>選択</span>
+            </button>
         </div>
 
         <!-- リストビュー -->
@@ -2304,6 +2345,14 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 <i class="fa-solid fa-plus"></i>
             </button>
         </div>
+    </div>
+
+    <!-- 複数選択バー（選択モード中だけ表示。閉じている間は display:none でタップを吸わない） -->
+    <div id="select-bar" role="toolbar" aria-label="選択した予定の操作">
+        <span class="sel-count" id="select-count">0件選択中</span>
+        <button type="button" id="select-ics-btn" onclick="exportSelectedToIcs_()" disabled>カレンダーに追加</button>
+        <button type="button" id="select-share-btn" onclick="shareSelectedEvents_()" disabled>シェア</button>
+        <button type="button" class="sel-cancel" onclick="exitSelectMode_()">キャンセル</button>
     </div>
 
     <!-- サイドメニュー（グループ管理） -->
@@ -9244,7 +9293,9 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         let attendLogs = {}; // { eventId: { cheki, spend, members:[{name,count,group,color}] } } 参戦記録（チェキ枚数・金額・メンバー内訳）
         let eventHistory = {}; // { eventId: event } 一度取得した予定を残しておく履歴（ソースから消えても保持）
         let eventOverrides = {}; // { eventId: { title, date, time, location, regulation } } 自分だけの修正（この端末のみ・クラウド同期しない）
-        let showPastEvents = false; // 過去の予定を表示するかどうか（デフォルトは非表示）
+        let showPastEvents = false;
+        let selectMode_ = false; // 複数選択モード（2027-01-02）
+        let selectedEventIds_ = new Set(); // 選択中のイベントID（画面遷移・絞り込み変更でも保持） // 過去の予定を表示するかどうか（デフォルトは非表示）
         let monthShowFavoritesOnly = false; // 月表示で「行く予定だけ」表示するかどうか
         // ライブ熱量（月表示の日別件数の濃淡、2026-12-13）。デフォルト ON、設定は端末に保存。
         let monthHeat_ = (() => { try { return localStorage.getItem('oshiMonthHeat') !== '0'; } catch (e) { return true; } })();
@@ -9801,7 +9852,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 // 次の意図的なタップまで食うと「押しても開かない」になる。BUG #111）
                 suppressClickUntil = 0;
                 const card = e.target.closest('.event-card');
-                if (!card) { st = null; return; }
+                if (!card || selectMode_) { st = null; return; } // 選択モード中はスワイプで行く予定を変えない
                 const t = e.touches[0];
                 st = { card, target: e.target, x: t.clientX, y: t.clientY, dx: 0, lock: 0, t0: Date.now() };
             }, { passive: true });
@@ -12129,15 +12180,10 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
             return String(str).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n');
         }
 
-        function exportFavoritesToIcs() {
-            const favEvents = events.filter(e => favorites.has(e.id));
-            if (favEvents.length === 0) {
-                alert('お気に入りのライブがまだありません');
-                return;
-            }
-
+        // 予定リストからICS文字列を作る（行く予定一括・複数選択で共用）
+        function buildIcs_(list) {
             let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Oshi-Cal//JP\r\nCALSCALE:GREGORIAN\r\n';
-            favEvents.forEach(e => {
+            list.forEach(e => {
                 const start = dayjs(`${e.date} ${e.time}`);
                 if (!start.isValid()) return;
                 const end = start.add(2, 'hour');
@@ -12153,17 +12199,109 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                 ics += 'END:VEVENT\r\n';
             });
             ics += 'END:VCALENDAR\r\n';
+            return ics;
+        }
 
-            const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        function downloadIcs_(list, filename) {
+            const blob = new Blob([buildIcs_(list)], { type: 'text/calendar;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'oshi-cal-favorites.ics';
+            a.download = filename;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
             alert('ファイルをダウンロードしました。Googleカレンダーの「設定」→「インポートとエクスポート」からこのファイルを選ぶと一括で登録できるよ。');
+        }
+
+        function exportFavoritesToIcs() {
+            const favEvents = events.filter(e => favorites.has(e.id));
+            if (favEvents.length === 0) {
+                alert('お気に入りのライブがまだありません');
+                return;
+            }
+            downloadIcs_(favEvents, 'oshi-cal-favorites.ics');
+        }
+
+        // ==== 複数選択モード（2027-01-02 岩崎依頼・案1） ====
+        // 一覧のカードをタップで複数選び、まとめてICS追加／テキストシェアする。
+        // 複数グループ出演のカードは、そのカードの全イベントをまとめて選ぶ／外す。
+        // 選択は画面遷移・絞り込み変更でも保持し、キャンセルか完了操作で解除する。
+        function toggleSelectMode_() {
+            if (selectMode_) { exitSelectMode_(); return; }
+            selectMode_ = true;
+            document.body.classList.add('select-mode');
+            const btn = document.getElementById('select-mode-btn');
+            if (btn) { btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); }
+            updateSelectBar_();
+        }
+
+        function exitSelectMode_() {
+            selectMode_ = false;
+            selectedEventIds_.clear();
+            document.body.classList.remove('select-mode');
+            document.querySelectorAll('#view-list .event-card.sel-picked').forEach(c => c.classList.remove('sel-picked'));
+            const btn = document.getElementById('select-mode-btn');
+            if (btn) { btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); }
+            updateSelectBar_();
+        }
+
+        function updateSelectBar_() {
+            const bar = document.getElementById('select-bar');
+            if (!bar) return;
+            const n = selectedEventIds_.size;
+            bar.classList.toggle('show', selectMode_);
+            const count = document.getElementById('select-count');
+            if (count) count.textContent = n + '件選択中';
+            ['select-ics-btn', 'select-share-btn'].forEach(id => {
+                const b = document.getElementById(id);
+                if (b) b.disabled = n === 0;
+            });
+        }
+
+        function selectedEvents_() {
+            return events.filter(e => selectedEventIds_.has(e.id)).sort((a, b) => byEventTime_(a, b));
+        }
+
+        // 選択モード中はカードのタップを詳細表示ではなく選択の切り替えにする
+        // （キャプチャ段階で止めるので、ハート・グループチップ等の内側要素も選択扱い）
+        document.addEventListener('click', e => {
+            if (!selectMode_) return;
+            const card = e.target.closest ? e.target.closest('#view-list .event-card') : null;
+            if (!card) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const key = card.getAttribute('data-livekey') || '';
+            const ids = key.replace(/^live_/, '').split('|').filter(Boolean);
+            if (!ids.length) return;
+            const allPicked = ids.every(id => selectedEventIds_.has(id));
+            ids.forEach(id => { if (allPicked) selectedEventIds_.delete(id); else selectedEventIds_.add(id); });
+            card.classList.toggle('sel-picked', !allPicked);
+            updateSelectBar_();
+        }, true);
+
+        function exportSelectedToIcs_() {
+            const list = selectedEvents_();
+            if (!list.length) return;
+            downloadIcs_(list, 'oshi-cal-selected.ics');
+            exitSelectMode_();
+        }
+
+        async function shareSelectedEvents_() {
+            const list = selectedEvents_();
+            if (!list.length) return;
+            const body = list.map(e => eventShareText(e).replace('\n\n' + SITE_URL, '')).join('\n\n');
+            const text = body + '\n\n' + SITE_URL;
+            if (navigator.share) {
+                try { await navigator.share({ title: 'Oshi-Cal', text }); exitSelectMode_(); return; }
+                catch (err) { if (err && err.name === 'AbortError') return; }
+            }
+            window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank', 'noopener');
+            if (navigator.clipboard) {
+                try { await navigator.clipboard.writeText(text); } catch (err) {}
+            }
+            exitSelectMode_();
         }
 
         // ==== グループ別ICS購読 ====
@@ -22543,7 +22681,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
                     <div class="swipe-wrap">
                         <div class="swipe-bg swipe-bg-add"><i class="fa-solid fa-heart"></i><span>行く</span></div>
                         <div class="swipe-bg swipe-bg-del"><span>外す</span><i class="fa-solid fa-heart-crack"></i></div>
-                    <div data-livekey="${cardKey}" class="event-card bg-white rounded-3xl shadow-sm overflow-hidden flex items-stretch cursor-pointer ${specialFrameCls}" onclick="openEventDetail('${rep.id}')">
+                    <div data-livekey="${cardKey}" class="event-card bg-white rounded-3xl shadow-sm overflow-hidden flex items-stretch cursor-pointer ${specialFrameCls}${list.length && list.every(e => selectedEventIds_.has(e.id)) ? ' sel-picked' : ''}" onclick="openEventDetail('${rep.id}')">
                         ${barHtml}
                         <div class="flex-1 p-4">
                             <div class="flex items-center justify-between mb-2">
@@ -23635,7 +23773,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20261229-0220';
+        const APP_BUILD_ = '20270102-1813';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
