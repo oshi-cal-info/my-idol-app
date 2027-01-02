@@ -1003,16 +1003,18 @@ img { max-width: 100%; }
 
 /* --- filter bar --- */
 .filter-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+  display: flex; align-items: stretch; gap: .5rem;
   background: var(--surface-container-lowest); padding: .6rem;
   border-radius: 1.5rem; border: 1px solid var(--outline-variant);
   box-shadow: 0 1px 3px rgb(0 0 0/.06);
 }
-/* 2027-01-02: 「選択」ボタン追加で1行に収まらなくなり、絞り込みチップが
-   縦に潰れて文字が1〜2文字ずつ折り返したため、チップを1行目いっぱいに
-   置き、丸ボタン群＋選択は2行目に回す。ラベルは折り返さず省略表示。 */
+/* 2027-01-02: ボタン類は右側に二行でまとめる（岩崎指示）。左は絞り込み
+   チップ、右列は1行目に丸ボタン4個（各32px＋隙間6.4px×3＝147.2px）、
+   2行目に「選択」を右列いっぱいに置く。画面360px想定ではバー内側約307px
+   のうちチップに約152px残り、ラベルは折り返さず省略表示（縦潰れ防止）。
+   412px想定ではチップ約204px。 */
 .filter-main {
-  flex: 1 1 100%; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: .5rem;
   padding: .55rem .8rem .55rem .9rem; border-radius: 1.1rem; cursor: pointer;
   background: color-mix(in srgb, var(--primary-container) 45%, var(--surface-container-lowest));
   border: 1px solid var(--outline-variant);
@@ -1030,7 +1032,13 @@ img { max-width: 100%; }
   display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #filter-summary-label i { vertical-align: -1px; }
-.filter-bar .sel-mode-btn { margin-left: auto; }
+.filter-tools { display: flex; flex-direction: column; gap: .4rem; flex-shrink: 0; }
+.filter-tools-row { display: flex; gap: .4rem; justify-content: flex-end; }
+.filter-bar .mini-btn { width: 2rem; height: 2rem; }
+.filter-bar .sel-mode-btn { flex: 1 1 auto; justify-content: center; }
+/* 選択ボタンは画面ごとに1つだけ（一覧＝フィルターバー内、行く予定＝
+   going-tools内）。一覧以外ではフィルターバー側を隠して重複させない。 */
+body:not([data-view="list"]) .filter-select-row { display: none; }
 
 /* --- FAB stack --- */
 .fab-sub {
@@ -1069,16 +1077,17 @@ img { max-width: 100%; }
 /* --- 複数選択モード（2027-01-02 岩崎依頼・案1） --- */
 .sel-mode-btn { width: auto; padding: 0 .7rem; gap: .3rem; font-weight: 700; }
 .going-tools { display: flex; justify-content: flex-end; }
-/* 2027-01-02: チェック欄は右上だとハート／›と被るため左上へ。時刻行だけ右へ寄せて重ねない */
+/* 2027-01-02: チェック欄はカード右下（岩崎指示）。ハート／›（右上）と
+   グループチップ（左下寄り）に重ねないよう、下段の右端に余白を確保する */
 body.select-mode :is(#view-list, #going-list) .event-card::after {
-  content: ''; position: absolute; top: 1.05rem; left: .85rem; z-index: 2;
+  content: ''; position: absolute; bottom: .85rem; right: .85rem; z-index: 2;
   width: 1.5rem; height: 1.5rem; border-radius: 9999px;
   border: 2px solid var(--outline); background: color-mix(in srgb, var(--surface-container-lowest) 85%, transparent);
   display: flex; align-items: center; justify-content: center;
   font-size: .8rem; font-weight: 900; color: var(--on-primary);
   pointer-events: none;
 }
-body.select-mode :is(#view-list, #going-list) .event-card > .flex-1 > div:first-child { padding-left: 1.35rem; }
+body.select-mode :is(#view-list, #going-list) .event-card > .flex-1 > div:last-child { padding-right: 2.1rem; min-height: 1.5rem; }
 body.select-mode :is(#view-list, #going-list) .event-card.sel-picked {
   outline: 2.5px solid var(--primary); outline-offset: -2.5px;
 }
@@ -2306,7 +2315,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         gtag('config', 'G-8M7KLCRHDB', { page_location: location.origin + location.pathname });
     </script>
 </head>
-<body>
+<body data-view="list">
     <script>(function(){try{var m=localStorage.getItem('oshiThemeMode')||'auto';var h=new Date().getHours();if(m==='dark'||(m==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches)||(m==='time'&&(h<7||h>=19))){document.body.classList.add('dark');}}catch(e){}})();</script>
     <div id="boot-splash" aria-hidden="true">
         <img class="bs-icon" src="icon-192.png" alt="">
@@ -2365,21 +2374,27 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <span id="filter-summary-label" class="flex items-center"><i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>すべてのグループ</span>
                 <i class="fa-solid fa-chevron-down text-[10px] text-pink-400"></i>
             </button>
-            <button onclick="clearFilter()" title="絞り込みをリセット" class="mini-btn">
-                <i class="fa-solid fa-rotate-right"></i>
-            </button>
-            <button id="past-toggle-btn" onclick="togglePastEvents()" title="過去の予定を表示" class="mini-btn">
-                <i class="fa-solid fa-clock-rotate-left"></i>
-            </button>
-            <button id="geo-near-btn" onclick="toggleGeoMode_('near')" title="現在地から近い順（今日〜今週末）" class="mini-btn">
-                <i class="fa-solid fa-location-dot"></i>
-            </button>
-            <button id="geo-go-btn" onclick="toggleGeoMode_('go')" title="今から行けるライブ" class="mini-btn">
-                <i class="fa-solid fa-person-running"></i>
-            </button>
-            <button id="select-mode-btn" onclick="toggleSelectMode_()" title="複数選んでカレンダー追加・シェア" aria-label="複数選択モード" aria-pressed="false" class="mini-btn sel-mode-btn">
-                <i class="fa-solid fa-check-double"></i><span>選択</span>
-            </button>
+            <div class="filter-tools">
+                <div class="filter-tools-row">
+                    <button onclick="clearFilter()" title="絞り込みをリセット" class="mini-btn">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                    <button id="past-toggle-btn" onclick="togglePastEvents()" title="過去の予定を表示" class="mini-btn">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </button>
+                    <button id="geo-near-btn" onclick="toggleGeoMode_('near')" title="現在地から近い順（今日〜今週末）" class="mini-btn">
+                        <i class="fa-solid fa-location-dot"></i>
+                    </button>
+                    <button id="geo-go-btn" onclick="toggleGeoMode_('go')" title="今から行けるライブ" class="mini-btn">
+                        <i class="fa-solid fa-person-running"></i>
+                    </button>
+                </div>
+                <div class="filter-tools-row filter-select-row">
+                    <button id="select-mode-btn" onclick="toggleSelectMode_()" title="複数選んでカレンダー追加・シェア" aria-label="複数選択モード" aria-pressed="false" class="mini-btn sel-mode-btn">
+                        <i class="fa-solid fa-check-double"></i><span>選択</span>
+                    </button>
+                </div>
+            </div>
         </div>
 
         <!-- リストビュー -->
@@ -2624,7 +2639,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2025</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2028</div>
             </div>
         </div>
     </div>
@@ -23226,6 +23241,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             closeFabMenu();
             const prevView = currentView;
             currentView = view;
+            document.body.dataset.view = view; // 選択ボタンを画面ごとに1つにする判定用
             const listBtn = document.getElementById('tab-list');
             const goingBtn = document.getElementById('tab-going');
             const monthBtn = document.getElementById('tab-month');
@@ -23984,7 +24000,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-2025';
+        const APP_BUILD_ = '20270102-2028';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
@@ -24125,6 +24141,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             const v = getStartView_();
             if (v === 'list' || v === 'oshi') return;
             currentView = v;
+            document.body.dataset.view = v;
             const divs = { list: 'view-list', going: 'view-going', month: 'view-month', week: 'view-week' };
             Object.keys(divs).forEach(k => {
                 const el = document.getElementById(divs[k]);
