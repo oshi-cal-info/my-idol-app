@@ -1126,6 +1126,14 @@ body.select-mode :is(#view-list, #going-list) .event-card.sel-picked::after {
 #select-bar button:disabled { opacity: .45; cursor: default; }
 #select-bar button.sel-cancel { background: transparent; color: var(--on-surface-variant); }
 @media (prefers-reduced-motion: reduce) { #select-bar { transition: none; } }
+/* 選択モード中は下部の浮く要素を選択バーの高さ（下端5.1rem＋高さ約3.2rem）と
+   重ねない（2027-01-02 岩崎FB: 「今日へ戻る」チップが選択バーを隠していた）。
+   チップは選択中だけ隠し（タップも吸わない）、取得中ピルとスナックバーは
+   バーの上へ逃がし、＋メニューはバーの上から開く。 */
+body.select-mode #today-chip { opacity: 0; transform: translate(-50%, 14px); pointer-events: none; }
+body.select-mode #full-load-pill,
+body.select-mode #snackbar { bottom: calc(8.8rem + env(safe-area-inset-bottom)); }
+body.select-mode .fab-menu { bottom: calc(100% + 4.3rem); }
 
 /* --- dialogs & sheets --- */
 @keyframes detailPop { from { transform: scale(.94) translateY(14px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
@@ -2650,7 +2658,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2035</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2038</div>
             </div>
         </div>
     </div>
@@ -12442,6 +12450,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             syncSelectButtons_();
             syncSelectCards_();
             updateSelectBar_();
+            if (typeof updateTodayChip_ === 'function') updateTodayChip_();
         }
 
         function exitSelectMode_() {
@@ -12451,6 +12460,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
             syncSelectCards_();
             syncSelectButtons_();
             updateSelectBar_();
+            if (typeof updateTodayChip_ === 'function') updateTodayChip_();
         }
 
         function updateSelectBar_() {
@@ -23148,6 +23158,8 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // ・シート／モーダル／ドロワーが開いている間は出さない（開閉の正は .ovl と #side-menu・#venue-map-modal の hidden クラス）。
         // ・取得中ピル (#full-load-pill) が出ている間は .lift でチップをピルの上に逃がす。
         function chipOverlayOpen_() {
+            // 選択モード中は選択バーと重なるため「今日へ戻る」チップを出さない
+            if (document.body.classList.contains('select-mode')) return true;
             if (document.querySelector('.ovl:not(.hidden)')) return true;
             const sm = document.getElementById('side-menu');
             if (sm && !sm.classList.contains('hidden')) return true;
@@ -24046,7 +24058,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-2035';
+        const APP_BUILD_ = '20270102-2038';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
