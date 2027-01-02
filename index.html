@@ -1003,13 +1003,16 @@ img { max-width: 100%; }
 
 /* --- filter bar --- */
 .filter-bar {
-  display: flex; align-items: center; gap: .5rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
   background: var(--surface-container-lowest); padding: .6rem;
   border-radius: 1.5rem; border: 1px solid var(--outline-variant);
   box-shadow: 0 1px 3px rgb(0 0 0/.06);
 }
+/* 2027-01-02: 「選択」ボタン追加で1行に収まらなくなり、絞り込みチップが
+   縦に潰れて文字が1〜2文字ずつ折り返したため、チップを1行目いっぱいに
+   置き、丸ボタン群＋選択は2行目に回す。ラベルは折り返さず省略表示。 */
 .filter-main {
-  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  flex: 1 1 100%; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: .5rem;
   padding: .55rem .8rem .55rem .9rem; border-radius: 1.1rem; cursor: pointer;
   background: color-mix(in srgb, var(--primary-container) 45%, var(--surface-container-lowest));
   border: 1px solid var(--outline-variant);
@@ -1023,6 +1026,11 @@ img { max-width: 100%; }
   transition: all .2s;
 }
 .mini-btn.on { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+#filter-summary-label {
+  display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#filter-summary-label i { vertical-align: -1px; }
+.filter-bar .sel-mode-btn { margin-left: auto; }
 
 /* --- FAB stack --- */
 .fab-sub {
@@ -23773,7 +23781,7 @@ html.tilt-on.dark.tod-yoru .app-header { background-position: calc(var(--tilt-x,
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-1813';
+        const APP_BUILD_ = '20270102-2020';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
