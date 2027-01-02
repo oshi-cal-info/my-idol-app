@@ -1028,10 +1028,21 @@ img { max-width: 100%; }
   transition: all .2s;
 }
 .mini-btn.on { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+/* 2027-01-02: チップ内は「アイコン／ラベル／∨」の横並びで整える。
+   以前は #filter-summary-label の display:block が flex クラスを上書きし、
+   2行目の文字がアイコンの下へ回り込んで左端がずれていた。
+   アイコンと∨は flex-shrink:0＋縦中央、ラベルだけが伸縮し、
+   2行の左端はラベル列で揃う。 */
 #filter-summary-label {
-  display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: flex; align-items: center; gap: .5rem;
+  flex: 1 1 auto; min-width: 0;
 }
-#filter-summary-label i { vertical-align: -1px; }
+#filter-summary-label > i { flex: 0 0 auto; }
+.filter-summary-text {
+  flex: 1 1 auto; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.filter-main > .filter-chevron { flex: 0 0 auto; align-self: center; }
 /* 2027-01-02 岩崎指示: リスト表示だけプリセット名を2行で全文表示し、
    「...」の省略を無くす。他画面は従来どおり1行省略のまま。
    右列二行の高さは丸32px＋隙間6.4px＋選択32px＝70.4px。チップは
@@ -1039,10 +1050,10 @@ img { max-width: 100%; }
    ＋上下padding 17.6px＝約49pxで収まるため、バーは伸びない。
    2行に収まらない長い名前は fitFilterSummaryLabel_ が文字を少し
    小さくして2行に収める（省略記号は出さない）。 */
-body[data-view="list"] #filter-summary-label {
-  white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35;
+body[data-view="list"] .filter-summary-text {
+  white-space: normal; overflow: visible; text-overflow: clip;
+  line-height: 1.35; overflow-wrap: anywhere;
 }
-body[data-view="list"] .filter-summary-text { overflow-wrap: anywhere; }
 .filter-tools { display: flex; flex-direction: column; gap: .4rem; flex-shrink: 0; }
 .filter-tools-row { display: flex; gap: .4rem; justify-content: flex-end; }
 .filter-bar .mini-btn { width: 2rem; height: 2rem; }
@@ -2390,8 +2401,8 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         <!-- フィルターバー -->
         <div class="filter-bar">
             <button onclick="openFilterModal()" class="filter-main">
-                <span id="filter-summary-label" class="flex items-center"><i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i><span class="filter-summary-text">すべてのグループ</span></span>
-                <i class="fa-solid fa-chevron-down text-[10px] text-pink-400"></i>
+                <span id="filter-summary-label"><i class="fa-solid fa-filter text-pink-400 text-xs"></i><span class="filter-summary-text">すべてのグループ</span></span>
+                <i class="fa-solid fa-chevron-down text-[10px] text-pink-400 filter-chevron"></i>
             </button>
             <div class="filter-tools">
                 <div class="filter-tools-row">
@@ -2658,7 +2669,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
                 <i class="fa-solid fa-rotate-left mr-1"></i> グループ一覧をリセットする
             </button>
             <a href="https://live.oshi-cal.app/privacy.html" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-1 text-slate-400 font-bold hover:text-slate-500 transition text-[10px]">プライバシーポリシー</a>
-            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2038</div>
+            <div class="text-center w-full text-slate-300 text-[9px] pb-1">build 20270102-2110</div>
             </div>
         </div>
     </div>
@@ -12624,7 +12635,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         function updateFilterSummaryLabel() {
             const label = document.getElementById('filter-summary-label');
             if (!label) return;
-            const icon = '<i class="fa-solid fa-filter text-pink-400 text-xs mr-2"></i>';
+            const icon = '<i class="fa-solid fa-filter text-pink-400 text-xs"></i>';
             let text;
             if (!filtersExplicit) {
                 text = 'すべてのグループ';
@@ -24058,7 +24069,7 @@ body.dock-hidden .bottom-dock * { pointer-events: none !important; }
         // 古いタブ・bfcache復帰・SWの控え表示で古い版のまま開き続けるのを防ぐ。
         // app-build.json（no-cache）と自分の版を比べ、違えば更新案内を出す。
         // build番号を上げるたびに app-build.json も同じ値にすること。
-        const APP_BUILD_ = '20270102-2038';
+        const APP_BUILD_ = '20270102-2110';
         let appUpdateLastCheck_ = 0;
         let appUpdatePromptedFor_ = '';
         async function checkAppUpdate_(force) {
