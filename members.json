@@ -1,5 +1,5 @@
 {
- "version": "2026-12-28",
+ "version": "2027-01-02",
  "groups": {
   "AKANECLUB": {
    "members": [
@@ -4850,12 +4850,6 @@
      "colorName": "赤色",
      "colorHex": "#ef4444",
      "sns": "https://x.com/maika__fm1027"
-    },
-    {
-     "name": "中本こまり",
-     "colorName": "ピンク",
-     "colorHex": "#ec4899",
-     "sns": "https://x.com/komari__fm0923"
     }
    ],
    "source": "https://ja.wikipedia.org/wiki/Fav_me https://favme.asobisystem.com/",
@@ -6161,7 +6155,7 @@
    "members": [
     {
      "name": "黒田れい",
-     "colorName": "黄",
+     "colorName": "黄色",
      "colorHex": "#eab308",
      "sns": "https://www.instagram.com/kuroda_rei1112/"
     },
@@ -6173,13 +6167,13 @@
     },
     {
      "name": "森斗咲羽",
-     "colorName": "赤",
+     "colorName": "赤色",
      "colorHex": "#ef4444",
      "sns": "https://www.instagram.com/morito_sawa0718/"
     },
     {
      "name": "華山あかり",
-     "colorName": "白",
+     "colorName": "白色",
      "colorHex": "#ffffff",
      "sns": "https://www.instagram.com/hanayama_akari0602/"
     },
@@ -6191,9 +6185,45 @@
     },
     {
      "name": "織多莉鈴",
-     "colorName": "オレンジ",
+     "colorName": "橙色",
      "colorHex": "#f97316",
      "sns": "https://x.com/rizu_orita"
+    },
+    {
+     "name": "宮岡ゆあ",
+     "colorName": "青色",
+     "colorHex": "#3b82f6",
+     "sns": ""
+    },
+    {
+     "name": "有栖みこ",
+     "colorName": "桃色",
+     "colorHex": "#f9a8d4",
+     "sns": ""
+    },
+    {
+     "name": "松岡由莉",
+     "colorName": "青緑色",
+     "colorHex": "#14b8a6",
+     "sns": ""
+    },
+    {
+     "name": "望月雫汐",
+     "colorName": "黄緑色",
+     "colorHex": "#84cc16",
+     "sns": ""
+    },
+    {
+     "name": "湊音ゆん",
+     "colorName": "水色",
+     "colorHex": "#38bdf8",
+     "sns": ""
+    },
+    {
+     "name": "千歳暖々",
+     "colorName": "紫色",
+     "colorHex": "#a855f7",
+     "sns": ""
     }
    ],
    "source": "https://ja.wikipedia.org/wiki/LinQ https://www.loveinq.com/",
